@@ -986,7 +986,7 @@ function islamicCentre() {
     const [X, Z] = S.w(-1.4, -0.7),
       [U, V] = S.w(-1.4, 2.6);
     shapes.push({ cls: 3, x: X, z: Z, w: 24.4, d: 29.5, r });
-    FLATS.push({ x: U, z: V, w: 48, d: 62.6, r });
+    FLATS.push({ cls: 4, x: U, z: V, w: 48, d: 62.6, r });
   }
   // ---- the bank: grass laid to the shape of the ground, paving at the back, walls that hold the soil
   {

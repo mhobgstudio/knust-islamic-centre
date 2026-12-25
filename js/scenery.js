@@ -688,9 +688,60 @@ function push(key, geo, mtx) {
     id = key + '@' + Math.floor((c.min.x + c.max.x) / 80) + '_' + Math.floor((c.min.z + c.max.z) / 80);
   (batches[id] ||= []).push(g);
 }
+
+// Long pieces (walls, hedges, kerbs, fences) are cut where the land bends under them, so none hangs over a dip or sinks into a rise. Bridge decks stay straight.
+function layDown(g) {
+  const c = g.boundingBox;
+  if (!c || Math.max(c.max.x - c.min.x, c.max.z - c.min.z) < 5 || c.min.y > 14) return g;
+  const P = g.attributes.position.array,
+    bad = [];
+  for (let t = 0; t < P.length; t += 9) {
+    let hit = 0;
+    for (let j = 0; j < 3 && !hit; j++) {
+      const a = t + j * 3,
+        b = t + ((j + 1) % 3) * 3,
+        x = P[a],
+        z = P[a + 2],
+        X = P[b] - x,
+        Z = P[b + 2] - z;
+      if (X * X + Z * Z < 25) continue;
+      const h0 = hillH(x, z),
+        h1 = hillH(x + X, z + Z),
+        n = X * X + Z * Z > 900 ? 6 : 4;
+      for (let i = 1; i < n; i++)
+        if (Math.abs(h0 + ((h1 - h0) * i) / n - hillH(x + (X * i) / n, z + (Z * i) / n)) > 0.05) {
+          hit = 1;
+          break;
+        }
+    }
+    bad.push(hit);
+  }
+  if (!bad.includes(1)) return g;
+  const N = g.attributes.normal.array,
+    U = g.attributes.uv.array,
+    k = [[], [], []],
+    q = [[], [], []];
+  bad.forEach((b, t) => {
+    const o = b ? q : k;
+    for (let i = 0; i < 9; i++) {
+      o[0].push(P[t * 9 + i]);
+      o[1].push(N[t * 9 + i]);
+    }
+    for (let i = 0; i < 6; i++) o[2].push(U[t * 6 + i]);
+  });
+  const r = bendG(...q),
+    o = new THREE.BufferGeometry();
+  ['position', 'normal', 'uv'].forEach((n, i) => {
+    const A = k[i].concat(r[i]);
+    o.setAttribute(n, new THREE.Float32BufferAttribute(A, i < 2 ? 3 : 2));
+  });
+  g.dispose();
+  return o;
+}
 function flush(scene) {
-  for (const [bk, list] of Object.entries(batches)) {
-    const key = bk.split('@')[0];
+  for (const [bk, list0] of Object.entries(batches)) {
+    const key = bk.split('@')[0],
+      list = /^jf/.test(key) ? list0 : list0.map(g => (key.startsWith('mb') && onMecca(g.boundingBox.min.x, g.boundingBox.min.z, 40) ? g : layDown(g)));
     let n = 0;
     for (const g of list) n += g.attributes.position.count;
     const P = new Float32Array(n * 3),
@@ -744,7 +795,30 @@ const _e = new THREE.Euler();
 const _s = new THREE.Vector3(1, 1, 1);
 
 /* A site is a local frame: +z is the front of the building */
-const site = (x, z, rot = 0) => siteG(x - OX, z, rot);
+// Whole plots (buildings with their yards) were drawn a few metres off. They move onto the mapped outlines here: x from, x to, z from, z to, dx, dz.
+const PLOTS = [
+  [-60, 110, 935, 1045, -6.5, -2],
+  [690, 800, 1035, 1135, -5, -7.5],
+  [640, 730, 951, 992, -6.5, -5.5],
+  [955, 1058, 980, 1040, -6, -5.5],
+  [-10, 82, -350, -262, -6.5, -8.5],
+  [925, 985, 1215, 1300, -5.5, -7.5],
+  [120, 163, -505, -458, -9, -8],
+  [885, 985, -20, 70, -9, -3.5],
+  [-130, -74, 705, 770, -8.5, -5],
+  [-66, -20, 735, 800, -7, -3],
+  [912, 958, 868, 912, -8, -1],
+  [862, 908, 825, 867, -6.5, -3],
+  [1095, 1142, 512, 562, -7, -5],
+  [704, 736, 386, 456, -6, -5.5],
+  [608, 668, 440, 490, -5, -3]
+];
+let plotsOn = true;
+const plotOf = (x, z) => plotsOn && PLOTS.find(p => x >= p[0] && x <= p[1] && z >= p[2] && z <= p[3]);
+const site = (x, z, rot = 0) => {
+  const p = plotOf(x, z);
+  return p ? siteG(x + p[4] - OX, z + p[5], rot) : siteG(x - OX, z, rot);
+};
 const TREAD = {};
 const TC = 16;
 
@@ -817,6 +891,88 @@ function treadAt(x, z, y, reach = 0.56) {
   return g;
 }
 const NOSTEP = /hedge|hTree|glass|Glass|mesh|dark|steel|line|bougain/;
+
+// Two pavings at nearly the same height flicker through each other. A new one is laid at least 12 mm above or below every paving it overlaps.
+const LAYERS = {};
+function layerY(x, z, w, d, r, y) {
+  if (y > 0.06 && y < 0.072) y = y > 0.066 ? 0.072 : 0.06;
+  if (w * d < 0.3) return y;
+  const c = Math.cos(r),
+    s = Math.sin(r),
+    ex = (Math.abs(c) * w) / 2 + (Math.abs(s) * d) / 2,
+    ez = (Math.abs(s) * w) / 2 + (Math.abs(c) * d) / 2,
+    me = { x, z, w, d, c, s, y },
+    near = new Set(),
+    cells = [];
+  for (let i = Math.floor((x - ex) / 40); i <= (x + ex) / 40; i++)
+    for (let j = Math.floor((z - ez) / 40); j <= (z + ez) / 40; j++) {
+      const L = (LAYERS[i + '_' + j] ||= []);
+      cells.push(L);
+      for (const o of L) near.add(o);
+    }
+  const inside = (a, b) => {
+    for (let i = -2; i < 3; i++)
+      for (let j = -2; j < 3; j++) {
+        const u = ((i / 2.04) * a.w) / 2,
+          v = ((j / 2.04) * a.d) / 2,
+          p = a.x + u * a.c + v * a.s - b.x,
+          q = a.z - u * a.s + v * a.c - b.z;
+        if (Math.abs(p * b.c - q * b.s) < b.w / 2 && Math.abs(p * b.s + q * b.c) < b.d / 2) return true;
+      }
+    return false;
+  };
+  const L = [...near].filter(o => Math.abs(o.y - y) < 0.08 && (inside(me, o) || inside(o, me))).sort((a, b) => a.y - b.y);
+  for (const o of L) if (Math.abs(o.y - me.y) < 0.0115) me.y = y < o.y - 0.001 && me.y <= y ? o.y - 0.012 : o.y + 0.012;
+  const ROAD = roadLevels.near;
+  if (ROAD) {
+    const ys = new Set(),
+      R = 6;
+    for (let i = Math.floor((x - ex) / 8); i <= (x + ex) / 8; i++)
+      for (let j = Math.floor((z - ez) / 8); j <= (z + ez) / 8; j++) for (const o of ROAD[i + '_' + j] || []) ys.add(o.y0);
+    if (ys.size && ys.size < R) {
+      const bad = v => [...ys].some(q => Math.abs(q - v) < 0.0035);
+      if (bad(me.y))
+        for (const e of [0.004, -0.004, 0.0055, -0.0055, 0.007])
+          if (!bad(me.y + e)) {
+            me.y += e;
+            break;
+          }
+    }
+  }
+  for (const c of cells) c.push(me);
+  return me.y;
+}
+
+// Roads that meet get different heights, 7 to 9 mm apart, so that crossings do not flicker
+function roadLevels() {
+  const cell = {},
+    KIND = { main: [0.127, 0.135, 0.143, 0.151, 0.159], lane: [0.1, 0.108, 0.116], osm: [0.079, 0.086, 0.093], foot: [0.0785, 0.0855, 0.0925, 0.0995] };
+  for (const r of Object.values(roads)) {
+    const k = r.osm ? (r.foot ? 'foot' : 'osm') : r.lane ? 'lane' : 'main',
+      met = new Map(),
+      mine = new Set();
+    for (const p of r.pts)
+      for (let a = -1; a < 2; a++)
+        for (let b = -1; b < 2; b++) {
+          const id = Math.floor(p.x / 8) + a + '_' + (Math.floor(p.z / 8) + b);
+          for (const o of cell[id] || []) met.set(o, (met.get(o) || 0) + (a || b ? 1 : 4));
+          if (!a && !b) mine.add(id);
+        }
+    let best = 0,
+      c = 1e9;
+    KIND[k].forEach((y, i) => {
+      let n = 0;
+      for (const [o, m] of met) if (Math.abs(o.y0 - y) < 0.005) n += m;
+      if (n < c) {
+        c = n;
+        best = i;
+      }
+    });
+    r.y0 = KIND[k][best];
+    for (const id of mine) (cell[id] ||= []).push(r);
+  }
+  roadLevels.near = cell;
+}
 function siteG(x, z, rot = 0) {
   const c = Math.cos(rot),
     s = Math.sin(rot);
@@ -854,6 +1010,10 @@ function siteG(x, z, rot = 0) {
       shapes.push({ cls: 3, x: X, z: Z, w, d, r });
     },
     ground(key, w, d, lx, lz, y = 0.05, ry = 0, cls = 2) {
+      {
+        const [X, Z] = S.w(lx, lz);
+        y = layerY(X, Z, w, d, rot + ry, y);
+      }
       const g = boxGeo(key, w, 0.1, d);
       S.put(key, g, lx, y - 0.05, lz, ry);
       const [X, Z] = S.w(lx, lz);
@@ -910,6 +1070,59 @@ function sampleRoads() {
       w = r.w / 2;
     r.bb = [Math.min(...X) - w, Math.max(...X) + w, Math.min(...Z) - w, Math.max(...Z) + w];
   }
+}
+
+// The land is drawn in 10 m triangles (hills.js). A long flat piece laid over a bend in the land hangs above it or sinks into it, so everything on a road is cut along the same lines and then lies on the ground exactly.
+function bendG(P, N, U) {
+  const OP = [],
+    ON = [],
+    OU = [],
+    F = [v => (v[0] - H0) / HS, v => (v[2] - H0) / HS, v => (v[0] + v[2] - 2 * H0) / HS],
+    mix = (a, b, t) => a.map((q, i) => q + (b[i] - q) * t);
+  for (let t = 0; t < P.length / 9; t++) {
+    let L = [
+      [0, 1, 2].map(c => {
+        const i = t * 3 + c;
+        return [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2], U[i * 2], U[i * 2 + 1]];
+      })
+    ];
+    for (const f of F) {
+      const M2 = [];
+      for (let g of L) {
+        const q = g.map(f),
+          k1 = Math.floor(Math.min(...q) + 1e-4) + 1,
+          k2 = Math.ceil(Math.max(...q) - 1e-4) - 1;
+        for (let k = k1; k <= k2 && g.length > 2; k++) {
+          const lo = [],
+            hi = [];
+          g.forEach((v, i) => {
+            const b = g[(i + 1) % g.length],
+              a0 = f(v) - k,
+              b0 = f(b) - k;
+            if (a0 <= 0) lo.push(v);
+            if (a0 >= 0) hi.push(v);
+            if (a0 * b0 < 0) {
+              const m = mix(v, b, a0 / (a0 - b0));
+              lo.push(m);
+              hi.push(m);
+            }
+          });
+          if (lo.length > 2) M2.push(lo);
+          g = hi;
+        }
+        if (g.length > 2) M2.push(g);
+      }
+      L = M2;
+    }
+    for (const g of L)
+      for (let i = 1; i < g.length - 1; i++)
+        for (const v of [g[0], g[i], g[i + 1]]) {
+          OP.push(v[0], v[1], v[2]);
+          ON.push(v[3], v[4], v[5]);
+          OU.push(v[6], v[7]);
+        }
+  }
+  return [OP, ON, OU];
 }
 function ribbon(key, pts, o1, o2, y, uv, keep) {
   let P = [],

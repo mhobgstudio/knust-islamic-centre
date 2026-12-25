@@ -1837,6 +1837,7 @@ async function netStart() {
   net.room.onVoice(hearPeer);
   net.room.onConnection(c => {
     net.on = c;
+    if (!c && ['out', 'other'].includes(net.room.why)) toast('You left the room', WHY[net.room.why], 7);
     drawFriends();
   });
   net.room.onPeers(({ peers, left }) => {
@@ -1995,11 +1996,11 @@ function drawFriends() {
     !ON_SITE
       ? 'Friends meet on the website: mhobgstudio.github.io/knust-islamic-centre'
       : !code
-        ? (net.room?.why === 'full' ? 'That room is full. It holds 12 people. ' : '') + 'Make a room and send the link to your friends, or type the code of a friend.'
+        ? (WHY[net.room?.why] || '') + 'Make a room and send the link to your friends, or type the code of a friend.'
         : !net.on
           ? 'Connecting…'
           : ps.length
-            ? ps.length + (ps.length > 1 ? ' friends are' : ' friend is') + ' here with you.'
+            ? ps.length + (ps.length > 1 ? ' friends are' : ' friend is') + ' here with you.' + (net.room.own ? ' You made this room, so you can remove people.' : '')
             : 'Nobody else is here yet. Send the link or the code to your friends.'
   );
   st.style.margin = 0;
@@ -2024,7 +2025,7 @@ function drawFriends() {
       return b;
     };
   if (ON_SITE && !code) {
-    but('Make a room', () => joinRoom(newCode()));
+    but('Make a room', () => joinRoom(makeCode()));
     const ci = el('input');
     ci.placeholder = 'Room code';
     ci.maxLength = 8;
@@ -2058,7 +2059,7 @@ function drawFriends() {
     );
     but('Leave the room', leaveRoom, 1);
   }
-  for (const o of ps) {
+  for (const [id, o] of net.peers) {
     const n = nickOf(o.s.n);
     but('Go to ' + n, () => {
       closeSheet();
@@ -2072,6 +2073,21 @@ function drawFriends() {
       },
       1
     );
+    if (code && net.room.own) {
+      const k = but(
+        'Remove ' + n,
+        () => {
+          if (k.dataset.sure) return net.room.kick(id);
+          k.dataset.sure = 1;
+          k.textContent = 'Press again to remove ' + n;
+          setTimeout(() => {
+            delete k.dataset.sure;
+            k.textContent = 'Remove ' + n;
+          }, 4000);
+        },
+        1
+      );
+    }
   }
   if (net.on) EMO.forEach((t, i) => but(t, () => sendEmo(i), 1));
   f.replaceChildren(...row);

@@ -12,9 +12,48 @@ const newCode = () => {
   const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from(crypto.getRandomValues(new Uint8Array(6)), b => L[b % 32]).join('');
 };
+
+// One browser is one person in a room: a random key, kept in this browser and never shown to the others. The server uses it to replace an old connection and to know who made the room.
+const MY_KEY = (() => {
+  const n = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => (b % 36).toString(36)).join('');
+  try {
+    let k = localStorage.getItem('knust-key');
+    if (!/^[a-z0-9]{24}$/.test(k || '')) localStorage.setItem('knust-key', (k = n()));
+    return k;
+  } catch (e) {
+    return n();
+  }
+})();
+const madeRooms = code => {
+  let l = [];
+  try {
+    l = JSON.parse(localStorage.getItem('knust-made')) || [];
+    if (code) localStorage.setItem('knust-made', JSON.stringify((l = [code, ...l].slice(0, 20))));
+  } catch (e) {
+    if (code) l = [code];
+  }
+  return l;
+};
+const makeCode = () => {
+  const c = newCode();
+  madeRooms(c);
+  return c;
+};
+const WHY = {
+  full: 'That room is full. It holds 12 players. ',
+  out: 'The person who made the room removed you. ',
+  other: 'You opened the game in another tab or window, so this one left the room. '
+};
 class SiteRoom {
+  constructor() {
+    addEventListener('pagehide', () => this.#ws?.close(1000));
+  } // closing the page takes the player out at once
+  kick(peer) {
+    if (this.own && this.#ws?.readyState === 1) this.#ws.send(JSON.stringify(['kick', peer]));
+  }
   code = '';
   why = '';
+  own = false;
   #ws = null;
   #tries = 0;
   #timer = 0;
@@ -43,6 +82,7 @@ class SiteRoom {
     this.leave();
     this.code = code;
     this.why = '';
+    this.own = false;
     this.#tries = 0;
     this.#open();
   }
@@ -62,7 +102,9 @@ class SiteRoom {
     this.#conn(false);
   }
   #open() {
-    const w = (this.#ws = new WebSocket((window.FRIENDS_URL || 'wss://knust-friends.mhobgstudio.workers.dev') + '/kic/' + this.code));
+    const w = (this.#ws = new WebSocket(
+      (window.FRIENDS_URL || 'wss://knust-friends.mhobgstudio.workers.dev') + '/kic/' + this.code + '?key=' + MY_KEY + (madeRooms().includes(this.code) ? '&made' : '')
+    ));
     let last = Date.now();
     w.binaryType = 'arraybuffer';
     w.onopen = () => {
@@ -89,6 +131,7 @@ class SiteRoom {
       } catch {
         return;
       }
+      if ('own' in m) this.own = !!m.own;
       const peers = (m.peers || []).map(p => ({ peer: p.peer, kind: 'viewer', presence: { k: p.k } })),
         left = (m.left || []).map(peer => ({ peer }));
       for (const p of peers) this.#peers.add(p.peer);
@@ -98,9 +141,13 @@ class SiteRoom {
     w.onclose = e => {
       if (w !== this.#ws) return;
       this.#ws = null;
-      if (e.code === 4001) {
-        this.why = 'full';
+      const end = { 4001: 'full', 4003: 'other', 4005: 'out' }[e.code];
+      if (end) {
+        this.why = end;
         this.code = '';
+        try {
+          sessionStorage.removeItem('knust-room');
+        } catch (e) {}
         return this.#off();
       }
       this.#off();
