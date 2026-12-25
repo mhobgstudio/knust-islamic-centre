@@ -247,7 +247,7 @@ function moveGrass(x, z, force) {
         Z = (v + h2(v, u)) * st,
         d = Math.hypot(X - x, Z - z),
         sf = surface(X, Z),
-        s = (sf === 0 ? 1.25 : sf === 4 ? 0.55 : 0) * clamp((GR - d) / 10, 0, 1) * (0.6 + r * 0.8),
+        s = KIC.bare(X, Z) ? 0 : (sf === 0 ? 1.25 : sf === 4 ? 0.55 : 0) * clamp((GR - d) / 10, 0, 1) * (0.6 + r * 0.8),
         c = Math.cos(r * 6.28) * s,
         q0 = Math.sin(r * 6.28) * s,
         o = i * 16;
@@ -1081,7 +1081,7 @@ const SALAAM = [
 const VISIT = [
   { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [7.5, 17.4, 0], r: 2.6 },
   { id: 'shoes', t: 'Take off your shoes', d: 'The racks are in the lobby.', at: [7.3, 12.6, 0.72] },
-  { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [10.6, -6.4, 0.72] },
+  { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [12.6, -6.4, 0.72] },
   { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
   { id: 'sit', t: 'Sit and recite', d: 'Sit down on the carpet with the reciters.', at: [-1.5, -6, 0.72] },
   { id: 'guide', t: 'Read the guide to Islam', d: 'A copy stands on the shelf in the hall.', at: [4, -12.6, 0.72] },
