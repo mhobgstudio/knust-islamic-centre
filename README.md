@@ -20,7 +20,7 @@ This is a fan-made, unofficial project. The building follows photographs and vid
 | --- | --- |
 | W A S D, mouse | Walk, look around |
 | Shift, Space | Walk faster, jump |
-| E | Use what is near: racks, taps, books, greetings |
+| E | Use what is near: taps, books, greetings |
 | X | Sit down or stand up |
 | K | Jummah or a normal day |
 | Enter, B | Chat with friends, microphone |
@@ -28,7 +28,7 @@ This is a fan-made, unofficial project. The building follows photographs and vid
 | T, G | Skip 3 hours, change the weather |
 | O | Menu |
 
-On a phone, use the stick and the buttons, and drag to look.
+On a phone, use the stick and the buttons, and swipe the screen to look around. Shoes come off by themselves at the door and go back on outside.
 
 ## Run it on your computer
 

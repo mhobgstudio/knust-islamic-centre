@@ -1228,7 +1228,7 @@ let salaamN = 0;
 const SALAAM = [
   'Is this your first time in a mosque? You are welcome. There is a stand in the lobby for visitors.',
   'The library is down in the basement.',
-  'Leave your shoes on the rack before the carpet.',
+  'Your shoes are safe on the rack by the entrance.',
   'The sisters pray upstairs, behind the glass.',
   'The ablution rooms are past the stairs, on every floor.',
   'Walk round to the back, the mihrab looks good from there.'
@@ -1237,7 +1237,7 @@ const SALAAM = [
 /* ---------- the visit: nine things to do, in any order ---------- */
 const VISIT = [
   { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [9.6, 17.4, 0], r: 2.6 },
-  { id: 'shoes', t: 'Take off your shoes', d: 'The racks are in the lobby.', at: [9.4, 12.6, 0.72] },
+  { id: 'shoes', t: 'Go in without shoes', d: 'They come off at the door and wait on the rack.', at: [3, 13, 0.72] },
   { id: 'signs', t: 'Look at a Signs stand', d: 'They stand by the way in, at the car parks and in the lobby.', at: [3.8, 6.6, 0.72] },
   { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [12.6, -6.4, 0.72] },
   { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
@@ -1290,37 +1290,22 @@ function drawVisit() {
 }
 
 /* ---------- shoes and ablution ---------- */
-const RACKS = [
-    [6.4, 13.2],
-    [9.4, 13.2],
-    [11.9, 13.2],
-    [14.4, 8],
-    [14.4, 2],
-    [13, -4.2]
-  ],
-  CARPET = [-10.3, 5, -15.4, 0.2];
 let barefoot = false,
-  shoeNote = 0,
-  wash = 0;
+  wash = 0; // shoes come off at any doorway and go back on outside
 function shoes(off) {
   barefoot = off;
   const a = rigs[0].root.position.clone();
   dress(0, wear());
   rigs[0].root.position.copy(a);
+  KIC.myShoes(scene, me.shoe, off);
   if (off) tick('shoes');
   hiss(900, 1, 0.12, 0.15);
-  toast(off ? 'Shoes on the rack' : 'Shoes on', '', 1.6);
+  toast(off ? 'Shoes off' : 'Shoes on', off ? 'Your shoes are on the rack by the entrance.' : '', off ? 3 : 1.6);
 }
 const tapAt = p => p[0] > 9.3 && p[0] < 12.6 && p[1] > -7.6 && p[1] < -4.8;
 function roomTick(dt) {
-  const p = KIC.local(P.x, P.z),
-    inn = P.y > 0.5 && p[0] > CARPET[0] && p[0] < CARPET[1] && p[1] > CARPET[2] && p[1] < CARPET[3];
-  shoeNote = Math.max(0, shoeNote - dt);
-  if (inn && !barefoot && !shoeNote) {
-    shoeNote = 25;
-    toast('Please take off your shoes', 'The racks are in the lobby, by the front wall.', 5);
-  }
-  if (barefoot && p[1] > 19) shoes(false);
+  const inside = KIC.indoors(KIC.local(P.x, P.z), barefoot);
+  if (inside !== barefoot) shoes(inside);
   if (wash > 0) {
     const a = Math.floor(wash * 2.2);
     wash -= dt;
@@ -1375,8 +1360,6 @@ function findActs() {
             audio();
           }
         ]);
-      else if (P.y > 0.5 && P.y < 1 && RACKS.some(r => Math.hypot(r[0] - p[0], r[1] - p[1]) < 1.5))
-        acts.push(['E', barefoot ? 'Put your shoes on' : 'Take off your shoes', () => shoes(!barefoot)]);
       else if (v && !v.talk)
         acts.push([
           'E',
@@ -1892,7 +1875,7 @@ const turn = (dx, dy) => {
 cv.addEventListener('pointerdown', e => {
   audio();
   if (e.pointerType === 'mouse' && document.pointerLockElement !== cv) lock();
-  if (!drag) {
+  if (!drag || e.isPrimary) {
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     try {
       cv.setPointerCapture(e.pointerId);
@@ -2276,7 +2259,7 @@ function begin() {
   store();
   task();
   cv.focus();
-  toast(SALAM, touch ? 'Use the stick to walk and drag to look.' : 'WASD to walk, mouse to look, E to use things.', 6);
+  toast(SALAM, touch ? 'Use the stick to walk and swipe the screen to look around.' : 'WASD to walk, mouse to look, E to use things.', 6);
 }
 $('#sex').replaceChildren(
   ...[

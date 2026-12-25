@@ -1,5 +1,35 @@
 /* The Islamic Centre, inside and outside, from photographs and videos of the real building. Estimated: furniture and depth of the basement rooms, the inside of the washrooms, the roof top and the total length. */
 const KIC = {
+  // no shoes in the building: inside means past a doorway, on any floor and on the stairs. Going back needs a little more, so a player who stands in a doorway does not change every step
+  indoors(p, was) {
+    const m = was ? 0.5 : -0.15;
+    return !!p && p[0] > this.XN - m && p[0] < this.XS + m && p[1] > this.ZE - m && p[1] < this.F + m;
+  },
+  myShoes(scene, color, on) {
+    // the player's own pair waits on the rack beside the entrance
+    if (!this.pair) {
+      const S = this.S,
+        q = S.w(6.5, this.F - 0.55),
+        g = new THREE.Group();
+      solid('kMine', color);
+      for (const e of [-1, 1])
+        for (const [r, sy, sz, y, z] of [
+          [0.05, 0.75, 2.5, 0.04, 0],
+          [0.045, 0.95, 1.1, 0.075, -0.06]
+        ]) {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8).scale(1, sy, sz), M.kMine.mat);
+          m.frustumCulled = false;
+          m.position.set(e * 0.07, y, z);
+          g.add(m);
+        }
+      g.position.set(q[0], this.G + 1.355, q[1]);
+      g.rotation.y = S.rot + Math.PI;
+      scene.add(g);
+      this.pair = g;
+    }
+    this.pair.visible = on;
+    M.kMine.mat.color.set(color);
+  },
   XN: -13.6,
   XS: 15,
   XF: -10.8,
