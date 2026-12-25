@@ -85,10 +85,10 @@ const KIC = {
   t1: 2.55,
   a0: 3.55,
   a1: 5.4,
-  DX: [1, 3.3],
-  SXS: [-0.35, 4.72],
-  WX: [-2.4, -6.6],
-  CX: [-8.6, -0.8, 5, 12.8],
+  DX: [-3.85, -1.55],
+  SXS: [-10.12, -5.3, -0.1, 4.72],
+  WX: [2.45, -7.85],
+  CX: [-10.2, -5.6, 0.2, 5, 12.8],
   M: 2.1,
   S: null
 };
@@ -779,6 +779,36 @@ function kicMats() {
     0.12
   );
   pic(
+    'kMatB',
+    256,
+    150,
+    null,
+    (g, w, h) => {
+      g.fillStyle = '#1f5fae';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#12203f';
+      g.beginPath();
+      g.ellipse(w / 2, h / 2, w * 0.34, h * 0.27, 0, 0, 7);
+      g.fill();
+      g.strokeStyle = '#5f9ad8';
+      g.lineWidth = 4;
+      g.strokeRect(9, 9, w - 18, h - 18);
+      g.lineWidth = 2;
+      for (let i = 0; i < 16; i++) {
+        g.beginPath();
+        g.arc(20 + i * 14.4, 20, 5, 0, 7);
+        g.arc(20 + i * 14.4, h - 20, 5, 0, 7);
+        g.stroke();
+      }
+      for (let i = 0; i < 9; i++) {
+        g.beginPath();
+        g.ellipse(w / 2 + (i - 4) * 15, h / 2, 6, 14 - Math.abs(i - 4) * 2, i * 0.3, 0, 7);
+        g.stroke();
+      }
+    },
+    0.12
+  );
+  pic(
     'kMats',
     512,
     128,
@@ -944,8 +974,9 @@ function islamicCentre() {
     }
   };
   for (const [a, b] of [
-    [-8, -1.4],
-    [-0.2, 4.4],
+    [-9.6, -6.2],
+    [-5, -0.4],
+    [0.8, 4.4],
     [5.6, 12.1]
   ]) {
     peb(a, b, ZC + 0.75, F - 1.5, a > -3);
@@ -1487,7 +1518,7 @@ function islamicCentre() {
       D = K.DX,
       hs = [];
     for (const x of D) hs.push([u(x) - 0.92, u(x) + 0.92, G, G + 2.2], [u(x) - 0.92, u(x) + 0.92, G + 2.42, G + 2.86]);
-    for (const x of K.WX) hs.push([u(x) - 0.95, u(x) + 0.95, G + 0.72, G + 2.2], [u(x) - 0.95, u(x) + 0.95, G + 2.42, G + 2.86]);
+    for (const x of K.WX) hs.push([u(x) - 0.85, u(x) + 0.85, G + 0.72, G + 2.2], [u(x) - 0.85, u(x) + 0.85, G + 2.42, G + 2.86]);
     w.wall(['kLobby', 'kHall'], t, G - 0.1, F2 - 0.1, hs);
     hs.forEach(h => h[2] > G + 0.1 && w.win(...h, t * 0.55, {}));
     for (const h of hs)
@@ -1504,7 +1535,23 @@ function islamicCentre() {
     const mid = (D[0] + D[1]) / 2;
     w.box('kBlack', u(mid) - 0.2, u(mid) + 0.2, G + 1.5, G + 2.05, t, t + 0.03);
     w.box('kCream', u(mid) - 0.16, u(mid) + 0.16, G + 1.55, G + 2.0, t + 0.03, t + 0.035);
-    w.box('kGrey', u(-6.9), u(-6.5), G + 1.45, G + 1.75, t, t + 0.02);
+    w.box('kGrey', u(3.75), u(3.95), G + 2.3, G + 2.44, t, t + 0.12);
+    w.box('kWhite', u(0.42), u(0.58), G + 0.34, G + 0.43, t, t + 0.012);
+    w.box('kBlack', u(0.95) - 0.27, u(0.95) + 0.27, G + 1.38, G + 1.94, t, t + 0.025);
+    w.pic(
+      paintSign('kFound', 256, 270, (g, a, b) => {
+        g.fillStyle = '#17211b';
+        g.fillRect(0, 0, a, b);
+        g.fillStyle = '#b99b4e';
+        for (let i = 0; i < 9; i++) g.fillRect(a / 2 - [70, 92, 60, 84, 40, 96, 78, 52, 88][i], 26 + i * 26, 2 * [70, 92, 60, 84, 40, 96, 78, 52, 88][i], i % 3 ? 7 : 11);
+      }),
+      u(0.95) - 0.25,
+      u(0.95) + 0.25,
+      G + 1.4,
+      G + 1.92,
+      t + 0.028
+    ); // the plaque beside the doors; its words cannot be read in the photographs, so they are only lines
+
     // door leaves: the north pair stands open into the hall, the south pair is shut on one side
     const leaf = (x, z, ry, W) => {
       S.put('kDoor', new THREE.BoxGeometry(W, 2.16, 0.05), x, G + 1.09, z, ry);
@@ -1538,8 +1585,8 @@ function islamicCentre() {
     bx('kBrass', x - 0.1, x + 0.1, G + 2.0, G + 2.4, ZC + 0.37, ZC + 0.5);
   }
   {
-    const w = fr(CX[0], ZC - 0.15, CX[3], ZC - 0.15),
-      cs = [0, 1, 2].map(i => (CX[i] + CX[i + 1]) / 2 - CX[0]);
+    const w = fr(CX[0], ZC - 0.15, CX[4], ZC - 0.15),
+      cs = [0, 1, 2, 3].map(i => (CX[i] + CX[i + 1]) / 2 - CX[0]);
     w.wall(
       ['kLobby', 'kHall'],
       0.3,
@@ -1551,14 +1598,14 @@ function islamicCentre() {
       w.win(c - 0.85, c + 0.85, F2 + 1, F2 + 2.75, 0.16, { arch: 1, glass: 'kGlass' });
       w.arch('kTanIn', c, 1.28, 1.62, F2 + 0.55, H - 0.02, 0.3, 0.36);
       for (const s of [-1, 1]) {
-        w.box('kTanIn', c + s * 2.42 - 0.1, c + s * 2.42 + 0.1, F2 + 0.5, H, 0.3, 0.36);
+        if ((c > cs[0] && c < cs[2]) || c > cs[2]) w.box('kTanIn', c + s * 2.42 - 0.1, c + s * 2.42 + 0.1, F2 + 0.5, H, 0.3, 0.36);
         w.box('kTanIn', c + s * 1.62 - (s < 0 ? 0.0 : 0.1), c + s * 1.62 + (s < 0 ? 0.1 : 0), F2 + 0.5, H, 0.3, 0.36);
       }
     }
     bx('kTanIn', XN + 0.3, XS - 0.3, F2 - 0.55, F2 + 0.02, ZC - 0.24, ZC + 0.24, false);
-    bx('kTanIn', CX[0], CX[3], F2, F2 + 0.5, ZC - 0.2, ZC + 0.22);
+    bx('kTanIn', CX[0], CX[4], F2, F2 + 0.5, ZC - 0.2, ZC + 0.22);
     w.pic('kicCband', cs[1] - 2.35, cs[1] + 2.35, F2 - 0.12, F2 + 0.3, 0.395);
-    solidY(CX[0], CX[3], F2 - 0.5, F2 + 0.5, ZC - 0.2, ZC + 0.2);
+    solidY(CX[0], CX[4], F2 - 0.5, F2 + 0.5, ZC - 0.2, ZC + 0.2);
     solidY(XN + 0.3, XS - 0.3, F2 - 0.5, F2, ZC - 0.2, ZC + 0.2);
   }
   // ---- sisters' floor: slab over the foyer, both upper corridors, white below with tan beams
@@ -2202,7 +2249,7 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
       o.wall(['kLobby', 'kHall'], 0.2, F2, H, [[c - 0.85, c + 0.85, ...y, 1]]);
       o.win(c - 0.85, c + 0.85, ...y, 0.1, { arch: 1, glass: 'kPane' });
     }
-    const g = fr(CX[3], ZC - 0.1, XS - 0.3, ZC - 0.1);
+    const g = fr(CX[4], ZC - 0.1, XS - 0.3, ZC - 0.1);
     g.wall('kLobby', 0.15, F2 - 0.2, F2 + 1.05, []);
     g.box('kTanIn', 0, g.L, F2 + 1.05, F2 + 1.12, -0.03, 0.18);
     for (const [f, u] of [
@@ -2260,7 +2307,7 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
     S.cyl('kCeil', 0.1, 0.13, 0.13, x, y - 0.08, z, 14);
     for (let k = 0; k < 3; k++) S.put('kCeil', new THREE.BoxGeometry(0.62, 0.015, 0.13).translate(0.42, 0, 0), x, y - 0.03, z, k * 2.094 + x);
   };
-  for (const x of [-4.7, K.M, 8.9]) {
+  for (const x of [-7.9, -2.7, 2.6, 8.9]) {
     for (const e of [-1, 1]) {
       lamp(x + e * 1.5, F2 - 0.75, ZW + 0.9);
       lamp(x + e * 1.5, F2 - 0.75, ZC - 0.8);
@@ -2280,7 +2327,11 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
     S.cyl('kBulb', 0.16, 0.16, 0.05, x, F2 - 0.26, z, 16);
   signsStand(S, bx, G, 3.8, ZC + 0.45);
   // mats and a notice by the hall doors
-  bx('kMats', -2.0, 0.3, G + 0.012, G + 0.03, ZW + 0.55, ZW + 1.35);
+  for (const [a, b] of [
+    [-8.9, -5],
+    [0.5, 4.9]
+  ])
+    for (let x = a; x < b - 0.5; x += 1.12) bx('kMatB', x, x + 1.1, G + 0.016, G + 0.028, ZW + 1.5, ZW + 2.15); // the row of blue mats along the wall
   for (const e of [-1, 1]) bx('kicBand', e < 0 ? HN - 1.15 : HS + 0.2, e < 0 ? HN - 0.2 : HS + 1.15, G + 0.012, G + 0.03, K.B2 - 0.7, K.B2 + 0.7);
 }
 function kicGrounds(S, { bx, step, floor, fr, solidY, slope }) {
@@ -2709,7 +2760,8 @@ function kicInside(E, b) {
   };
   shelf(hn + 0.03, hn + 0.4, K.B1 - 2.4, K.B1 + 2.4);
   shelf(hs - 0.4, hs - 0.03, K.B1 - 2.4, K.B1 + 2.4);
-  shelf(hn + 0.4, -0.9, zw - 0.4, zw - 0.03);
+  shelf(hn + 0.4, -5.75, zw - 0.4, zw - 0.03);
+  shelf(0.35, hs - 0.4, zw - 0.4, zw - 0.03);
   shelf(hn + 0.03, hn + 0.4, K.B3 - 1.1, K.B3 + 0.9);
   // copies of the Quran on the low shelves, where the reader can be opened
   KIC.mushaf = [];
@@ -2728,7 +2780,7 @@ function kicInside(E, b) {
   mushaf(hn + 0.21, K.B1 + 1.2, G + 0.46);
   mushaf(hs - 0.21, K.B1 + 1.2, G + 0.46);
   mushaf(-6.6, zw - 0.21, G + 0.46, 1);
-  mushaf(-2.4, zw - 0.21, G + 0.46, 1);
+  mushaf(2.9, zw - 0.21, G + 0.46, 1);
   mushaf(-6.5, zi - 0.21, F2 + 0.44, 1);
   mushaf(0, zi - 0.21, F2 + 0.44, 1);
   // "A Brief Illustrated Guide to Understanding Islam", standing with its cover to the room: [x, z, foot, way it faces]; read it in #guide
@@ -2742,7 +2794,7 @@ function kicInside(E, b) {
   for (const o of [0, 0.24]) {
     guide(hn + 0.24, K.B1 - 1.3 - o, G + 0.46, P / 2, G);
     guide(hs - 0.24, K.B1 - 1.3 - o, G + 0.46, -P / 2, G);
-    guide(-4.6 + o, zw - 0.24, G + 0.46, P, G);
+    guide(1.3 + o, zw - 0.24, G + 0.46, P, G);
     guide(1.1 + o, zi - 0.24, F2 + 0.44, P, F2);
     guide(-4.63, -13.2 - o, B + 1.12, P / 2, B);
     guide(-0.55, -11.2 - o, B + 1.12, -P / 2, B);
