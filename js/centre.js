@@ -610,74 +610,169 @@ function kicMats() {
     },
     0.2
   );
+  // inside of the dome, from the photo: raised white plaster on tan. Shell lattice, carved panel, key border, medallion
+  const DT = '#c49c80',
+    DS = '#8f6c55',
+    DW = '#f1ece2',
+    line = (g, w, f) => {
+      for (const [c, o, l] of [
+        [DS, 2.5, w + 1],
+        [DW, 0, w]
+      ]) {
+        g.save();
+        g.translate(o, o);
+        g.strokeStyle = c;
+        g.lineWidth = l;
+        g.lineCap = g.lineJoin = 'round';
+        g.beginPath();
+        f();
+        g.stroke();
+        g.restore();
+      }
+    };
   pic(
-    'kDome',
-    1024,
-    1024,
+    'kShell',
+    128,
+    160,
     null,
     (g, w, h) => {
-      const q = g.createRadialGradient(512, 512, 30, 512, 512, 512);
-      q.addColorStop(0, '#f2efe4');
-      q.addColorStop(0.62, '#e9e4d4');
-      q.addColorStop(1, '#d8d2c0');
-      g.fillStyle = q;
+      g.fillStyle = DT;
       g.fillRect(0, 0, w, h);
-      const ring = (r, t, c2) => {
-        g.strokeStyle = c2;
-        g.lineWidth = t;
-        g.beginPath();
-        g.arc(512, 512, r, 0, 7);
-        g.stroke();
-      };
-      ring(456, 86, '#6fa3b5');
-      ring(504, 9, '#c8b27a');
-      ring(408, 9, '#c8b27a');
-      g.strokeStyle = '#f4f0e2';
-      g.lineWidth = 7;
-      for (let i = 0; i < 96; i++) {
-        const a = (i / 96) * 2 * P;
-        g.save();
-        g.translate(512 + Math.cos(a) * 456, 512 + Math.sin(a) * 456);
-        g.rotate(a + P / 2);
-        g.beginPath();
-        g.moveTo(-13, 14);
-        g.quadraticCurveTo(-12, -24 + ((i * 7) % 16), 0, 8);
-        g.quadraticCurveTo(8, 26, 14, -18 + ((i * 5) % 20));
-        g.stroke();
-        g.restore();
-      }
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * 2 * P;
-        g.save();
-        g.translate(512 + Math.cos(a) * 288, 512 + Math.sin(a) * 288);
-        g.strokeStyle = '#a9bdb4';
-        g.lineWidth = 5;
-        for (const r of [70, 58, 26]) {
-          g.beginPath();
-          g.arc(0, 0, r, 0, 7);
-          g.stroke();
+      line(g, 19, () => {
+        for (const e of [-1, 1]) {
+          g.moveTo(w / 2, e < 0 ? 0 : h);
+          g.bezierCurveTo(w / 2 + 6, h / 2 + e * h * 0.3, w - 4, h / 2 + e * h * 0.26, w, h / 2);
+          g.moveTo(w / 2, e < 0 ? 0 : h);
+          g.bezierCurveTo(w / 2 - 6, h / 2 + e * h * 0.3, 4, h / 2 + e * h * 0.26, 0, h / 2);
         }
-        for (let k = 0; k < 12; k++) {
-          g.rotate(P / 6);
-          g.beginPath();
-          g.ellipse(0, -42, 7, 15, 0, 0, 7);
-          g.stroke();
-        }
-        g.restore();
-      }
-      g.strokeStyle = '#c0b78f';
-      for (let i = 0; i < 24; i++) {
+      });
+      for (const [x, y] of [
+        [w / 2, h / 2],
+        [0, 0],
+        [w, 0],
+        [0, h],
+        [w, h]
+      ]) {
         g.save();
-        g.translate(512, 512);
-        g.rotate((i * P) / 12);
-        g.beginPath();
-        g.ellipse(0, -110, 14, 54, 0, 0, 7);
-        g.stroke();
+        g.translate(x, y);
+        g.rotate(P / 4);
+        g.fillStyle = DS;
+        g.fillRect(-7, -7, 18, 18);
+        g.fillStyle = DW;
+        g.fillRect(-9, -9, 18, 18);
         g.restore();
       }
-      ring(172, 6, '#a9bdb4');
     },
-    0.32
+    0.3
+  );
+  pic(
+    'kCarve',
+    384,
+    448,
+    null,
+    (g, w, h) => {
+      g.fillStyle = DT;
+      g.fillRect(0, 0, w, h);
+      const cw = w / 3,
+        ch = h / 4;
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 3; i++) {
+          const x = (i + 0.5) * cw,
+            y = (j + 0.5) * ch,
+            f = j % 2 ? -1 : 1;
+          line(g, 8, () => {
+            for (const e of [-1, 1]) {
+              g.moveTo(x + e * cw * 0.5, y - f * ch * 0.5);
+              g.bezierCurveTo(x + e * cw * 0.5, y - f * ch * 0.1, x + e * cw * 0.12, y - f * ch * 0.12, x + e * cw * 0.2, y + f * ch * 0.14);
+              g.bezierCurveTo(x + e * cw * 0.3, y + f * ch * 0.34, x + e * cw * 0.08, y + f * ch * 0.34, x, y + f * ch * 0.5);
+              g.moveTo(x, y - f * ch * 0.5);
+              g.bezierCurveTo(x + e * cw * 0.34, y - f * ch * 0.3, x + e * cw * 0.3, y - f * ch * 0.12, x, y + f * ch * 0.02);
+              g.moveTo(x + e * cw * 0.5, y + f * ch * 0.5);
+              g.bezierCurveTo(x + e * cw * 0.34, y + f * ch * 0.28, x + e * cw * 0.34, y + f * ch * 0.1, x + e * cw * 0.5, y - f * ch * 0.06);
+            }
+          });
+          g.fillStyle = DW;
+          for (const [a, b] of [
+            [-0.09, 0.2],
+            [0.09, 0.2],
+            [0, 0.1]
+          ]) {
+            g.beginPath();
+            g.arc(x + a * cw, y + f * b * ch, 6.5, 0, 7);
+            g.fill();
+          }
+        }
+      line(g, 6, () => {
+        for (let j = 0; j <= 4; j++) {
+          g.moveTo(0, j * ch);
+          g.lineTo(w, j * ch);
+        }
+      });
+    },
+    0.3
+  );
+  pic(
+    'kKey',
+    128,
+    64,
+    null,
+    (g, w, h) => {
+      g.fillStyle = DW;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#b9977f';
+      g.lineWidth = 6;
+      for (const o of [0, 64]) {
+        g.beginPath();
+        g.moveTo(o + 8, 48);
+        g.lineTo(o + 8, 16);
+        g.lineTo(o + 46, 16);
+        g.lineTo(o + 46, 40);
+        g.lineTo(o + 26, 40);
+        g.lineTo(o + 26, 30);
+        g.stroke();
+      }
+    },
+    0.2
+  );
+  pic(
+    'kMedal',
+    512,
+    512,
+    null,
+    (g, w) => {
+      const c = w / 2,
+        disc = (r, k) => {
+          g.fillStyle = k;
+          g.beginPath();
+          g.arc(c, c, r, 0, 7);
+          g.fill();
+        };
+      g.fillStyle = DT;
+      g.fillRect(0, 0, w, w);
+      disc(246, DS);
+      disc(240, DW);
+      g.strokeStyle = '#b9977f';
+      g.lineWidth = 9;
+      for (let i = 0; i < 20; i++) {
+        g.save();
+        g.translate(c, c);
+        g.rotate((i * P) / 10);
+        g.beginPath();
+        g.moveTo(-26, -190);
+        g.lineTo(-26, -222);
+        g.lineTo(24, -222);
+        g.lineTo(24, -198);
+        g.lineTo(-4, -198);
+        g.stroke();
+        g.restore();
+      }
+      disc(180, '#a88a6a');
+      disc(172, '#43b3b0');
+      g.fillStyle = '#e0c07a';
+      g.font = '700 170px "Amiri Quran","Amiri","Noto Naskh Arabic","Geeza Pro",Arial';
+      g.fillText('الله', c, c + 6);
+    },
+    0.2
   );
   pic(
     'kPeel',
@@ -808,6 +903,21 @@ function kicMats() {
     },
     0.12
   );
+  c('kDrum', 0xcfa68c, 0.24);
+  c('kPlast', 0xf4efe6, 0.22);
+  c('kPulp', 0x7c3f25, 0.1, { roughness: 0.5 });
+  M.kNicheB = { mat: M.kicBand.mat.clone(), tile: null };
+  M.kNicheB.mat.color.multiply(new THREE.Color(0.42, 0.95, 0.82));
+  M.kDomeB = { mat: M.kicCband.mat.clone(), tile: null };
+  M.kDomeB.mat.color.multiply(new THREE.Color(0.42, 0.72, 0.95));
+  {
+    const t = M.kKey.mat.map.clone();
+    t.center.set(0.5, 0.5);
+    t.rotation = P / 2;
+    t.needsUpdate = true;
+    M.kKeyV = { mat: M.kKey.mat.clone(), tile: null };
+    M.kKeyV.mat.map = M.kKeyV.mat.bumpMap = t;
+  }
   pic(
     'kMats',
     512,
@@ -1741,19 +1851,24 @@ function islamicCentre() {
     s.holes.push(p);
     S.put('kCeil', new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false, curveSegments: 32 }), 0, H, 0, 0, -P / 2);
     solidY(HN, HS, H, H + 0.3, ZE, ZW);
-    const g = new THREE.SphereGeometry(RD * 1.25, 40, 10, 0, 2 * P, 0, Math.asin(0.8)),
-      a = g.attributes.position,
-      q = g.attributes.uv;
-    for (let i = 0; i < a.count; i++) q.setXY(i, 0.5 + a.getX(i) / RD / 2, 0.5 + a.getZ(i) / RD / 2);
-    g.translate(0, -RD * 0.75, 0);
-    M.kDome.mat.side = THREE.BackSide;
-    S.put('kDome', g, DX, H, DZ);
   }
+  kicDome(S, DX, DZ);
   bx('kGrey', HN + 0.1, HS - 0.1, H + 0.2, H + 0.28, ZE + 0.1, ZE + 2);
   bx('kTan', DX - 4, DX + 4, H + 0.1, T + 0.75, DZ - 4, DZ - 3.8);
   bx('kTan', DX - 4, DX + 4, H + 0.1, T + 0.75, DZ + 3.8, DZ + 4);
   for (const s of [-1, 1]) bx('kTan', DX + s * 3.9 - 0.1, DX + s * 3.9 + 0.1, H + 0.1, T + 0.75, DZ - 4, DZ + 4);
-  bx('kGrey', DX - 4, DX + 4, T + 0.6, T + 0.68, DZ - 4, DZ + 4);
+  {
+    const s = new THREE.Shape();
+    s.moveTo(-4, -4);
+    s.lineTo(4, -4);
+    s.lineTo(4, 4);
+    s.lineTo(-4, 4);
+    s.closePath();
+    const p = new THREE.Path();
+    p.absarc(0, 0, 2.8, 0, 2 * P, true);
+    s.holes.push(p);
+    S.put('kGrey', new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false, curveSegments: 32 }), DX, T + 0.6, DZ, 0, -P / 2);
+  }
   {
     const e = fr(HN + 0.3, ZW, HS, ZW);
   }
@@ -1794,9 +1909,8 @@ function islamicCentre() {
       S.put('kGold', new THREE.SphereGeometry(q * k, 12, 8), x, y + o * k, z);
     S.put('kGold', new THREE.TorusGeometry(0.19 * k, 0.04 * k, 6, 16, 4.9), x, y + 1.85 * k, z, 0, 0, 2.27);
   };
-  S.cyl('kTan', 2.75, 2.75, 0.3, DX, T + 0.68, DZ, 36);
-  S.put('kGold', new THREE.SphereGeometry(2.62, 40, 18, 0, 2 * P, 0, P / 2).scale(1, 0.92, 1), DX, T + 0.98, DZ);
-  spire(DX, T + 3.35, DZ, 1);
+  S.put('kGold', new THREE.SphereGeometry(2.78, 40, 18, 0, 2 * P, 0, P / 2).scale(1, 0.9, 1), DX, T + 1.14, DZ);
+  spire(DX, T + 3.6, DZ, 1);
   bx('kTan', 6.8, XS - 1.2, H + 0.2, T + 0.42, -11.4, -7.2);
   S.cyl('kBlack', 0.85, 0.95, 1.4, 8.6, T + 0.42, -9.3, 16);
   for (let i = 0; i < 4; i++) S.cyl('kBlack', 0.97, 0.97, 0.05, 8.6, T + 0.6 + i * 0.3, -9.3, 16);
@@ -2855,7 +2969,14 @@ function kicInside(E, b) {
       S.put(k, g, MIH, (y1 + y2) / 2, ze - 1.18);
     };
     cyl('kHall', 1.4, P / 2, P, G, G + 5.1);
-    cyl('kicBand', 1.38, P * 0.62, P * 0.76, G + 2.05, G + 2.55);
+    cyl('kNicheB', 1.38, P * 0.62, P * 0.76, G + 2.05, G + 2.55);
+    for (const e of [0, 1]) {
+      const a = P * (e ? 1.38 : 0.62);
+      for (let i = 0; i < 5; i++) {
+        const b = a + (e ? 1 : -1) * 0.045;
+        S.put('kDoorR', new THREE.BoxGeometry(0.1, 0.035, 0.02), MIH + Math.sin(b) * 1.37, G + 2.1 + i * 0.1, ze - 1.18 + Math.cos(b) * 1.37, b);
+      }
+    }
     bx('kHall', MIH - 1.4, MIH + 1.4, G + 5.0, G + 5.05, ze - 2.6, ze - 1);
     for (let i = 0; i < 9; i++) {
       const a = P * 1.0 + ((i + 0.5) / 9) * P;
@@ -2867,16 +2988,36 @@ function kicInside(E, b) {
     const x0 = MIH + 0.75,
       z0 = ze - 0.95;
     K.minbar = { x: x0, z: z0 };
-    bx('kWood', x0, x0 + 1.15, G, G + 1.0, z0, z0 + 1.05, true);
-    bx('kDoorR', x0 + 0.1, x0 + 1.05, G + 0.15, G + 0.85, z0 + 1.05, z0 + 1.07);
-    for (let i = 0; i < 3; i++) bx('kWood', x0 - 0.28 * (i + 1), x0 - 0.28 * i, G, G + 0.75 - i * 0.25, z0 + 0.1, z0 + 0.95, true);
-    for (const a of [0.06, 1.09]) for (const c of [0.06, 0.99]) S.cyl('kWood', 0.035, 0.035, 1.35, x0 + a, G + 1, z0 + c, 8);
-    bx('kWood', x0 - 0.06, x0 + 1.21, G + 2.3, G + 2.62, z0 - 0.04, z0 + 1.1);
+    bx('kPulp', x0, x0 + 1.15, G, G + 1.0, z0, z0 + 1.05, true);
+    bx('kWood', x0 + 0.1, x0 + 1.05, G + 0.15, G + 0.85, z0 + 1.05, z0 + 1.07);
+    for (let i = 0; i < 3; i++) bx('kPulp', x0 - 0.28 * (i + 1), x0 - 0.28 * i, G, G + 0.75 - i * 0.25, z0 + 0.1, z0 + 0.95, true);
+    for (const a of [0.06, 1.09]) for (const c of [0.06, 0.99]) S.cyl('kPulp', 0.035, 0.035, 1.35, x0 + a, G + 1, z0 + c, 8);
+    bx('kPulp', x0 - 0.06, x0 + 1.21, G + 2.3, G + 2.62, z0 - 0.04, z0 + 1.1);
     bx('kShelf', x0 + 0.02, x0 + 1.13, G + 2.1, G + 2.32, z0 + 1.0, z0 + 1.06);
-    for (let i = 0; i < 7; i++) S.put('kWood', new THREE.SphereGeometry(0.07, 8, 6), x0 + 0.1 + i * 0.16, G + 2.66, z0 + 1.02);
-    for (let i = 0; i < 6; i++) S.cyl('kWood', 0.022, 0.03, 0.62, x0 - 0.78 + i * 0.13, G + 0.22 + i * 0.12, z0 + 0.96, 7);
-    S.put('kWood', new THREE.BoxGeometry(1.0, 0.06, 0.07), x0 - 0.42, G + 1.15, z0 + 0.96, 0, 0, 0.74);
-    bx('kWood', x0 + 0.3, x0 + 0.9, G + 1.05, G + 1.1, z0 + 0.75, z0 + 1.02);
+    {
+      const s = new THREE.Shape();
+      s.moveTo(-0.66, 0);
+      s.lineTo(-0.66, 0.07);
+      s.quadraticCurveTo(-0.4, 0.09, -0.32, 0.2);
+      s.quadraticCurveTo(0, 0.36, 0.32, 0.2);
+      s.quadraticCurveTo(0.4, 0.09, 0.66, 0.07);
+      s.lineTo(0.66, 0);
+      s.closePath();
+      S.put('kPulp', new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false, curveSegments: 10 }), x0 + 0.575, G + 2.62, z0 + 1.0);
+      for (const e of [-1, 1]) {
+        const b = new THREE.Shape();
+        b.moveTo(0, 0);
+        b.lineTo(e * 0.24, 0);
+        b.quadraticCurveTo(e * 0.06, -0.05, 0, -0.26);
+        b.closePath();
+        S.put('kPulp', new THREE.ExtrudeGeometry(b, { depth: 0.04, bevelEnabled: false }), x0 + 0.575 - e * 0.48, G + 2.12, z0 + 0.99);
+      }
+      bx('kShelf', x0 + 0.38, x0 + 0.8, G + 1.72, G + 2.02, z0 + 0.03, z0 + 0.05);
+      bx('kPlast', x0 + 0.41, x0 + 0.77, G + 1.75, G + 1.99, z0 + 0.05, z0 + 0.056);
+    }
+    for (let i = 0; i < 6; i++) S.cyl('kPulp', 0.022, 0.03, 0.62, x0 - 0.78 + i * 0.13, G + 0.22 + i * 0.12, z0 + 0.96, 7);
+    S.put('kPulp', new THREE.BoxGeometry(1.0, 0.06, 0.07), x0 - 0.42, G + 1.15, z0 + 0.96, 0, 0, 0.74);
+    bx('kPulp', x0 + 0.3, x0 + 0.9, G + 1.05, G + 1.1, z0 + 0.75, z0 + 1.02);
     bx('kBlack', MIH - 2.25, MIH - 1.85, G, G + 0.62, ze - 0.55, ze - 0.2, true);
     bx('kBrass', MIH + 2.72, MIH + 3.18, G + 2.1, G + 2.75, ze + 0.22, ze + 0.25);
     bx('kBlack', MIH + 2.77, MIH + 3.13, G + 2.16, G + 2.68, ze + 0.25, ze + 0.26);
@@ -2894,19 +3035,43 @@ function kicInside(E, b) {
       S.put('kBulb', new THREE.SphereGeometry(0.055, 8, 6).scale(1, 1.35, 1), X, y - 0.33, Z);
       S.cyl('kBrass', 0.045, 0.02, 0.05, X, y - 0.27, Z, 8);
     }
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * 2 * P,
-        l = Math.hypot(R, drop);
-      S.put('kBrass', new THREE.CylinderGeometry(0.008, 0.008, l, 5), x + (Math.cos(a) * R) / 2, y + drop / 2, z + (Math.sin(a) * R) / 2, 0, 0, 0) || 0;
-    }
   };
   const lampRing = (x, y, z, R, n, top) => {
     ring(x, y, z, R, n, 0.01);
     S.cyl('kBrass', 0.015, 0.015, top - y, x, y, z, 6);
     for (const a of [0, P / 2]) S.put('kBrass', new THREE.BoxGeometry(R * 2, 0.02, 0.02), x, y, z, a);
   };
-  lampRing(MIH, H - 1.55, K.DZ, 1.35, 22, H + 1.2);
-  lampRing(MIH, H - 1.85, K.DZ, 0.72, 12, H - 1.5);
+  {
+    // the great one hangs on a long chain from the top of the dome: a hub, chains spreading to a wide ring, and a small ring with a cluster of lamps inside
+    const x = MIH,
+      z = K.DZ,
+      y = H - 1.75,
+      hub = y + 1.35,
+      bar = (k, a, b, q) => {
+        const d = new THREE.Vector3().subVectors(b, a),
+          l = d.length();
+        S.put(
+          k,
+          new THREE.CylinderGeometry(q, q, l, 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())),
+          (a.x + b.x) / 2,
+          (a.y + b.y) / 2,
+          (a.z + b.z) / 2
+        );
+      },
+      v = (R, a, h) => new THREE.Vector3(x + Math.cos(a) * R, h, z + Math.sin(a) * R);
+    ring(x, y, z, 1.35, 28, 0);
+    ring(x, y - 0.16, z, 0.55, 14, 0);
+    ring(x, y - 0.34, z, 0.28, 8, 0);
+    S.cyl('kBrass', 0.012, 0.012, K.T + 3.2 - hub, x, hub, z, 6);
+    S.cyl('kBrass', 0.15, 0.09, 0.16, x, hub, z, 14);
+    S.cyl('kBrass', 0.07, 0.16, 0.1, x, hub + 0.16, z, 14);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * 2 * P;
+      bar('kBrass', v(0.1, a, hub + 0.04), v(1.35, a, y + 0.1), 0.009);
+      if (i % 2) bar('kBrass', v(0.06, a, hub), v(0.55, a, y - 0.08), 0.007);
+      S.put('kBrass', new THREE.SphereGeometry(0.03, 8, 6), ...v(0.9, a, y + 0.1 + (hub - 0.06 - y) * 0.36).toArray());
+    }
+  }
   for (const x of [MIH - 5.3, MIH + 5.3]) for (const z of [K.B1 + 0.4, K.B2 - 0.2]) lampRing(x, H - 1.45, z, 0.32, 7, H);
   lampRing(MIH, H - 1.4, ZE + 3, 0.32, 7, H);
   const fan = (x, y, z, ry) => {
@@ -4158,6 +4323,132 @@ const kicMirrors = {
     U.on.value = 1;
   }
 };
+
+/* inside of the dome: a drum with a script band, eight carved panels with a small window over each, eight medallions, and the patterned shell */
+function kicDome(S, X, Z) {
+  const { H, T, RD: R } = KIC,
+    P = Math.PI,
+    N = 8,
+    step = P / N,
+    W = 0.152,
+    top = T + 1.1,
+    y0 = H + 0.01,
+    wy = [T + 0.7, T + 1.03];
+  const arc = (k, r, a0, a1, lo, hi, u = 1, v = 1, out = 1, r2 = r) => {
+    // a strip of wall between two angles, seen from the middle (out: -1 from outside)
+    const n = Math.max(1, Math.ceil((a1 - a0) / 0.099)),
+      p = [],
+      m = [],
+      q = [];
+    for (let i = 0; i < n; i++)
+      for (const [e, f] of out > 0
+        ? [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 0],
+            [1, 1],
+            [0, 1]
+          ]
+        : [
+            [0, 0],
+            [1, 1],
+            [1, 0],
+            [0, 0],
+            [0, 1],
+            [1, 1]
+          ]) {
+        const a = a0 + ((a1 - a0) * (i + e)) / n,
+          c = Math.cos(a),
+          s = Math.sin(a),
+          ra = f ? r2 : r;
+        p.push(c * ra, f ? hi : lo, s * ra);
+        lo === hi ? m.push(0, -out, 0) : m.push(-c * out, 0, -s * out);
+        q.push(((i + e) / n) * u, f * v);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(m, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(q, 2));
+    S.put(k, g, X, 0, Z);
+  };
+  const key = (y, h, r = R - 0.035) => {
+    arc('kKey', r, 0, 2 * P, y, y + h, 118, 1);
+    arc('kPlast', R, 0, 2 * P, y, y, 1, 1, 1, r);
+  }; // a raised border right round, with its underside
+  const flat = y => arc('kPlast', R, 0, 2 * P, y, y, 1, 1, -1, R - 0.035);
+  arc('kDrum', R, 0, 2 * P, H - 0.02, wy[0]);
+  key(y0, 0.07);
+  for (let i = 0; i < 6; i++) arc('kDomeB', R - 0.012, (i * P) / 3, ((i + 1) * P) / 3, y0 + 0.07, y0 + 0.35);
+  key(y0 + 0.35, 0.07);
+  const a0 = y0 + 0.42,
+    a1 = wy[0] - 0.07;
+  key(a1, 0.07);
+  flat(wy[0]);
+  arc('kDrum', R, 0, 2 * P, wy[1], top);
+  arc('kTan', R + 0.14, 0, 2 * P, T + 0.6, wy[0], 1, 1, -1);
+  arc('kTan', R + 0.14, 0, 2 * P, wy[1], top + 0.05, 1, 1, -1);
+  arc('kTan', R + 0.14, 0, 2 * P, top + 0.05, top + 0.05, 1, 1, -1, R - 0.1);
+  key(top - 0.07, 0.07);
+  for (let i = 0; i < N; i++) {
+    const a = i * 2 * step,
+      b = a + step; // a: middle of a carved panel, b: middle of a medallion
+    arc('kDrum', R, a + W, a + 2 * step - W, wy[0], wy[1]);
+    arc('kTan', R + 0.14, a + W, a + 2 * step - W, wy[0], wy[1], 1, 1, -1);
+    arc('kPlast', R, a - W, a + W, wy[0], wy[0], 1, 1, -1, R + 0.14);
+    arc('kPlast', R, a - W, a + W, wy[1], wy[1], 1, 1, 1, R + 0.14);
+    for (const e of [-1, 1]) {
+      const c = a + e * W;
+      S.put('kPlast', new THREE.BoxGeometry(0.14, wy[1] - wy[0], 0.012), X + Math.cos(c) * (R + 0.07), (wy[0] + wy[1]) / 2, Z + Math.sin(c) * (R + 0.07), -c);
+      arc('kKeyV', R - 0.03, a + e * 0.178 - 0.0115, a + e * 0.178 + 0.0115, a0, a1, 1, 8);
+      arc('kKeyV', R - 0.03, a + e * 0.178 - 0.0115, a + e * 0.178 + 0.0115, wy[0], wy[1], 1, 3);
+    }
+    arc('kCarve', R - 0.022, a - 0.1665, a + 0.1665, a0, a1);
+    const m = new THREE.CircleGeometry(0.4, 40),
+      c = Math.cos(b),
+      s = Math.sin(b);
+    S.put('kMedal', m, X + c * (R - 0.05), (a0 + a1) / 2, Z + s * (R - 0.05), Math.atan2(-c, -s));
+    S.put('kPlast', new THREE.CylinderGeometry(0.4, 0.4, 0.06, 40, 1, true).rotateX(P / 2), X + c * (R - 0.025), (a0 + a1) / 2, Z + s * (R - 0.025), Math.atan2(-c, -s));
+  }
+  // the shell: the pattern keeps its shape while it shrinks towards the top, like the plaster in the photo
+  {
+    const n = 64,
+      rows = 26,
+      rs = R - 0.06,
+      hh = 2.24,
+      emax = 1.5,
+      U = 52,
+      p = [],
+      m = [],
+      q = [],
+      pt = (i, j) => {
+        const a = (i / n) * 2 * P,
+          e = (emax * j) / rows,
+          c = Math.cos(e);
+        p.push(Math.cos(a) * rs * c, top + hh * Math.sin(e), Math.sin(a) * rs * c);
+        const l = Math.hypot(c / rs, Math.sin(e) / hh);
+        m.push((-Math.cos(a) * c) / rs / l, -Math.sin(e) / hh / l, (-Math.sin(a) * c) / rs / l);
+        q.push((i / n) * U, (U / (2 * P) / 1.45) * Math.log(Math.tan(P / 4 + e / 2)));
+      };
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < n; i++)
+        for (const [e, f] of [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+          [1, 1],
+          [0, 1]
+        ])
+          pt(i + e, j + f);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(m, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(q, 2));
+    S.put('kShell', g, X, 0, Z);
+    S.put('kPlast', new THREE.CylinderGeometry(0.24, 0.24, 0.03, 24), X, top + hh * Math.sin(emax), Z);
+  }
+}
 KIC.local = (X, Z) => {
   const S = KIC.S,
     dx = X - S.x,
