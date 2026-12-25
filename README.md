@@ -41,7 +41,7 @@ python3 -m http.server 8000
 | `js/quran.js`, `js/quran-text.js` | Surah list and the text of the Quran |
 | `js/game.js` | Sky, weather, sound, readers, the visit and the controls |
 
-A push to `main` puts the game online through GitHub Pages (`.github/workflows/pages.yml`).
+GitHub Pages serves the `main` branch as it is, so every push to `main` puts the new version online: https://mhobgstudio.github.io/knust-islamic-centre/
 
 ## Credits
 
