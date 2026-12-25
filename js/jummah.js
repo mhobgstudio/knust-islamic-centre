@@ -774,6 +774,7 @@ function jumToggle(on = !JUM.on, own = true) {
   for (let i = 0; i < e.n; i++) e.hide(e.rec + i);
   if (on) {
     JUM.t = JUM.k = 0;
+    JUM.wait = 1;
     JUM.cue = null;
     if (JUM.a) {
       JUM.a.pause();
@@ -866,6 +867,10 @@ function jumSound(dt) {
     return;
   }
   if (document.hidden) return;
+  if (JUM.wait) {
+    if (jumHear() < 0.15) return;
+    JUM.wait = 0;
+  } // the first recording starts when the player can hear it
   if (JUM.t > JUM_TALKS[JUM.k][0] + JUM_GAP) {
     if (a) a.pause();
     a = JUM.a = null;
