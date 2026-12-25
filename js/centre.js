@@ -1,7 +1,7 @@
 /* The Islamic Centre, inside and outside, from photographs and videos of the real building. Estimated: furniture and depth of the basement rooms, the inside of the washrooms, the roof top and the total length. */
 const KIC = {
   XN: -12.4,
-  XS: 12.8,
+  XS: 15,
   XF: -10.8,
   F: 14,
   NB: 11.5,
@@ -15,7 +15,7 @@ const KIC = {
   BW: -1.17, // prayer hall north, south and west walls, front of the ladies' gallery, front of the sisters' floor, end of the basement
   SX: 8.5,
   WX0: 11.22,
-  XW: 14.7,
+  XW: 15.25,
   ZA: -4.65,
   ZR: -8.9,
   ZQ: -7.9,
@@ -24,8 +24,8 @@ const KIC = {
   ST: -9.6,
   Z3: -4.65,
   ZS: -12.4,
-  MZ: -14.7, // 25 Dec: SX to XW and XS moved out by 2 m, because the steel gate between hall and stairs is 3.4 m wide in the photographs. stairs: their north edge and first step; washroom block: its wall to the corridor (in one line with the wall beside the stairs), south face, front end, recess, ablution door; east face of the minaret
-  DWX: 6.75,
+  MZ: -14.7, // 25 Dec: SX to XW moved out by 2 m, because the steel gate between hall and stairs is 3.4 m wide in the photographs; XS lies 3.5 m past WX0, the length of the shoe racks on that wall. M: middle of the porch, front and forecourt, so that the front stays symmetrical. stairs: their north edge and first step; washroom block: its wall to the corridor (in one line with the wall beside the stairs), south face, front end, recess, ablution door; east face of the minaret
+  DWX: 9.75,
   CZ0: -2.3,
   CZ1: 0.6, // sisters' floor, south end: inside face of the door wall, and the slanting wall from the hall wall (z CZ0) to the door wall (z CZ1)
   GP: [
@@ -58,7 +58,8 @@ const KIC = {
   DX: [1, 3.3],
   SXS: [-0.35, 4.72],
   WX: [-2.4, -6.6],
-  CX: [-8.6, -2.9, 2.9, 8.4],
+  CX: [-8.6, -0.8, 5, 12.8],
+  M: 2.1,
   S: null
 };
 
@@ -77,6 +78,16 @@ const KIC = {
     if (z < ZE - 14) d *= 1 - sm(0, 27.5, ZE - 14 - z);
     return d;
   };
+}
+
+// lets a stretch of building code work from another middle line: mid(K.M) ... mid(0)
+function kicShift(S) {
+  let o = 0;
+  const w = S.w;
+  S.w = (x, z) => w(x + o, z);
+  return (S.mid = d => {
+    o = d;
+  });
 }
 
 // a slab that fills the recess between hall and stairs; e: how far its edge stays back from the balcony line
@@ -308,6 +319,7 @@ function kicMats() {
   c('kDoor', 0x3a1316, 0.1, { roughness: 0.42 });
   c('kDoorR', 0x6d1a1c, 0.12, { roughness: 0.42 });
   c('kRack', 0x33191a, 0.1, { roughness: 0.5 });
+  c('kRackB', 0x54302a, 0.1, { roughness: 0.45 });
   c('kRail', 0xf6f2ea, 0.18);
   c('kCarton', 0xa9794f, 0.1);
   c('kBeam', 0x5a3526, 0.12);
@@ -779,6 +791,7 @@ function islamicCentre() {
     [mx, mz, , , r] = NT.mosq;
   const S = site(mx + 0.8 * Math.cos(r), mz - 0.8 * Math.sin(r), r);
   K.S = S;
+  const mid = kicShift(S);
   kicMats();
   kicPit(S);
   const solidY = (x0, x1, y0, y1, z0, z1) => {
@@ -900,9 +913,9 @@ function islamicCentre() {
     }
   };
   for (const [a, b] of [
-    [-8, -3.5],
-    [-2.3, 2.3],
-    [3.5, 7.8]
+    [-8, -1.4],
+    [-0.2, 4.4],
+    [5.6, 12.1]
   ]) {
     peb(a, b, ZC + 0.75, F - 1.5, a > -3);
     peb(a, b, ZW + 1.25, ZC - 0.75, 1);
@@ -913,198 +926,204 @@ function islamicCentre() {
   bx('kTile', SX + 1.1, SX + 1.75, G, G + 0.012, ST, ST + 0.42);
   peb(XN + 0.75, HN - 0.35, ZB + 0.4, NB - 0.6);
   // ---- front: two great arches with a brick panel standing in each, name medallions, corner ornaments
-  const PX = 3.3; // where the porch pillars meet the screen
-  for (const e of [-1, 1]) {
-    const x0 = e < 0 ? XF : PX - 0.35,
-      x1 = e < 0 ? -PX + 0.35 : XS,
-      w = fr(x0, F - t, x1, F - t),
-      uc = (e < 0 ? -7.35 : 8.35) - x0,
-      u = x => x - x0;
-    w.wall(['kCream', 'kLobby'], t, -0.3, T, [[uc - 1.65, uc + 1.65, 0.78, 6.85, 1]]);
-    w.arch('kTan', uc, 1.65, 1.84, 0.6, 7.04, t - 0.1, t + 0.06);
-    w.box('kTan', uc - 1.84, uc + 1.84, 0.6, 0.78, t - 0.1, t + 0.06);
-    w.arch('kicBrick', uc, 0, 1.12, 0.78, 6.15, t - 0.26, t + 0.02);
-    w.arch('kTan', uc, 1.12, 1.26, 0.78, 6.29, 0.0, t + 0.05);
-    w.arch('kTanIn', uc, 0, 1.12, 0.78, 6.15, -0.02, 0.04);
-    w.hard(uc - 1.26, uc + 1.26, 0.78, 6.29, 0, t);
-    w.pic('kPlaque', uc - 0.66, uc + 0.66, 4.2, 5.75, -0.03, 1);
-    for (const s of [-1, 1]) {
-      const a = uc + s * 1.455;
-      w.box('kCream', a - 0.19, a + 0.19, 0.78, 1.95, 0.02, t - 0.02);
-      w.box('kTan', a - 0.19, a + 0.19, 4.45, 4.62, 0.02, t);
-      for (let i = 0; i < 13; i++) w.put('kLouvre', new THREE.BoxGeometry(0.34, 0.1, 0.02), a, 2.7 + i * 0.125, t - 0.12, 0, 0.5);
-      w.box('kLouvre', a - 0.19, a - 0.15, 2.6, 4.3, t - 0.16, t - 0.08);
-      w.box('kLouvre', a + 0.15, a + 0.19, 2.6, 4.3, t - 0.16, t - 0.08);
-    }
-    w.box('kBrass', uc - 0.1, uc + 0.1, 3.0, 3.38, t, t + 0.13);
-    w.pic(e < 0 ? 'kicMedN' : 'kicMedS', u(e * 4.35) - 0.47, u(e * 4.35) + 0.47, 1.0, 6.85, t + 0.012);
-    w.put('kCorner', new THREE.PlaneGeometry(1.35, 1.27).scale(e, 1, 1), u(e < 0 ? -10.02 : XS - 0.78), T - 0.74, t + 0.02);
-    w.box('kTan', 0, w.L, T, T + 0.07, -0.03, t + 0.05);
-    bx('kGrass2' in M ? 'kGrass2' : 'lawn', e < 0 ? XF : PX + 0.4, e < 0 ? -PX - 0.4 : XS, 0.05, 0.3, F, F + 1.05);
-    bx('kTan', e < 0 ? XF - 0.1 : PX + 0.4, e < 0 ? -PX - 0.4 : XS + 0.1, 0, 0.34, F + 1.05, F + 1.2, true);
-    if (e < 0) bx('kTan', XF - 0.1, XF + 0.05, -0.6, 0.34, F - 0.3, F + 1.2, true);
-    const ux = e < 0 ? -7.4 : 8.4;
-    bx('kBlack', ux - 0.22, ux + 0.22, T + 0.22, T + 0.55, F - 0.25, F - 0.1);
-    bx('kBlack', ux - 0.03, ux + 0.03, T, T + 0.25, F - 0.2, F - 0.15);
-  }
-  // ---- porch: four pillars with cream insets, chamfered beam with the name, olive standing-seam roof, steps, louvred swing gates
   {
-    const z1 = F + 2.45,
-      yb = 6.6,
-      yt = 7.85;
+    const PX = 3.3,
+      XF = K.XF - K.M,
+      XS = K.XS - K.M;
+    mid(K.M); // where the porch pillars meet the screen
     for (const e of [-1, 1]) {
-      const a = e < 0 ? -3.55 : 2.2,
-        b = e < 0 ? -2.2 : 3.55;
-      bx('kTan', a, b, 0, yb, z1 - 1, z1, true);
-      bx('kTan', a - 0.05, b + 0.05, 0, 1.5, z1 - 1.05, z1 + 0.05);
-      for (const [p, q] of [
-        [0.12, 0.54],
-        [0.8, 1.22]
-      ])
-        bx('kCream', a + p, a + q, 1.65, yb - 0.25, z1, z1 + 0.035);
-      bx('kCream', e < 0 ? a - 0.035 : b, e < 0 ? a : b + 0.035, 1.65, yb - 0.25, z1 - 0.85, z1 - 0.15);
-      bx('kTan', e < 0 ? -PX - 0.1 : 2.3, e < 0 ? -2.3 : PX + 0.1, 0, yb, F - 0.45, F + 0.35, true);
-      bx('kTan', e < 0 ? -PX - 0.3 : PX - 0.45, e < 0 ? -PX + 0.45 : PX + 0.3, yb, yt, F - 0.45, z1, true);
-      bx('kBrass', e * 2.88 - 0.1, e * 2.88 + 0.1, 3, 3.38, z1 + 0.03, z1 + 0.15);
-      for (const z of [z1 - 0.5, F - 0.05]) {
-        const s = new THREE.Shape();
-        s.moveTo(0, 0);
-        s.lineTo(0.75, 0);
-        s.lineTo(0.62, -0.2);
-        s.lineTo(0.2, -0.62);
-        s.lineTo(0, -0.75);
-        s.closePath();
-        S.put(
-          'kTan',
-          new THREE.ExtrudeGeometry(s, { depth: z > F ? 1 : 0.8, bevelEnabled: false }).scale(1, 1, 1),
-          e < 0 ? -2.21 : 2.21,
-          yb + 0.02,
-          e < 0 ? z - (z > F ? 0.5 : 0.4) : z + (z > F ? 0.5 : 0.4),
-          e < 0 ? 0 : P
-        );
+      const x0 = e < 0 ? XF : PX - 0.35,
+        x1 = e < 0 ? -PX + 0.35 : XS,
+        w = fr(x0, F - t, x1, F - t),
+        uc = e * 8.35 - x0,
+        u = x => x - x0;
+      w.wall(['kCream', 'kLobby'], t, -0.3, T, [[uc - 1.95, uc + 1.95, 0.78, 6.85, 1]]);
+      w.arch('kTan', uc, 1.95, 2.15, 0.6, 7.04, t - 0.1, t + 0.06);
+      w.box('kTan', uc - 2.15, uc + 2.15, 0.6, 0.78, t - 0.1, t + 0.06);
+      w.arch('kicBrick', uc, 0, 1.33, 0.78, 6.15, t - 0.26, t + 0.02);
+      w.arch('kTan', uc, 1.33, 1.49, 0.78, 6.29, 0.0, t + 0.05);
+      w.arch('kTanIn', uc, 0, 1.33, 0.78, 6.15, -0.02, 0.04);
+      w.hard(uc - 1.49, uc + 1.49, 0.78, 6.29, 0, t);
+      w.pic('kPlaque', uc - 0.66, uc + 0.66, 4.2, 5.75, -0.03, 1);
+      for (const s of [-1, 1]) {
+        const a = uc + s * 1.72;
+        w.box('kCream', a - 0.19, a + 0.19, 0.78, 1.95, 0.02, t - 0.02);
+        w.box('kTan', a - 0.19, a + 0.19, 4.45, 4.62, 0.02, t);
+        for (let i = 0; i < 13; i++) w.put('kLouvre', new THREE.BoxGeometry(0.34, 0.1, 0.02), a, 2.7 + i * 0.125, t - 0.12, 0, 0.5);
+        w.box('kLouvre', a - 0.19, a - 0.15, 2.6, 4.3, t - 0.16, t - 0.08);
+        w.box('kLouvre', a + 0.15, a + 0.19, 2.6, 4.3, t - 0.16, t - 0.08);
       }
-      for (const [p, q] of [[2.85, 3.4]]) bx('kCream', e < 0 ? -q : p, e < 0 ? -p : q, yb + 0.3, yt - 0.25, z1, z1 + 0.035);
+      w.box('kBrass', uc - 0.1, uc + 0.1, 3.0, 3.38, t, t + 0.13);
+      w.pic(e < 0 ? 'kicMedN' : 'kicMedS', u(e * 4.35) - 0.47, u(e * 4.35) + 0.47, 1.0, 6.85, t + 0.012);
+      w.put('kCorner', new THREE.PlaneGeometry(1.35, 1.27).scale(e, 1, 1), u(e * (XS - 0.78)), T - 0.74, t + 0.02);
+      w.box('kTan', 0, w.L, T, T + 0.07, -0.03, t + 0.05);
+      bx('kGrass2' in M ? 'kGrass2' : 'lawn', e < 0 ? XF : PX + 0.4, e < 0 ? -PX - 0.4 : XS, 0.05, 0.3, F, F + 1.05);
+      bx('kTan', e < 0 ? XF - 0.1 : PX + 0.4, e < 0 ? -PX - 0.4 : XS + 0.1, 0, 0.34, F + 1.05, F + 1.2, true);
+      if (e < 0) bx('kTan', XF - 0.1, XF + 0.05, -0.6, 0.34, F - 0.3, F + 1.2, true);
+      const ux = e * 8.4;
+      bx('kBlack', ux - 0.22, ux + 0.22, T + 0.22, T + 0.55, F - 0.25, F - 0.1);
+      bx('kBlack', ux - 0.03, ux + 0.03, T, T + 0.25, F - 0.2, F - 0.15);
     }
-    bx('kTan', -3.55, 3.55, yb, yt, z1 - 1, z1, true);
-    bx('kTan', -PX, PX, yb, yt, F - 0.45, F + 0.35, true);
-    bx('kTan', -3.7, 3.7, yt, yt + 0.12, F - 0.5, z1 + 0.12);
-    bx('kCeil', -PX + 0.4, PX - 0.4, yb + 0.25, yb + 0.32, F + 0.3, z1 - 0.95);
-    S.put(
-      paintSign('kName', 1024, 150, (g, a, b) => {
-        g.fillStyle = '#c6a28c';
-        g.fillRect(0, 0, a, b);
-        g.font = '800 104px Archivo,Arial';
-        for (const [c, o] of [
-          ['#93694f', 6],
-          ['#f7efe0', 0]
-        ]) {
-          g.fillStyle = c;
-          g.fillText('ISLAMIC  CENTRE', a / 2 + o, b / 2 + 6 + o);
+    // ---- porch: four pillars with cream insets, chamfered beam with the name, olive standing-seam roof, steps, louvred swing gates
+    {
+      const z1 = F + 2.45,
+        yb = 6.6,
+        yt = 7.85;
+      for (const e of [-1, 1]) {
+        const a = e < 0 ? -3.55 : 2.2,
+          b = e < 0 ? -2.2 : 3.55;
+        bx('kTan', a, b, 0, yb, z1 - 1, z1, true);
+        bx('kTan', a - 0.05, b + 0.05, 0, 1.5, z1 - 1.05, z1 + 0.05);
+        for (const [p, q] of [
+          [0.12, 0.54],
+          [0.8, 1.22]
+        ])
+          bx('kCream', a + p, a + q, 1.65, yb - 0.25, z1, z1 + 0.035);
+        bx('kCream', e < 0 ? a - 0.035 : b, e < 0 ? a : b + 0.035, 1.65, yb - 0.25, z1 - 0.85, z1 - 0.15);
+        bx('kTan', e < 0 ? -PX - 0.1 : 2.3, e < 0 ? -2.3 : PX + 0.1, 0, yb, F - 0.45, F + 0.35, true);
+        bx('kTan', e < 0 ? -PX - 0.3 : PX - 0.45, e < 0 ? -PX + 0.45 : PX + 0.3, yb, yt, F - 0.45, z1, true);
+        bx('kBrass', e * 2.88 - 0.1, e * 2.88 + 0.1, 3, 3.38, z1 + 0.03, z1 + 0.15);
+        for (const z of [z1 - 0.5, F - 0.05]) {
+          const s = new THREE.Shape();
+          s.moveTo(0, 0);
+          s.lineTo(0.75, 0);
+          s.lineTo(0.62, -0.2);
+          s.lineTo(0.2, -0.62);
+          s.lineTo(0, -0.75);
+          s.closePath();
+          S.put(
+            'kTan',
+            new THREE.ExtrudeGeometry(s, { depth: z > F ? 1 : 0.8, bevelEnabled: false }).scale(1, 1, 1),
+            e < 0 ? -2.21 : 2.21,
+            yb + 0.02,
+            e < 0 ? z - (z > F ? 0.5 : 0.4) : z + (z > F ? 0.5 : 0.4),
+            e < 0 ? 0 : P
+          );
         }
-      }),
-      new THREE.PlaneGeometry(4.9, 0.72),
-      0,
-      7.28,
-      z1 + 0.02
-    );
-    // roof: hipped, with standing seams; only over the porch and the first strip of the lobby
-    const RW = 4.6,
-      z0 = F - 1.9,
-      z2 = z1 + 1.05,
-      zc = (z0 + z2) / 2,
-      RD = (z2 - z0) / 2,
-      y0 = yt + 0.1,
-      rh = 2.3,
-      rl = 2.35,
-      p = [],
-      tri = (...q) => p.push(...q.flat()),
-      A = [-RW, y0, z0],
-      Bq = [RW, y0, z0],
-      C = [RW, y0, z2],
-      D = [-RW, y0, z2],
-      R1 = [-rl, y0 + rh, zc],
-      R2 = [rl, y0 + rh, zc];
-    tri(D, C, R2);
-    tri(D, R2, R1);
-    tri(Bq, A, R1);
-    tri(Bq, R1, R2);
-    tri(C, Bq, R2);
-    tri(A, D, R1);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((p.length / 3) * 2).fill(0), 2));
-    g.computeVertexNormals();
-    S.put('kRoofG', g, 0, 0, 0);
-    const sl = Math.hypot(RD, rh),
-      an = Math.atan2(rh, RD);
-    for (let i = -10; i <= 10; i++) {
-      const x = i * 0.42,
-        k = Math.min(1, (RW - Math.abs(x)) / (RW - rl));
-      if (k > 0.06) for (const s of [-1, 1]) S.put('kRoofS', new THREE.BoxGeometry(0.035, 0.06, sl * k), x, y0 + (rh * k) / 2 + 0.02, zc + s * (RD - (RD * k) / 2), 0, s * an);
-    }
-    const L2 = Math.hypot(RW - rl, rh),
-      a2 = Math.atan2(rh, RW - rl);
-    for (const s of [-1, 1])
-      for (let i = -5; i <= 5; i++) {
-        const q = i * 0.42,
-          k = 1 - Math.abs(q) / RD;
-        if (k > 0.06) S.put('kRoofS', new THREE.BoxGeometry(L2 * k, 0.06, 0.035), s * (RW - ((RW - rl) * k) / 2), y0 + (rh * k) / 2 + 0.02, zc + q, 0, 0, -s * a2);
+        for (const [p, q] of [[2.85, 3.4]]) bx('kCream', e < 0 ? -q : p, e < 0 ? -p : q, yb + 0.3, yt - 0.25, z1, z1 + 0.035);
       }
-    bx('kRoofS', -rl, rl, y0 + rh - 0.02, y0 + rh + 0.07, zc - 0.08, zc + 0.08);
-    for (const [a, b] of [
-      [
-        [-RW, z0],
-        [-rl, zc]
-      ],
-      [
-        [-RW, z2],
-        [-rl, zc]
-      ],
-      [
-        [RW, z0],
-        [rl, zc]
-      ],
-      [
-        [RW, z2],
-        [rl, zc]
-      ]
-    ]) {
-      const dx = b[0] - a[0],
-        dz = b[1] - a[1],
-        l = Math.hypot(dx, dz, rh);
-      const m = new THREE.BoxGeometry(0.1, 0.08, l).applyQuaternion(
-        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(dx, rh, dz).normalize())
+      bx('kTan', -3.55, 3.55, yb, yt, z1 - 1, z1, true);
+      bx('kTan', -PX, PX, yb, yt, F - 0.45, F + 0.35, true);
+      bx('kTan', -3.7, 3.7, yt, yt + 0.12, F - 0.5, z1 + 0.12);
+      bx('kCeil', -PX + 0.4, PX - 0.4, yb + 0.25, yb + 0.32, F + 0.3, z1 - 0.95);
+      S.put(
+        paintSign('kName', 1024, 150, (g, a, b) => {
+          g.fillStyle = '#c6a28c';
+          g.fillRect(0, 0, a, b);
+          g.font = '800 104px Archivo,Arial';
+          for (const [c, o] of [
+            ['#93694f', 6],
+            ['#f7efe0', 0]
+          ]) {
+            g.fillStyle = c;
+            g.fillText('ISLAMIC  CENTRE', a / 2 + o, b / 2 + 6 + o);
+          }
+        }),
+        new THREE.PlaneGeometry(4.9, 0.72),
+        0,
+        7.28,
+        z1 + 0.02
       );
-      S.put('kRoofS', m, (a[0] + b[0]) / 2, y0 + rh / 2 + 0.03, (a[1] + b[1]) / 2);
-    }
-    bx('kBlack', -RW, RW, y0 - 0.16, y0 + 0.02, z2 - 0.06, z2 + 0.04);
-    bx('kBlack', -RW, RW, y0 - 0.16, y0 + 0.02, z0 - 0.04, z0 + 0.06);
-    for (const s of [-1, 1]) bx('kBlack', s * RW - 0.05, s * RW + 0.05, y0 - 0.16, y0 + 0.02, z0, z2);
-    bx('kCream', -RW + 0.05, RW - 0.05, y0 - 0.1, y0 - 0.04, z0, z2);
-    floor('kTile', -3.4, 3.4, F - 0.1, z1, G, 0.7);
-    peb(-1.7, 1.7, F + 0.15, z1 - 0.15);
-    for (let i = 0; i < 3; i++) {
-      const y = G - (i + 1) * 0.17;
-      floor('kPeb', -2.1, 2.1, z1, z1 + (i + 1) * 0.34, y, y);
-    }
-    for (const e of [-1, 1])
-      for (let i = 0; i < 2; i++) {
-        const y = G - (i ? 0.34 : 0.17),
-          a = e < 0 ? -2.8 : 2.1;
-        floor('kTile', a, a + 0.7, z1, z1 + 0.55 + i * 0.5, y, y);
+      // roof: hipped, with standing seams; only over the porch and the first strip of the lobby
+      const RW = 4.6,
+        z0 = F - 1.9,
+        z2 = z1 + 1.05,
+        zc = (z0 + z2) / 2,
+        RD = (z2 - z0) / 2,
+        y0 = yt + 0.1,
+        rh = 2.3,
+        rl = 2.35,
+        p = [],
+        tri = (...q) => p.push(...q.flat()),
+        A = [-RW, y0, z0],
+        Bq = [RW, y0, z0],
+        C = [RW, y0, z2],
+        D = [-RW, y0, z2],
+        R1 = [-rl, y0 + rh, zc],
+        R2 = [rl, y0 + rh, zc];
+      tri(D, C, R2);
+      tri(D, R2, R1);
+      tri(Bq, A, R1);
+      tri(Bq, R1, R2);
+      tri(C, Bq, R2);
+      tri(A, D, R1);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((p.length / 3) * 2).fill(0), 2));
+      g.computeVertexNormals();
+      S.put('kRoofG', g, 0, 0, 0);
+      const sl = Math.hypot(RD, rh),
+        an = Math.atan2(rh, RD);
+      for (let i = -10; i <= 10; i++) {
+        const x = i * 0.42,
+          k = Math.min(1, (RW - Math.abs(x)) / (RW - rl));
+        if (k > 0.06) for (const s of [-1, 1]) S.put('kRoofS', new THREE.BoxGeometry(0.035, 0.06, sl * k), x, y0 + (rh * k) / 2 + 0.02, zc + s * (RD - (RD * k) / 2), 0, s * an);
       }
-    // brown louvred gates between the inner pillars, the middle leaves standing open
-    const leaf = (x, z, ry, w) => {
-      S.put('kGate', new THREE.BoxGeometry(w, 1.42, 0.05), x, G + 0.76, z, ry);
-      const [X, Z] = S.w(x, z),
-        q = r + ry;
-      solids.push({ x: X, z: Z, hw: w / 2, hd: 0.05, c: Math.cos(q), s: Math.sin(q), y0: G, h: G + 1.45 });
-    };
-    const zg = F - 0.55;
-    leaf(-1.85, zg, 0, 0.8);
-    leaf(-1.42, zg - 0.38, P / 2, 0.74);
-    leaf(1.85, zg, 0, 0.8);
-    leaf(1.42, zg - 0.38, P / 2, 0.74);
+      const L2 = Math.hypot(RW - rl, rh),
+        a2 = Math.atan2(rh, RW - rl);
+      for (const s of [-1, 1])
+        for (let i = -5; i <= 5; i++) {
+          const q = i * 0.42,
+            k = 1 - Math.abs(q) / RD;
+          if (k > 0.06) S.put('kRoofS', new THREE.BoxGeometry(L2 * k, 0.06, 0.035), s * (RW - ((RW - rl) * k) / 2), y0 + (rh * k) / 2 + 0.02, zc + q, 0, 0, -s * a2);
+        }
+      bx('kRoofS', -rl, rl, y0 + rh - 0.02, y0 + rh + 0.07, zc - 0.08, zc + 0.08);
+      for (const [a, b] of [
+        [
+          [-RW, z0],
+          [-rl, zc]
+        ],
+        [
+          [-RW, z2],
+          [-rl, zc]
+        ],
+        [
+          [RW, z0],
+          [rl, zc]
+        ],
+        [
+          [RW, z2],
+          [rl, zc]
+        ]
+      ]) {
+        const dx = b[0] - a[0],
+          dz = b[1] - a[1],
+          l = Math.hypot(dx, dz, rh);
+        const m = new THREE.BoxGeometry(0.1, 0.08, l).applyQuaternion(
+          new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(dx, rh, dz).normalize())
+        );
+        S.put('kRoofS', m, (a[0] + b[0]) / 2, y0 + rh / 2 + 0.03, (a[1] + b[1]) / 2);
+      }
+      bx('kBlack', -RW, RW, y0 - 0.16, y0 + 0.02, z2 - 0.06, z2 + 0.04);
+      bx('kBlack', -RW, RW, y0 - 0.16, y0 + 0.02, z0 - 0.04, z0 + 0.06);
+      for (const s of [-1, 1]) bx('kBlack', s * RW - 0.05, s * RW + 0.05, y0 - 0.16, y0 + 0.02, z0, z2);
+      bx('kCream', -RW + 0.05, RW - 0.05, y0 - 0.1, y0 - 0.04, z0, z2);
+      floor('kTile', -3.4, 3.4, F - 0.1, z1, G, 0.7);
+      peb(-1.7, 1.7, F + 0.15, z1 - 0.15);
+      for (let i = 0; i < 3; i++) {
+        const y = G - (i + 1) * 0.17;
+        floor('kPeb', -2.1, 2.1, z1, z1 + (i + 1) * 0.34, y, y);
+      }
+      for (const e of [-1, 1])
+        for (let i = 0; i < 2; i++) {
+          const y = G - (i ? 0.34 : 0.17),
+            a = e < 0 ? -2.8 : 2.1;
+          floor('kTile', a, a + 0.7, z1, z1 + 0.55 + i * 0.5, y, y);
+        }
+      // brown louvred gates between the inner pillars, the middle leaves standing open
+      const leaf = (x, z, ry, w) => {
+        S.put('kGate', new THREE.BoxGeometry(w, 1.42, 0.05), x, G + 0.76, z, ry);
+        const [X, Z] = S.w(x, z),
+          q = r + ry;
+        solids.push({ x: X, z: Z, hw: w / 2, hd: 0.05, c: Math.cos(q), s: Math.sin(q), y0: G, h: G + 1.45 });
+      };
+      const zg = F - 0.55;
+      leaf(-1.85, zg, 0, 0.8);
+      leaf(-1.42, zg - 0.38, P / 2, 0.74);
+      leaf(1.85, zg, 0, 0.8);
+      leaf(1.42, zg - 0.38, P / 2, 0.74);
+    }
+    mid(0);
   }
   // ---- north side: a turned end to the front screen, then three bays of arches between star-lattice strips
   const lat = (w, u0, u1, v0, v1, d) => w.pic('kicLat', u0, u1, v0, v1, d, 0, [0, 1, 0, Math.min(1, (v1 - v0) / (((u1 - u0) / 1.05) * 5))]);
@@ -1489,7 +1508,7 @@ function islamicCentre() {
   }
   {
     const w = fr(CX[0], ZC - 0.15, CX[3], ZC - 0.15),
-      cs = [2.85, 8.6, 14.25];
+      cs = [0, 1, 2].map(i => (CX[i] + CX[i + 1]) / 2 - CX[0]);
     w.wall(
       ['kLobby', 'kHall'],
       0.3,
@@ -1507,7 +1526,7 @@ function islamicCentre() {
     }
     bx('kTanIn', XN + 0.3, XS - 0.3, F2 - 0.55, F2 + 0.02, ZC - 0.24, ZC + 0.24, false);
     bx('kTanIn', CX[0], CX[3], F2, F2 + 0.5, ZC - 0.2, ZC + 0.22);
-    w.pic('kicCband', 8.6 - 2.35, 8.6 + 2.35, F2 - 0.12, F2 + 0.3, 0.395);
+    w.pic('kicCband', cs[1] - 2.35, cs[1] + 2.35, F2 - 0.12, F2 + 0.3, 0.395);
     solidY(CX[0], CX[3], F2 - 0.5, F2 + 0.5, ZC - 0.2, ZC + 0.2);
     solidY(XN + 0.3, XS - 0.3, F2 - 0.5, F2, ZC - 0.2, ZC + 0.2);
   }
@@ -1546,7 +1565,7 @@ function islamicCentre() {
     ])
       bx('kPeb', XN + 0.72, HN - 0.42, F2, F2 + 0.012, a, b);
     for (const [x0, x1, a, b] of [
-      [7.55, XS - 0.75, K.ZA + 0.5, 4.2],
+      [K.DWX + 0.8, XS - 0.75, K.ZA + 0.5, 4.2],
       [HS + 0.7, K.WX0 - 0.5, -9.2, K.ZA + 0.5]
     ])
       bx('kPeb', x0, x1, F2, F2 + 0.012, a, b);
@@ -1582,7 +1601,7 @@ function islamicCentre() {
   bx('kTanIn', SX - 0.15, SX + 0.15, F2 - 0.5, F2 - 0.18, ST, Z3);
   bx('kTanIn', HS, K.WX0, H - 0.42, H - 0.02, ST - 0.15, ST + 0.15);
   // ---- roof: flat over the building, a long opening over the court with brown beams, blue trusses and pale sheets
-  const O = [-6.6, 6.6, ZC + 1.0, F - 1.8],
+  const O = [-6.6, 10.8, ZC + 1.0, F - 1.8],
     roof = (x0, x1, z0, z1) => {
       bx('kCeil', x0, x1, H, H + 0.12, z0, z1);
       bx('kGrey', x0, x1, H + 0.12, H + 0.24, z0, z1);
@@ -1615,13 +1634,13 @@ function islamicCentre() {
     [O[1] - 0.02, O[1] + 0.02, O[2], O[3]]
   ])
     bx('kCeil', a, b, H, H + 0.5, c, d);
-  for (let i = 0; i <= 7; i++) {
-    const x = O[0] + 0.3 + (i * (O[1] - O[0] - 0.6)) / 7;
+  for (let i = 0; i <= 9; i++) {
+    const x = O[0] + 0.3 + (i * (O[1] - O[0] - 0.6)) / 9;
     bx('kBeam', x - 0.07, x + 0.07, H + 0.2, H + 0.5, O[2], O[3]);
-    if (i < 7)
+    if (i < 9)
       for (let j = 0; j < 4; j++) {
         const z = O[2] + 0.5 + (j * (O[3] - O[2] - 1)) / 3,
-          X = x + (O[1] - O[0] - 0.6) / 14;
+          X = x + (O[1] - O[0] - 0.6) / 18;
         bx('kTruss', x, x + 1.6, H + 0.52, H + 0.56, z - 0.03, z + 0.03);
         for (const s of [-1, 1]) S.put('kTruss', new THREE.BoxGeometry(0.9, 0.03, 0.03), X + s * 0.38, H + 0.68, z, 0, 0, s * 0.38);
       }
@@ -1662,7 +1681,7 @@ function islamicCentre() {
   }
   {
     const x0 = -7.4,
-      x1 = 7.4,
+      x1 = 11.6,
       pr = [
         [4.85, T - 0.3],
         [3.1, T + 1.3],
@@ -1682,7 +1701,7 @@ function islamicCentre() {
     ]) {
       const l = Math.hypot(zb - za, yb - ya),
         an = Math.atan2(yb - ya, za - zb);
-      S.put('kGrey', new THREE.BoxGeometry(x1 - x0, 0.1, l), 0, (ya + yb) / 2 + 0.05, (za + zb) / 2, 0, an);
+      S.put('kGrey', new THREE.BoxGeometry(x1 - x0, 0.1, l), (x0 + x1) / 2, (ya + yb) / 2 + 0.05, (za + zb) / 2, 0, an);
       for (const x of [x0, x1]) S.put('kTan', new THREE.BoxGeometry(0.3, 0.32, l + 0.1), x, (ya + yb) / 2, (za + zb) / 2, 0, an);
     }
   }
@@ -1821,7 +1840,7 @@ function islamicCentre() {
   const [cx, cz] = [S.x, S.z],
     b = {
       S,
-      w: 30,
+      w: 31,
       d: 36,
       fl: 2,
       h: T,
@@ -1890,6 +1909,7 @@ function kicRail(S, ax, ay, az, bx, by, bz, solid = 1) {
 
 // the open lobby: stairs to the sisters' floor against the front wall, shoe racks, notice board, lanterns, and the side ways
 function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
+  const mid = S.mid;
   const K = KIC,
     { XN, XS, F, NB, ZB, HN, HS, ZW, ZG, ZC, G, F2, H, T, SX, ST, Z3, CX } = K,
     P = Math.PI,
@@ -2016,20 +2036,26 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
     ])
       S.cyl(c, w * 0.5, w * 0.42, 0.4, x, G, z, 12);
   }
-  // shoe racks: eight shelves, dark brown
-  const rack = (x0, x1, z0, z1, d) => {
+  // shoe racks: open brown shelves, eight high; n units side by side
+  const rack = (x0, x1, z0, z1, d, n = 1) => {
     const ax = x1 - x0 > z1 - z0,
-      h = 1.32;
-    bx('kRack', x0, x1, G, G + h, z0, z1, true);
-    bx('kFrame', x0 - 0.02, x1 + 0.02, G + h, G + h + 0.035, z0 - 0.02, z1 + 0.02);
-    for (let i = 0; i < 8; i++) {
-      const y = G + 0.1 + i * 0.152;
-      ax
-        ? bx('kBlack', x0 + 0.04, x1 - 0.04, y, y + 0.11, d > 0 ? z1 : z0 - 0.012, d > 0 ? z1 + 0.012 : z0)
-        : bx('kBlack', d > 0 ? x1 : x0 - 0.012, d > 0 ? x1 + 0.012 : x0, y, y + 0.11, z0 + 0.04, z1 - 0.04);
+      h = 1.32,
+      D = ax ? z1 - z0 : x1 - x0,
+      L = ax ? x1 - x0 : z1 - z0,
+      b = (u0, u1, y0, y1, w0, w1, k = 'kRackB') =>
+        ax
+          ? bx(k, x0 + u0, x0 + u1, G + y0, G + y1, d > 0 ? z0 + w0 : z1 - w1, d > 0 ? z0 + w1 : z1 - w0)
+          : bx(k, d > 0 ? x0 + w0 : x1 - w1, d > 0 ? x0 + w1 : x1 - w0, G + y0, G + y1, z0 + u0, z0 + u1);
+    solidY(x0, x1, G, G + h, z0, z1);
+    b(0, L, 0, h, 0, 0.02, 'kRack');
+    for (let i = 0; i <= n; i++) {
+      const u = (i * (L - 0.04)) / n;
+      b(u, u + 0.04, 0, h, 0, D);
     }
+    for (let i = 0; i < 9; i++) b(0.02, L - 0.02, 0.06 + i * 0.152, 0.085 + i * 0.152, 0.02, D - 0.01);
+    b(-0.02, L + 0.02, h, h + 0.035, -0.01, D + 0.02);
   };
-  rack(K.WX0 + 0.42, XS - 0.7, K.ZA + 0.17, K.ZA + 0.53, 1);
+  rack(K.WX0 + 0.42, XS - 0.7, K.ZA + 0.17, K.ZA + 0.53, 1, 2);
   rack(XS - 0.68, XS - 0.32, K.ZA + 0.17, K.ZA + 1.5, -1);
   for (const [a, b, h] of [
     [0.17, 0.4, 1.0],
@@ -2042,9 +2068,10 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
     const z = F - 0.35 - pitch * (i + 1);
     if (i < 2) rack(XS - 0.68, XS - 0.32, z - 0.72, z + 1.2, -1);
   }
-  rack(6.25, 8.45, wf - 0.37, wf - 0.03, -1);
-  rack(3.55, 5.1, wf - 0.37, wf - 0.03, -1);
-  rack(8.75, XS - 0.72, wf - 0.37, wf - 0.03, -1);
+  rack(8.35, 11.6, wf - 0.37, wf - 0.03, -1, 2);
+  rack(5.65, 7.2, wf - 0.37, wf - 0.03, -1);
+  rack(11.9, XS - 0.72, wf - 0.37, wf - 0.03, -1);
+  mid(K.M);
   {
     bx('kWood', 3.55, 5.0, G + 1.5, G + 2.45, wf - 0.05, wf);
     const c = paintSign('kCork', 256, 170, (g, a, b) => {
@@ -2062,6 +2089,7 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
     S.put('kicVerse', new THREE.PlaneGeometry(0.69, 0.78), 4.27, G + 1.97, wf - 0.066, P);
     for (const x of [-0.31, 0.31]) S.put('kDoorR', new THREE.SphereGeometry(0.012, 8, 6), 4.27 + x, G + 2.335, wf - 0.07);
   }
+  mid(0);
   // rack wall, washroom fronts and the walls of the sisters' floor that face the open sides
   {
     const W0 = K.WX0,
@@ -2104,8 +2132,13 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
       g.fillRect(0, 0, w, h);
       g.fillStyle = '#1c5a43';
       g.font = '800 40px Archivo,Arial';
-      g.fillText("‹  BROTHERS' WASHROOM", w / 2, 44);
-      g.fillText('& ABLUTION', w / 2, 92);
+      g.fillStyle = '#23303a';
+      g.font = '800 96px Archivo,Arial';
+      g.fillText('‹', 50, 56);
+      g.fillRect(98, 16, 4, 96);
+      g.font = '800 40px Archivo,Arial';
+      g.fillText("BROTHERS' WASHROOM", 306, 42, 388);
+      g.fillText('& ABLUTION AREA', 306, 92, 388);
     });
     S.put(sg, new THREE.PlaneGeometry(0.75, 0.19), W0 + 0.6, G + 1.62, ZA + 0.17);
     const ex = paintSign('kExit', 256, 110, (g, w, h) => {
@@ -2196,19 +2229,20 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
     S.cyl('kCeil', 0.1, 0.13, 0.13, x, y - 0.08, z, 14);
     for (let k = 0; k < 3; k++) S.put('kCeil', new THREE.BoxGeometry(0.62, 0.015, 0.13).translate(0.42, 0, 0), x, y - 0.03, z, k * 2.094 + x);
   };
-  for (const x of [-5.75, 0, 5.65]) {
+  for (const x of [-4.7, K.M, 8.9]) {
     for (const e of [-1, 1]) {
       lamp(x + e * 1.5, F2 - 0.75, ZW + 0.9);
       lamp(x + e * 1.5, F2 - 0.75, ZC - 0.8);
     }
     fan(x, F2 - 0.55, (ZW + ZC) / 2);
   }
-  lamp(0, 6.2, F + 1.4);
+  lamp(K.M, 6.2, F + 1.4);
   for (const [x, z] of [
     [7.4, -2],
     [7.9, -6.6],
-    [5.8, -8],
-    [9.2, 0],
+    [6.4, -8.6],
+    [12.8, -2.6],
+    [12.8, 2],
     [-11.4, -4],
     [-11.4, 2]
   ])
@@ -2468,6 +2502,7 @@ function kicGrounds(S, { bx, step, floor, fr, solidY, slope }) {
     }
   }
   bx('kConc', XN - 0.02, K.HN + 0.1, low - 0.3, low + 0.05, ZE - 0.05, ZB + 0.1);
+  S.mid(K.M); // the forecourt lies in front of the porch
   // forecourt: brown block paving with cream bay lines, kerbs, bins, notice board, lawn trees and shrubs
   S.ground('paver', 30, 16, 0, F + 9.6, 0.06);
   S.ground('paver', 9, 20, 0, F + 27, 0.058);
@@ -2517,6 +2552,7 @@ function kicGrounds(S, { bx, step, floor, fr, solidY, slope }) {
     S.put('green', new THREE.BoxGeometry(0.64, 0.06, 0.74), x, 1.05, F + 3.74, 0, 0.12);
     for (const s of [-0.24, 0.24]) S.put('kBlack', new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateZ(P / 2), x + s, 0.1, F + 3.4);
   }
+  S.mid(0);
   for (let i = 0; i < 8; i++) {
     const x = i ? XS + 27 + (i % 3) * 1.4 : XS + 6.6 + 1.2,
       z = i ? 16 - i * 5 : -8,
@@ -2850,7 +2886,7 @@ function kicInside(E, b) {
     }
     fl(hn - 0.3, hs + 0.3, ZG, zi + 0.1, F2 + 0.014);
     fl(hs, K.DWX, ZW, zi + 0.1, F2 + 0.014);
-    for (const z of [ZW, 2.6]) bx('kHall', hn, z > 1 ? K.DWX : 6.5, H - 0.35, H, z - 0.15, z + 0.15);
+    for (const z of [ZW, 2.6]) bx('kHall', hn, z > 1 ? K.DWX : K.DWX - 0.35, H - 0.35, H, z - 0.15, z + 0.15);
     for (const x of [-7.6, -2.7, 2.2, 5.2])
       for (const z of [-1.5, 3.2]) {
         if (x > 5 && z < 0) continue;
@@ -3251,7 +3287,7 @@ function kicInside(E, b) {
       [-2, -8.95],
       [2, -8.95],
       [6.8, -8.8],
-      [10.4, -9],
+      [10, -7],
       [6.8, -6.2],
       [2.5, -12.5],
       [-2.6, -12.5],

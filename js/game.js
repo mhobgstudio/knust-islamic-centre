@@ -973,8 +973,8 @@ function buildPeople() {
   const way = [
     [
       [0, 52],
-      [1.2, 30],
-      [0.9, 17.6]
+      [3, 30],
+      [3, 17.6]
     ],
     [
       [-2, 50],
@@ -989,7 +989,7 @@ function buildPeople() {
     [
       [-1, 49],
       [-1.4, 27],
-      [-1, 17.6]
+      [1.1, 17.6]
     ],
     [
       [2, 47],
@@ -1079,8 +1079,8 @@ const SALAAM = [
 
 /* ---------- the visit: eight things to do, in any order ---------- */
 const VISIT = [
-  { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [7.5, 17.4, 0], r: 2.6 },
-  { id: 'shoes', t: 'Take off your shoes', d: 'The racks are in the lobby.', at: [7.3, 12.6, 0.72] },
+  { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [9.6, 17.4, 0], r: 2.6 },
+  { id: 'shoes', t: 'Take off your shoes', d: 'The racks are in the lobby.', at: [9.4, 12.6, 0.72] },
   { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [12.6, -6.4, 0.72] },
   { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
   { id: 'sit', t: 'Sit and recite', d: 'Sit down on the carpet with the reciters.', at: [-1.5, -6, 0.72] },
@@ -1133,12 +1133,12 @@ function drawVisit() {
 
 /* ---------- shoes and ablution ---------- */
 const RACKS = [
-    [4.3, 13.2],
-    [7.3, 13.2],
-    [9.5, 13.2],
-    [10.2, 8],
-    [10.2, 2],
-    [10, -4.2]
+    [6.4, 13.2],
+    [9.4, 13.2],
+    [11.9, 13.2],
+    [14.4, 8],
+    [14.4, 2],
+    [13, -4.2]
   ],
   CARPET = [-10.3, 5, -15.4, 0.2];
 let barefoot = false,
@@ -1811,7 +1811,7 @@ function begin() {
   $('#title').hidden = true;
   $('#hud').hidden = $('#touch').hidden = false;
   playing = true;
-  const [x, z] = KIC.S.w(1, 41);
+  const [x, z] = KIC.S.w(3, 41);
   warp(x, z, KIC.S.rot + Math.PI);
   wearMe();
   store();

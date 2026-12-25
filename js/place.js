@@ -47,7 +47,7 @@ function buildRoads() {
   const all = Object.values(roads),
     drive = p => {
       const [x, z] = KIC.local(p.x, p.z);
-      return Math.abs(x) < 5.4 && z > 30;
+      return Math.abs(x - KIC.M) < 5.4 && z > 30;
     };
   all.forEach((r, k) => {
     const h = r.w / 2,
@@ -79,14 +79,14 @@ function buildFurniture() {
     if (i % 12 !== 6) return;
     const o = roads.chapel.w / 2 + 0.9,
       [lx, lz] = KIC.local(p.x + p.tz * o, p.z - p.tx * o);
-    if (Math.abs(lx) < 7 && lz > 30) return;
+    if (Math.abs(lx - KIC.M) < 7 && lz > 30) return;
     lamp(siteG(p.x + p.tz * o, p.z - p.tx * o, Math.atan2(-p.tz, p.tx)), 0, 0, 0);
   });
   const S = KIC.S;
-  for (const x of [-15.8, 15.8]) for (const z of [19, 30]) lamp(S, x, z, x < 0 ? Math.PI / 2 : -Math.PI / 2);
+  for (const x of [-13.7, 17.9]) for (const z of [19, 30]) lamp(S, x, z, x < 0 ? Math.PI / 2 : -Math.PI / 2);
   for (const e of [-1, 1])
     for (const z of [36, 43]) {
-      const x = e * 6.2,
+      const x = KIC.M + e * 6.2,
         r = (-e * Math.PI) / 2;
       S.box('bench', 2.6, 0.1, 0.55, x, 0.45, z, r);
       S.box('bench', 2.6, 0.5, 0.08, x + e * 0.3, 0.6, z, r);
