@@ -1222,14 +1222,16 @@ function peopleTick(dt) {
     commitRig(v.i);
   }
 }
+const SALAM = 'Assalamu alaikum wa rahmatullahi wa barakatuh',
+  REPLY = 'Wa alaikumus salam wa rahmatullahi wa barakatuh';
 let salaamN = 0;
 const SALAAM = [
   'Is this your first time in a mosque? You are welcome. There is a stand in the lobby for visitors.',
-  'Wa alaikum salaam. The library is down in the basement.',
-  'Wa alaikum salaam. Leave your shoes on the rack before the carpet.',
-  'Wa alaikum salaam. The sisters pray upstairs, behind the glass.',
-  'Wa alaikum salaam. The ablution rooms are past the stairs, on every floor.',
-  'Wa alaikum salaam. Walk round to the back, the mihrab looks good from there.'
+  'The library is down in the basement.',
+  'Leave your shoes on the rack before the carpet.',
+  'The sisters pray upstairs, behind the glass.',
+  'The ablution rooms are past the stairs, on every floor.',
+  'Walk round to the back, the mihrab looks good from there.'
 ];
 
 /* ---------- the visit: nine things to do, in any order ---------- */
@@ -1381,15 +1383,11 @@ function findActs() {
       else if (v && !v.talk)
         acts.push([
           'E',
-          'Say salaam',
+          'Say salam',
           () => {
             v.talk = 5;
-            const l = SALAAM.concat(
-              JUM.on
-                ? 'Wa alaikum salaam. The khutbah has started. Go in quietly and take a free place.'
-                : 'Wa alaikum salaam. The brothers are reciting inside. Go and sit with them.'
-            );
-            say(l[salaamN++ % l.length]);
+            const l = SALAAM.concat(JUM.on ? 'The khutbah has started. Go in quietly and take a free place.' : 'The brothers are reciting inside. Go and sit with them.');
+            say('You: ' + SALAM + '.\n\n' + REPLY + '. ' + l[salaamN++ % l.length]);
           }
         ]);
       if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
@@ -1579,7 +1577,7 @@ function drawMe() {
 }
 
 /* ---------- friends: up to twelve people in one room ---------- */
-const EMO = ['Assalamu alaikum', 'Wa alaikum salaam', 'Follow me', 'Wait for me', 'Meet in the lobby', 'Sit here', 'JazakAllahu khairan', 'Alhamdulillah'];
+const EMO = [SALAM, REPLY, 'Follow me', 'Wait for me', 'Meet in the lobby', 'Sit here', 'JazakAllahu khairan', 'Alhamdulillah'];
 const poseOf = n => ([0, 2, 4, 5, 7].includes(n) ? n : 0);
 async function netStart() {
   if (net.tried || !ON_SITE) return;
@@ -2281,7 +2279,7 @@ function begin() {
   store();
   task();
   cv.focus();
-  toast('Assalamu alaikum', touch ? 'Use the stick to walk and drag to look.' : 'WASD to walk, mouse to look, E to use things.', 6);
+  toast(SALAM, touch ? 'Use the stick to walk and drag to look.' : 'WASD to walk, mouse to look, E to use things.', 6);
 }
 $('#sex').replaceChildren(
   ...[
@@ -2359,11 +2357,6 @@ async function boot() {
   jumBuild(scene);
   JUM.meshes.visible = false;
   jumInit({
-    want: save.jummah,
-    keep: v => {
-      save.jummah = v;
-      store();
-    },
     greeted: true,
     P,
     cam,

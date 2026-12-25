@@ -766,10 +766,7 @@ function jumToggle(on = !JUM.on, own = true) {
   // own: the player chose it; otherwise it starts on arrival and stops on leaving
 
   const e = JUM.env;
-  if (own) {
-    JUM.want = on;
-    e.keep(on);
-  }
+  if (own) JUM.want = on;
   if (on === JUM.on) return;
   if (on && !JUM.meshes) jumBuild(e.scene);
   JUM.on = on;
@@ -836,8 +833,8 @@ function jumUi() {
 }
 function jumInit(env) {
   JUM.env = env;
-  JUM.want = env.want !== false;
-  document.querySelector('#bJum').onclick = () => {
+  JUM.want = true;
+  /* every new start begins with Jummah */ document.querySelector('#bJum').onclick = () => {
     env.audio();
     jumToggle();
     env.focus();

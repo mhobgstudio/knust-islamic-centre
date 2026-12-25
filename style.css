@@ -122,7 +122,7 @@ body.dressing #hud,body.dressing #touch{visibility:hidden}
 #sex{display:flex;gap:8px}
 #tb button.on{background:var(--sun);color:#1d1a08}
 #visit button:disabled{opacity:.6;cursor:default}
-#say{pointer-events:none}
+#say{pointer-events:none;white-space:pre-line}
 body.touch #keys{display:none}
 #me>header{background:rgba(10,50,33,.97)}
 /* Jummah mode */
