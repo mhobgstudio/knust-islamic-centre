@@ -2771,6 +2771,7 @@ function kicInside(E, b) {
     bx('kDoorR', MIH - 2.4, MIH - 0.5, G + 0.004, G + 0.02, ze - 0.8, ze - 0.05);
     const x0 = MIH + 0.75,
       z0 = ze - 0.95;
+    K.minbar = { x: x0, z: z0 };
     bx('kWood', x0, x0 + 1.15, G, G + 1.0, z0, z0 + 1.05, true);
     bx('kDoorR', x0 + 0.1, x0 + 1.05, G + 0.15, G + 0.85, z0 + 1.05, z0 + 1.07);
     for (let i = 0; i < 3; i++) bx('kWood', x0 - 0.28 * (i + 1), x0 - 0.28 * i, G, G + 0.75 - i * 0.25, z0 + 0.1, z0 + 0.95, true);
@@ -3300,11 +3301,13 @@ function kicInside(E, b) {
   }
   // ---- people: a reading circle, rows facing the mihrab, readers along the walls, sisters upstairs
   reciters.length = 0;
+  K.reading = [];
   const add = (x, z, v, a, k) => {
       const [X, Z] = b.S.w(x, z);
       reciters.push({ x: X, z: Z, y: v, yaw: b.S.rot + a, k });
     },
     book = (x, z, a, v = G + 0.02) => {
+      K.reading.push([x, z, v]);
       const at = g => g.rotateY(a);
       for (const e of [-1, 1]) {
         S.put('kWood', at(new THREE.BoxGeometry(0.3, 0.02, 0.26).rotateX(e * 0.75).translate(0, 0.12, 0)), x, v, z);

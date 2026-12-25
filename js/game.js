@@ -724,11 +724,12 @@ function standUp() {
 /* the recitation carries out of the building: full within 24 m, fading to nothing at 90 m, low while the reader is playing */
 const hallSound = { a: null, v: 0 };
 function hallRecite(dt) {
+  jumSound(dt);
   const S = KIC.S;
   if (!S || !AC) return;
   const d = Math.hypot(P.x - S.x, P.z - S.z);
   let t = clamp((90 - d) / 66, 0, 1);
-  t = playing && save.sound && !document.hidden ? t * t * (3 - 2 * t) * (quran.now ? 0.12 : 1) : 0;
+  t = playing && save.sound && !document.hidden && !JUM.on ? t * t * (3 - 2 * t) * (quran.now ? 0.12 : 1) : 0;
   hallSound.v += (t - hallSound.v) * (1 - Math.exp(-dt * 2.2));
   if (t < 0.002 && hallSound.v < 0.004) {
     if (hallSound.a) for (const a of hallSound.a) if (!a.paused) a.pause();
@@ -940,14 +941,12 @@ function drawPreview(dt) {
 /* ---------- people: the reciters on the carpet, the sisters upstairs and a few visitors on the drive ---------- */
 const CREW = { rec: 1, walk: 40, all: 48 },
   visitors = [];
-function buildPeople() {
-  initCrowd(scene, CREW.all);
-  dress(0, wear());
-  const sis0 = reciters.findIndex(q => q.k === 2),
-    shirts = [0xf1ede2, 0x9c8f7c, 0x3b4a66, 0xe9e4d6, 0x7d6a52, 0x2f3f6b, 0xb9b4a6, 0x4f3f3a, 0xf4f1ea, 0x5f7d9a];
+const RECITER_SHIRT = [0xf1ede2, 0x9c8f7c, 0x3b4a66, 0xe9e4d6, 0x7d6a52, 0x2f3f6b, 0xb9b4a6, 0x4f3f3a, 0xf4f1ea, 0x5f7d9a];
+function dressReciters() {
+  const sis0 = reciters.findIndex(q => q.k === 2);
   reciters.forEach((s, k) => {
     const f = s.k === 2,
-      c = shirts[(k * 7 + 2) % 10],
+      c = RECITER_SHIRT[(k * 7 + 2) % 10],
       skin = SKIN[(k * 3 + 1) % 5];
     dress(CREW.rec + k, {
       fem: f,
@@ -969,6 +968,11 @@ function buildPeople() {
       scarfC: KIC_SCARF[k % 5]
     });
   });
+}
+function buildPeople() {
+  initCrowd(scene, CREW.all);
+  dress(0, wear());
+  dressReciters();
   // visitors walk between the road and the front steps; each has a line of points in the building's own frame
   const way = [
     [
@@ -1015,7 +1019,7 @@ function buildPeople() {
         cut: 0,
         h: f ? 0.94 : 1,
         skin,
-        shirt: shirts[k],
+        shirt: RECITER_SHIRT[k],
         legs: 0x24262c,
         shoe: 0x2a221c,
         hair: 0x17120f,
@@ -1032,12 +1036,13 @@ function buildPeople() {
 function peopleTick(dt) {
   const c = cam.position,
     late = hour > 22.5 || hour < 4.5;
-  reciters.forEach((s, k) => {
-    const i = CREW.rec + k;
-    if (Math.hypot(s.x - c.x, s.z - c.z) > 45) return hideRig(i);
-    poseRig(rigs[i], s.x, s.y, s.z, s.yaw, 0, 0, s.k === 1 ? 5 : 4);
-    commitRig(i);
-  });
+  if (!JUM.on)
+    reciters.forEach((s, k) => {
+      const i = CREW.rec + k;
+      if (Math.hypot(s.x - c.x, s.z - c.z) > 45) return hideRig(i);
+      poseRig(rigs[i], s.x, s.y, s.z, s.yaw, 0, 0, s.k === 1 ? 5 : 4);
+      commitRig(i);
+    });
   for (const v of visitors) {
     if (late) {
       hideRig(v.i);
@@ -1182,7 +1187,7 @@ function findActs() {
   acts = [];
   const p = KIC.local(P.x, P.z);
   if (!wash) {
-    if (P.sitting) acts.push(['X', 'Stand up', standUp], ['E', 'Open the Quran', () => openSheet('quran')]);
+    if (P.sitting) acts.push(['X', 'Stand up', standUp], ...(JUM.on ? [] : [['E', 'Open the Quran', () => openSheet('quran')]]));
     else {
       const far = l => Math.min(1.7, ...(l || []).filter(q => Math.abs(q[2] - P.y) < 1).map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))),
         dq = far(KIC.mushaf),
@@ -1223,16 +1228,26 @@ function findActs() {
           }
         ]);
       if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
-        acts.push([
-          'X',
-          'Sit and recite',
-          () => {
-            P.sitting = true;
-            P.v = 0;
-            tick('sit');
-            if (!quran.now && save.sound) quranPlay('ar');
-          }
-        ]);
+        acts.push(
+          JUM.on
+            ? [
+                'X',
+                'Sit and listen',
+                () => {
+                  if (jumSit()) tick('sit');
+                }
+              ]
+            : [
+                'X',
+                'Sit and recite',
+                () => {
+                  P.sitting = true;
+                  P.v = 0;
+                  tick('sit');
+                  if (!quran.now && save.sound) quranPlay('ar');
+                }
+              ]
+        );
     }
   }
   const k = acts.map(a => a[1]).join('|');
@@ -1586,8 +1601,10 @@ function step(dt) {
     inB = playing ? indoors(P.x, P.z, P.y) : null;
   }
   T += dt;
-  hour = (hour + dt / 40) % 24;
-  save.time = hour;
+  if (!JUM.on) {
+    hour = (hour + dt / 40) % 24;
+    save.time = hour;
+  }
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) night = setTime(hour);
   skyU.t.value = wind.value = T;
   weather(dt);
@@ -1637,6 +1654,7 @@ function step(dt) {
   flushCrowd();
   if (playing) {
     kicClothes();
+    jumTick(dt);
     roomTick(dt);
     visitTick();
     birds(dt);
@@ -1644,7 +1662,7 @@ function step(dt) {
   if (sayT > 0 && (sayT -= dt) <= 0) ui.say.hidden = true;
   if (toastT > 0 && (toastT -= dt) <= 0) ui.toast.classList.remove('on');
 }
-const myPose = () => (wash ? 7 : P.sitting ? 4 : P.air > 0.06 ? 2 : 0);
+const myPose = () => (wash ? 7 : P.sitting ? (JUM.on ? 5 : 4) : P.air > 0.06 ? 2 : 0);
 let birdT = 3;
 function birds(dt) {
   if ((birdT -= dt) < 0) {
@@ -1891,6 +1909,34 @@ async function boot() {
   buildPeople();
   wetInit();
   wearMe();
+  jumInit({
+    P,
+    cam,
+    scene,
+    rec: CREW.rec,
+    n: 26,
+    hide: hideRig,
+    url: u => Promise.resolve(u),
+    toast,
+    standUp,
+    audio,
+    resolve: () => resolve(P, 0.3, P.y),
+    redress: dressReciters,
+    here: () => atKic && playing,
+    ready: () => playing && !sheet,
+    fem: () => me.fem,
+    hour: () => hour,
+    setHour: h => {
+      if (hour !== h) {
+        hour = h;
+        night = setTime(h);
+      }
+    },
+    quiet: quranStop,
+    sound: () => save.sound && playing,
+    reading: () => !!quran.now,
+    focus: () => cv.focus()
+  });
   initGrass();
   setQ(q);
   night = setTime(hour);

@@ -125,3 +125,8 @@ body.dressing #hud,body.dressing #touch{visibility:hidden}
 #say{pointer-events:none}
 body.touch #keys{display:none}
 #me>header{background:rgba(10,50,33,.97)}
+/* Jummah mode */
+#bJum{position:absolute;right:16px;top:70px;min-height:44px;padding:0 13px;font-size:15px;background:rgba(10,50,33,.85);color:#fff;pointer-events:auto}#bJum[aria-pressed=true]{background:var(--sun);color:#1d1a08}
+#khutbah{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:560px;background:rgba(8,40,26,.86);color:#fff;border-radius:12px;padding:12px 18px;text-align:center;text-shadow:none}#khutbah p{margin:0;font-size:17px;line-height:1.35}#khutbah [lang=ar]{font:20px/1.75 'Amiri Quran',Amiri,serif;margin-bottom:4px;color:#ffe9a8}#khutbah small{display:block;margin-top:3px}body.touch #khutbah:has(~#toast.on){opacity:0}body.jummah:not(.touch) #where{max-width:150px}@media(max-width:1100px){body:not(.touch) #khutbah{left:370px;right:16px;width:auto;transform:none}}body.jummah:not(.touch) #prompt{bottom:max(24%,230px)}
+body.touch #bJum{top:190px}body.touch #khutbah{bottom:auto;top:244px;left:16px;right:16px;transform:none;width:auto;min-width:0;padding:9px 12px}body.touch #khutbah p{font-size:14.5px}body.touch #khutbah [lang=ar]{font-size:16px;line-height:1.6}
+@media(max-height:480px){body.touch #bJum{top:72px;right:124px}body.touch #khutbah{top:70px;right:268px}body.touch.jummah #task{display:none}}
