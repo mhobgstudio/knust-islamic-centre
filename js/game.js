@@ -1,0 +1,1960 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const V3 = THREE.Vector3;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const angd = (a, b) => {
+  let d = (b - a) % 6.28318;
+  if (d > 3.14159) d -= 6.28318;
+  if (d < -3.14159) d += 6.28318;
+  return d;
+};
+const KEY = 'knust-islamic-centre-1';
+let save = { found: [], hall: 'queens', best: {}, quality: null, sound: true, time: 9 };
+try {
+  Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}'));
+} catch (e) {}
+const store = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(save));
+  } catch (e) {}
+};
+const cv = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.86;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(62, 1, 0.35, 3300);
+scene.fog = new THREE.Fog(0xbfd9ea, 160, 1000);
+const touch = matchMedia('(pointer:coarse)').matches;
+if (touch) document.body.classList.add('touch');
+
+/* ---------- sky, sun, clouds ---------- */
+const sunDir = new V3();
+const skyU = {
+  sun: { value: sunDir },
+  top: { value: new THREE.Color() },
+  hor: { value: new THREE.Color() },
+  glow: { value: new THREE.Color() },
+  night: { value: 0 },
+  t: { value: 0 },
+  cover: { value: 0 },
+  dust: { value: 0 }
+};
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(3000, 32, 20),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: skyU,
+    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec3 d;uniform vec3 sun,top,hor,glow;uniform float night,t,cover,dust;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
+void main(){vec3 v=normalize(d);float y=max(v.y,0.),m=max(dot(v,sun),0.);vec3 c=mix(hor,top,pow(y,.55));c+=glow*(pow(m,6.)*.35+pow(m,60.)*.5)+vec3(1.,.95,.85)*smoothstep(.9993,.9997,m)*3.*(1.-night)*(1.-cover*.97)*(1.-dust*.8);
+if(v.y>.015){vec2 p=v.xz/(v.y+.18)*1.35+t*.004;float q=fb(p),k=smoothstep(.47-cover*.42,.78-cover*.42,q)*(1.-dust*.85);float l=smoothstep(.4,.95,fb(p+sun.xz*.16));vec3 cl=mix(vec3(1.02,1.,.98),vec3(.6,.65,.72),l*.75)*mix(1.,.1,night)*(1.-cover*.38)+glow*.35*pow(m,3.);c=mix(c,cl,k*.88*smoothstep(.015,.16,v.y));
+c+=vec3(step(.9975,h(floor(v.xz/(v.y+.4)*260.))))*night*(1.-k)*.8;}gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`
+  })
+);
+sky.frustumCulled = false;
+scene.add(sky);
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.castShadow = true;
+sun.shadow.bias = -0.00012;
+sun.shadow.normalBias = 0.035;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xfff0dc, 0xbf9f7c, 1);
+scene.add(hemi);
+const moonC = new THREE.Color(0x8fa8d8);
+const C = c => new THREE.Color(c);
+const pal = [
+  // sun height, top, horizon, glow, sunlight, sun strength, ambient, fog
+  [-0.25, C('#0b1630'), C('#26365a'), C('#0a1020'), moonC, 1.5, 1.7],
+  [-0.02, C('#23345f'), C('#b9707a'), C('#c04a2a'), C('#ff9a62'), 1.2, 1.2],
+  [0.14, C('#3f7cc0'), C('#f0c79c'), C('#e88a3c'), C('#ffc07a'), 2.5, 0.8],
+  [0.42, C('#2a74c8'), C('#b5d6ec'), C('#fff0d0'), C('#fff1dc'), 3.3, 1],
+  [1, C('#1f69c4'), C('#b9dcf2'), C('#fff6e4'), C('#fffaf0'), 3.5, 1.05]
+];
+const pm = new THREE.PMREMGenerator(renderer);
+const skyScene = new THREE.Scene();
+let envT = -99;
+let envRT;
+function setTime(h) {
+  const a = ((h - 6) / 12) * Math.PI,
+    e = Math.sin(a) * 0.95,
+    up = e > -0.06;
+  sunDir.set(Math.cos(a) * 0.85, e, 0.42).normalize();
+  let i = 0;
+  while (i < pal.length - 2 && e > pal[i + 1][0]) i++;
+  const A = pal[i],
+    B = pal[i + 1],
+    t = clamp((e - A[0]) / (B[0] - A[0]), 0, 1),
+    mix = k => A[k].clone().lerp(B[k], t);
+  skyU.top.value.copy(mix(1));
+  skyU.hor.value.copy(mix(2));
+  skyU.glow.value.copy(mix(3));
+  const night = 1 - clamp((e + 0.12) / 0.24, 0, 1);
+  skyU.night.value = night;
+  sun.color.copy(mix(4));
+  sun.intensity = lerp(A[5], B[5], t) * 0.95;
+  hemi.intensity = lerp(A[6], B[6], t) * 1.12;
+  scene.fog.color.copy(skyU.hor.value).lerp(C('#8fae8a'), 0.12 * (1 - night));
+  weatherLight();
+  sun.userData.dir = up ? sunDir.clone() : new V3(-sunDir.x, Math.max(0.4, -sunDir.y), 0.4).normalize();
+  if (sun.userData.dir.y < 0.12) sun.userData.dir.y = 0.12;
+  for (const f of facades) f.emissiveIntensity = night * 1.1;
+  M.lampOn.mat.emissiveIntensity = night * 3;
+  glow.material.opacity = night * 0.8;
+  glow.visible = night > 0.03;
+  if (Math.abs(h - envT) > 0.35) {
+    envT = h;
+    skyScene.add(sky);
+    const o = envRT;
+    envRT = pm.fromScene(skyScene, 0.03, 1, 3500);
+    scene.add(sky);
+    scene.environment = envRT.texture;
+    o && o.dispose();
+  }
+  return night;
+}
+const glow = new THREE.InstancedMesh(
+  new THREE.PlaneGeometry(17, 17).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    color: 0xffcf86,
+    map: tex(
+      canvas(128, 128, g => {
+        const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        r.addColorStop(0, 'rgba(255,255,255,.75)');
+        r.addColorStop(0.5, 'rgba(255,255,255,.22)');
+        r.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = r;
+        g.fillRect(0, 0, 128, 128);
+      })
+    )
+  }),
+  420
+);
+
+/* ---------- quality ---------- */
+const Q = {
+  Low: { px: 0.8, sh: 1024, far: 760, grass: 0, shadow: 45, tree: 90 },
+  Medium: { px: 1, sh: 2048, far: 1100, grass: 9000, shadow: 65, tree: 170 },
+  High: { px: 1.6, sh: 4096, far: 1700, grass: 20000, shadow: 85, tree: 330 }
+};
+let q = save.quality || (touch ? 'Low' : 'Medium');
+function setQ(n, manual) {
+  q = n;
+  const s = Q[n];
+  renderer.setPixelRatio(Math.min(devicePixelRatio, s.px));
+  sun.shadow.mapSize.set(s.sh, s.sh);
+  sun.shadow.map && (sun.shadow.map.dispose(), (sun.shadow.map = null));
+  const c = sun.shadow.camera;
+  c.left = c.bottom = -s.shadow;
+  c.right = c.top = s.shadow;
+  c.near = 1;
+  c.far = 420;
+  c.updateProjectionMatrix();
+  scene.fog.far = s.far;
+  scene.fog.near = s.far * 0.16;
+  if (grass) grass.count = s.grass;
+  if (manual) {
+    save.quality = n;
+    store();
+  }
+  $('#qual').replaceChildren(
+    ...Object.keys(Q).map(k => {
+      const b = document.createElement('button');
+      b.textContent = k;
+      b.className = k === q ? '' : 'q';
+      b.onclick = () => setQ(k, 1);
+      return b;
+    })
+  );
+  size();
+}
+function size() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  cam.aspect = innerWidth / innerHeight;
+  cam.fov = cam.aspect < 1 ? 74 : 60;
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', size);
+
+/* ---------- grass tufts that follow the player ---------- */
+let grass;
+let gx = 1e9;
+let gz = 1e9;
+const GN = 20000;
+const GR = 27;
+function initGrass() {
+  const P = [],
+    N = [],
+    K = [];
+  for (let b = 0; b < 9; b++) {
+    const a = b * 1.3,
+      e = 0.06 + b * 0.03,
+      x = Math.cos(b * 2.4) * e,
+      z = Math.sin(b * 2.4) * e,
+      h = 0.1 + (b % 4) * 0.035,
+      w = 0.014,
+      dx = Math.cos(a) * w,
+      dz = Math.sin(a) * w;
+    P.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + dz * 2, h, z + dx * 2);
+    N.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+    K.push(0.1, 0.17, 0.035, 0.1, 0.17, 0.035, 0.3, 0.4, 0.12);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3));
+  grass = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), GN);
+  grass.material.onBeforeCompile = softBack;
+  grass.frustumCulled = false;
+  grass.receiveShadow = true;
+  scene.add(grass);
+}
+const h2 = (a, b) => {
+  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+function moveGrass(x, z, force) {
+  if (!grass.count || (!force && Math.hypot(x - gx, z - gz) < 7)) return;
+  gx = x;
+  gz = z;
+  const n = grass.count,
+    st = (2 * GR) / Math.sqrt(n),
+    A = grass.instanceMatrix.array;
+  let i = 0;
+  const x0 = Math.floor((x - GR) / st),
+    z0 = Math.floor((z - GR) / st),
+    m = Math.floor(Math.sqrt(n));
+  for (let a = 0; a < m; a++)
+    for (let b = 0; b < m; b++, i++) {
+      const u = x0 + a,
+        v = z0 + b,
+        r = h2(u, v),
+        X = (u + r) * st,
+        Z = (v + h2(v, u)) * st,
+        d = Math.hypot(X - x, Z - z),
+        sf = surface(X, Z),
+        s = (sf === 0 ? 1.25 : sf === 4 ? 0.55 : 0) * clamp((GR - d) / 10, 0, 1) * (0.6 + r * 0.8),
+        c = Math.cos(r * 6.28) * s,
+        q0 = Math.sin(r * 6.28) * s,
+        o = i * 16;
+      A[o] = c;
+      A[o + 1] = 0;
+      A[o + 2] = -q0;
+      A[o + 3] = 0;
+      A[o + 4] = 0;
+      A[o + 5] = s;
+      A[o + 6] = 0;
+      A[o + 7] = 0;
+      A[o + 8] = q0;
+      A[o + 9] = 0;
+      A[o + 10] = c;
+      A[o + 11] = 0;
+      A[o + 12] = X;
+      A[o + 13] = 0.03 + (s > 0 ? pitH(X, Z) : 0);
+      A[o + 14] = Z;
+      A[o + 15] = 1;
+    }
+  for (; i < n; i++) A[i * 16] = A[i * 16 + 5] = A[i * 16 + 10] = 0;
+  grass.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- collision ---------- */
+function hitOBB(s, x, z, r) {
+  const dx = x - s.x,
+    dz = z - s.z,
+    lx = dx * s.c - dz * s.s,
+    lz = dx * s.s + dz * s.c,
+    qx = clamp(lx, -s.hw, s.hw),
+    qz = clamp(lz, -s.hd, s.hd);
+  let ex = lx - qx,
+    ez = lz - qz,
+    d = Math.hypot(ex, ez);
+  if (d >= r) return null;
+  if (d < 1e-6) {
+    const px = s.hw - Math.abs(lx),
+      pz = s.hd - Math.abs(lz);
+    if (px < pz) {
+      ex = Math.sign(lx) || 1;
+      ez = 0;
+      d = -px;
+    } else {
+      ex = 0;
+      ez = Math.sign(lz) || 1;
+      d = -pz;
+    }
+  } else {
+    ex /= d;
+    ez /= d;
+  }
+  const p = r - d;
+  return [(ex * s.c + ez * s.s) * p, (-ex * s.s + ez * s.c) * p];
+}
+const SGRID = { n: 0, m: new Map() };
+const NONE = [];
+function solidsBy(x, z) {
+  for (; SGRID.n < solids.length; SGRID.n++) {
+    const s = solids[SGRID.n],
+      R = Math.hypot(s.hw, s.hd) + 4;
+    for (let i = Math.floor((s.x - R) / 40); i <= Math.floor((s.x + R) / 40); i++)
+      for (let j = Math.floor((s.z - R) / 40); j <= Math.floor((s.z + R) / 40); j++) {
+        const k = i * 4096 + j;
+        let l = SGRID.m.get(k);
+        l || SGRID.m.set(k, (l = []));
+        l.push(s);
+      }
+  }
+  return SGRID.m.get(Math.floor(x / 40) * 4096 + Math.floor(z / 40)) || NONE;
+}
+function resolve(o, r, y = 0) {
+  let hit = 0;
+  for (let k = 0; k < 2; k++) {
+    for (const s of solidsBy(o.x, o.z)) {
+      if (y > s.h - (o === P && s.step ? 0.56 : 0.25) || y + 1.6 < (s.y0 || 0) || Math.abs(s.x - o.x) + Math.abs(s.z - o.z) > s.hw + s.hd + r + 8) continue;
+      const p = hitOBB(s, o.x, o.z, r);
+      if (p) {
+        o.x += p[0];
+        o.z += p[1];
+        hit = Math.max(hit, Math.hypot(...p));
+      }
+    }
+    for (const c of circles) {
+      if (c.soft) continue;
+      const dx = o.x - c.x,
+        dz = o.z - c.z,
+        d = Math.hypot(dx, dz),
+        m = c.r + r;
+      if (d < m && d > 1e-5) {
+        o.x += (dx / d) * (m - d);
+        o.z += (dz / d) * (m - d);
+        hit = Math.max(hit, m - d);
+      }
+    }
+  }
+  hit = Math.max(hit, hitInside(o, r, y));
+  o.x = clamp(o.x, -HALF + 3, HALF - 3);
+  o.z = clamp(o.z, -HALF + 3, HALF - 3);
+  return hit;
+}
+const near = [];
+let nearAt = 0;
+function camBlocked(x, y, z) {
+  for (const s of near) {
+    if (y > s.h + 0.2 || y < (s.y0 || 0) - 0.1) continue;
+    const dx = x - s.x,
+      dz = z - s.z,
+      lx = dx * s.c - dz * s.s,
+      lz = dx * s.s + dz * s.c;
+    if (Math.abs(lx) < s.hw + 0.3 && Math.abs(lz) < s.hd + 0.3) return true;
+  }
+  return y < 0.25 + pitH(x, z) || camInside(x, y, z);
+}
+
+/* ---------- state ---------- */
+const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, v: 0, ph: 0, car: null };
+const look = { yaw: 0, pitch: 0.16, d: 5, cd: 5 };
+const keys = {};
+const stick = { x: 0, y: 0 };
+let hour = save.time;
+let night = 0;
+let T = 0;
+let sayT = 0;
+let toastT = 0;
+const ui = { task: $('#task'), prompt: $('#prompt'), say: $('#say'), toast: $('#toast'), where: $('#where'), speed: $('#speed') };
+function toast(a, b = '', s = 3.2) {
+  ui.toast.children[0].textContent = a;
+  ui.toast.children[1].textContent = b;
+  ui.toast.classList.add('on');
+  toastT = s;
+}
+function say(t) {
+  ui.say.textContent = t;
+  ui.say.hidden = false;
+  sayT = 5;
+}
+function beep(f, d = 0.15, type = 'sine', v = 0.12, f2) {
+  if (!AC || !save.sound) return;
+  const o = AC.createOscillator(),
+    g = AC.createGain(),
+    t = AC.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  f2 && o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+  o.connect(g).connect(master);
+  o.start(t);
+  o.stop(t + d);
+}
+const chime = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'triangle', 0.14), i * 90));
+{
+  const s = $('#stick'),
+    k = s.firstElementChild;
+  let id = null;
+  const mv = e => {
+    const r = s.getBoundingClientRect();
+    let x = (e.clientX - r.left - 64) / 50,
+      y = (e.clientY - r.top - 64) / 50;
+    const l = Math.hypot(x, y);
+    if (l > 1) {
+      x /= l;
+      y /= l;
+    }
+    stick.x = x;
+    stick.y = y;
+    k.style.transform = `translate(${x * 40}px,${y * 40}px)`;
+  };
+  s.onpointerdown = e => {
+    audio();
+    id = e.pointerId;
+    s.setPointerCapture(id);
+    mv(e);
+  };
+  s.onpointermove = e => e.pointerId === id && mv(e);
+  s.onpointerup = s.onpointercancel = () => {
+    id = null;
+    stick.x = stick.y = 0;
+    k.style.transform = '';
+  };
+}
+
+/* ---------- small helpers ---------- */
+const el = (t, c, x) => {
+  const n = document.createElement(t);
+  if (c) n.className = c;
+  if (x !== undefined) n.textContent = x;
+  return n;
+};
+const hideRig = i => {
+  if (rigs[i]) {
+    rigs[i].root.position.y = -50;
+    crowd.vis[i] = 0;
+  }
+};
+
+/* ---------- sound ---------- */
+let nb;
+let loop = {};
+function sounds() {
+  // every loop is made here, no recordings needed
+  if (!AC || loop.on) return;
+  loop.on = 1;
+  const n = AC.sampleRate * 3;
+  nb = AC.createBuffer(1, n, AC.sampleRate);
+  const d = nb.getChannelData(0);
+  let b = 0;
+  for (let i = 0; i < n; i++) {
+    const w = Math.random() * 2 - 1;
+    b = (b + 0.02 * w) / 1.02;
+    d[i] = w * 0.5 + b * 3;
+  }
+  const mk = (type, f, qv) => {
+    const s = AC.createBufferSource(),
+      q = AC.createBiquadFilter(),
+      g = AC.createGain();
+    s.buffer = nb;
+    s.loop = true;
+    q.type = type;
+    q.frequency.value = f;
+    q.Q.value = qv;
+    g.gain.value = 0;
+    s.connect(q).connect(g).connect(master);
+    s.start(0, Math.random() * 2);
+    return { g: g.gain, f: q.frequency };
+  };
+  Object.assign(loop, {
+    rain: mk('highpass', 1400, 0.3),
+    wind: mk('bandpass', 320, 0.6),
+    road: mk('lowpass', 170, 0.8),
+    crowd: mk('bandpass', 620, 1.6),
+    water: mk('bandpass', 900, 0.5),
+    cricket: null
+  });
+  const o = AC.createOscillator(),
+    a = AC.createGain(),
+    l = AC.createOscillator(),
+    lg = AC.createGain(),
+    g = AC.createGain();
+  o.type = 'triangle';
+  o.frequency.value = 4300;
+  a.gain.value = 0.5;
+  l.frequency.value = 17;
+  lg.gain.value = 0.5;
+  l.connect(lg).connect(a.gain);
+  g.gain.value = 0;
+  o.connect(a).connect(g).connect(master);
+  o.start();
+  l.start();
+  loop.cricket = { g: g.gain };
+}
+function hiss(f, q, v, d, type = 'bandpass', f2) {
+  if (!AC || !nb || !save.sound) return;
+  const s = AC.createBufferSource(),
+    b = AC.createBiquadFilter(),
+    g = AC.createGain(),
+    t = AC.currentTime;
+  s.buffer = nb;
+  b.type = type;
+  b.frequency.setValueAtTime(f, t);
+  f2 && b.frequency.exponentialRampToValueAtTime(f2, t + d);
+  b.Q.value = q;
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(0.0005, t + d);
+  s.connect(b).connect(g).connect(master);
+  s.start(t, Math.random() * 2, d + 0.05);
+}
+
+// Birds: whistled phrases from a random side
+function birdsong() {
+  const pat = pick([
+      [2600, 3300, 2900],
+      [3600, 3500, 3600, 3500],
+      [1900, 2300],
+      [4100, 3200, 4300, 3100, 4200]
+    ]),
+    v = 0.012 + Math.random() * 0.014;
+  pat.forEach((f, i) => setTimeout(() => beep(f * (0.97 + Math.random() * 0.06), 0.11, 'sine', v, f * (Math.random() < 0.5 ? 1.18 : 0.88)), i * (90 + Math.random() * 50)));
+}
+
+/* ---------- the Quran reader, sitting down in the Islamic Centre, and the recitation heard around it ---------- */
+const quran = { n: 0, au: null, q: [], lang: '', now: 0 };
+let quranLoad = null;
+const quranText = () =>
+  window.QURAN_TEXT
+    ? Promise.resolve()
+    : (quranLoad ||= new Promise((ok, no) => {
+        const s = document.createElement('script');
+        s.src = 'js/quran-text.js';
+        s.onload = ok;
+        s.onerror = () => {
+          quranLoad = null;
+          s.remove();
+          no();
+        };
+        document.head.append(s);
+      }));
+const quranLang = () => (['both', 'ar', 'en'].includes(save.quranLang) ? save.quranLang : 'both');
+function quranButtons() {
+  const has = !quran.n || hasReading(quran.n, 'ar'),
+    hasEn = !quran.n || hasReading(quran.n, 'en'),
+    on = quran.now > 0,
+    name = n => SURAHS[n - 1][1];
+  $('#qPrev').disabled = quran.n < 1;
+  $('#qNext').disabled = quran.n > 113;
+  $('#qToc').hidden = !quran.n;
+  $('#qPlay').disabled = !has;
+  $('#qPlayEn').disabled = !hasEn;
+  $('#qStop').hidden = !on;
+  $('#qPageInfo').textContent = on
+    ? 'Playing ' + name(quran.now) + (quran.lang === 'en' ? ' in English' : '')
+    : has
+      ? ''
+      : hasEn
+        ? 'This surah has a recording in English only.'
+        : 'There is no recording of this surah in the game.';
+}
+function renderQuran() {
+  const box = $('#qContent'),
+    my = quran.n,
+    mk = (tag, cls, text, ar) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      if (ar) {
+        e.dir = 'rtl';
+        e.lang = 'ar';
+      }
+      return e;
+    };
+  $('#qLang').value = quranLang();
+  quranButtons();
+  if (!my) {
+    const ul = mk('div', 'qtoc');
+    for (const [n, nm, v] of SURAHS) {
+      const b = mk('button', '', n + '. ' + nm);
+      b.append(mk('small', '', v + ' verses' + (hasReading(n, 'ar') ? ', with recitation' : '')));
+      b.onclick = () => openSurah(n);
+      ul.append(b);
+    }
+    box.replaceChildren(ul);
+    return;
+  }
+  if (!window.QURAN_TEXT) {
+    box.replaceChildren(mk('p', '', 'Opening the page…'));
+    quranText()
+      .then(() => quran.n === my && renderQuran())
+      .catch(() => box.replaceChildren(mk('p', '', 'The page did not load. Check your connection, then open the surah again.')));
+    return;
+  }
+  const [n, ar, nm, vs] = window.QURAN_TEXT[my - 1],
+    lang = quranLang(),
+    out = [mk('h3', '', n + '. ' + nm), mk('p', 'qname', 'سورة ' + ar, 1)];
+  if (lang !== 'en' && n !== 1 && n !== 9) out.push(mk('p', 'qbis', window.QURAN_TEXT[0][3][0][0], 1));
+  vs.forEach(([a, e], i) => {
+    const row = mk('div', 'qv');
+    if (lang !== 'en') row.append(mk('p', 'qar', a + ' \u06dd' + String(i + 1).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[x]), 1));
+    if (lang !== 'ar') row.append(mk('p', 'qen', i + 1 + '. ' + e));
+    out.push(row);
+  });
+  box.replaceChildren(...out);
+}
+function openSurah(n) {
+  quran.n = clamp(n, 0, 114);
+  renderQuran();
+  $('#quran').scrollTop = 0;
+}
+function quranStop() {
+  quran.q = [];
+  quran.now = 0;
+  if (quran.au) {
+    quran.au.onended = quran.au.onerror = null;
+    quran.au.pause();
+  }
+  quranButtons();
+}
+function quranPlay(lang) {
+  // from the surah on the page onwards, through every surah that has a recording
+  const from = quran.n || 1;
+  quranStop();
+  quran.lang = lang;
+  quran.q = SURAHS.map(s => s[0]).filter(s => s >= from && hasReading(s, lang));
+  quranNext(from);
+}
+function quranNext(at) {
+  const n = quran.q.shift();
+  if (!n) return quranStop();
+  if (at !== n && quran.n === quran.now && quran.now) {
+    quran.n = n;
+    if (sheet === 'quran') renderQuran();
+  }
+  quran.now = n;
+  const a = (quran.au ||= new Audio());
+  const files = readingFiles(n, quran.lang),
+    play = () => {
+      const f = files.shift();
+      if (!f) return quranNext();
+      Promise.resolve(f)
+        .then(u => {
+          if (quran.now !== n) return;
+          a.src = u;
+          a.volume = 1;
+          return a.play();
+        })
+        .catch(e => {
+          if (e?.name !== 'AbortError' && quran.now === n) a.onerror?.();
+        });
+    };
+  a.onended = play;
+  a.onerror = () => {
+    quranStop();
+    toast('The recitation did not load', 'Check your connection and try again.', 4);
+  };
+  play();
+  quranButtons();
+}
+$('#qPrev').onclick = () => openSurah(quran.n - 1);
+$('#qNext').onclick = () => openSurah(quran.n + 1);
+$('#qToc').onclick = () => openSurah(0);
+$('#qPlay').onclick = () => quranPlay('ar');
+$('#qPlayEn').onclick = () => quranPlay('en');
+$('#qStop').onclick = quranStop;
+$('#qLang').onchange = () => {
+  save.quranLang = $('#qLang').value;
+  store();
+  renderQuran();
+};
+$('#bQuran').onclick = () => openSheet('quran');
+
+/* the guide on the Islamic Centre's shelves: all 80 pages as printed, four side by side in each file of books/guide. It may be copied only whole and unchanged, so do not crop, drop or reword a page. */
+const guide = { n: 1, of: 80 };
+const guideFile = n => 'books/guide/' + String(Math.ceil(n / 4)).padStart(2, '0') + '.webp';
+const guideName = n => (n < 2 ? 'Front cover' : n > 79 ? 'Back cover' : n < 5 ? 'Opening page ' + (n - 1) : n < 79 ? String(n - 4) : 'Last page');
+function openGuide(n) {
+  n = guide.n = clamp(n, 1, guide.of);
+  const im = $('#gImg'),
+    sel = $('#gPage');
+  if (!sel.options.length) for (let i = 1; i <= guide.of; i++) sel.add(new Option(guideName(i), i));
+  sel.value = n;
+  $('#gPrev').disabled = n < 2;
+  $('#gNext').disabled = n >= guide.of;
+  im.alt = 'A Brief Illustrated Guide to Understanding Islam, ' + (+guideName(n) ? 'page ' : '') + guideName(n);
+  {
+    const u = guideFile(n);
+    im.style.objectPosition = (((n - 1) % 4) / 3) * 100 + '% 0';
+    if (im.dataset.f !== guideFile(n)) {
+      im.dataset.f = guideFile(n);
+      im.src = u;
+    }
+  }
+  if (n < guide.of - 3) new Image().src = guideFile(n + 4);
+  $('#guide').scrollTop = 0;
+}
+$('#gImg').onerror = () => delete $('#gImg').dataset.f && toast('The page did not load', 'Check your connection, then turn the page again.', 4);
+$('#gPrev').onclick = () => openGuide(guide.n - 1);
+$('#gNext').onclick = () => openGuide(guide.n + 1);
+$('#gToc').onclick = () => openGuide(5);
+$('#gPage').onchange = e => {
+  openGuide(+e.target.value);
+  e.target.blur();
+};
+addEventListener('keydown', e => {
+  if (sheet !== 'guide' || e.target.id === 'gPage') return;
+  if (e.code === 'ArrowRight') openGuide(guide.n + 1);
+  if (e.code === 'ArrowLeft') openGuide(guide.n - 1);
+});
+function standUp() {
+  if (!P.sitting) return;
+  P.sitting = false;
+  if (sheet !== 'quran') quranStop();
+}
+
+/* the recitation carries out of the building: full within 24 m, fading to nothing at 90 m, low while the reader is playing */
+const hallSound = { a: null, v: 0 };
+function hallRecite(dt) {
+  const S = KIC.S;
+  if (!S || !AC) return;
+  const d = Math.hypot(P.x - S.x, P.z - S.z);
+  let t = clamp((90 - d) / 66, 0, 1);
+  t = playing && save.sound && !document.hidden ? t * t * (3 - 2 * t) * (quran.now ? 0.12 : 1) : 0;
+  hallSound.v += (t - hallSound.v) * (1 - Math.exp(-dt * 2.2));
+  if (t < 0.002 && hallSound.v < 0.004) {
+    if (hallSound.a) for (const a of hallSound.a) if (!a.paused) a.pause();
+    return;
+  }
+  hallSound.a ||= [1, 2, 3, 4, 5].map(i => {
+    const a = new Audio();
+    a.loop = true;
+    a.preload = 'auto';
+    a.max = i === 3 ? 0.5 : 0.85;
+    a.volume = 0;
+    a.hold = 1;
+    a.src = 'snd/radio/radio' + i + '.mp3';
+    a.hold = 0;
+    return a;
+  });
+  for (const a of hallSound.a) {
+    a.volume = clamp(hallSound.v * a.max, 0, 1);
+    if (a.paused && !a.hold) {
+      a.hold = 1;
+      a.play().then(
+        () => (a.hold = 0),
+        () => setTimeout(() => (a.hold = 0), 1500)
+      );
+    }
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && hallSound.a) {
+    hallSound.v = 0;
+    for (const a of hallSound.a) a.pause();
+  }
+});
+
+/* ---------- weather ---------- */
+const WXN = { auto: 'Changing', clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', harmattan: 'Harmattan' };
+const wx = { set: save.weather || 'auto', now: 'clear', left: 3, rain: 0, dust: 0, cloud: 0, wet: 0, flash: 0, bolt: 9 };
+const wetM = [];
+const rainG = (() => {
+  const n = 2600,
+    P1 = new Float32Array(n * 6),
+    E1 = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const a = [Math.random() * 36, Math.random() * 22, Math.random() * 36];
+    P1.set(a, i * 6);
+    P1.set(a, i * 6 + 3);
+    E1[i * 2 + 1] = 1;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P1, 3));
+  g.setAttribute('e', new THREE.BufferAttribute(E1, 1));
+  const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { c: { value: new V3() }, t: { value: 0 }, a: { value: 0 }, col: { value: new THREE.Color(0xc9d6de) } },
+      vertexShader:
+        'attribute float e;uniform vec3 c;uniform float t;varying float f;void main(){vec3 b=vec3(36.,22.,36.),v=vec3(-1.6,-17.,-.8);vec3 p=mod(position+v*t-c,b)+c-b*.5;f=(1.-e)*smoothstep(18.,6.,length(p.xz-c.xz));p-=v*e*.032;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      fragmentShader: 'uniform float a;uniform vec3 col;varying float f;void main(){gl_FragColor=vec4(col,a*f*.85);}'
+    }),
+    L = new THREE.LineSegments(g, m);
+  L.frustumCulled = false;
+  L.visible = false;
+  scene.add(L);
+  return L;
+})();
+function wetInit() {
+  for (const k of ['asphalt', 'paver', 'paverGrey', 'slab', 'forecourt', 'kerb', 'track', 'line', 'court', 'concWalk']) {
+    const m = M[k]?.mat;
+    if (m) wetM.push({ m, c: m.color.clone(), r: m.roughness });
+  }
+  wetM.push({ m: ground.m, c: ground.m.color.clone(), r: 1, g: 1 });
+}
+function weather(dt) {
+  wx.left -= dt / 40;
+  if (wx.set === 'auto' && wx.left <= 0) {
+    wx.left = 1.5 + Math.random() * 3;
+    wx.now = pick(['clear', 'clear', 'clear', 'cloudy', 'rain', 'harmattan', 'harmattan']);
+  }
+  if (wx.set !== 'auto') wx.now = wx.set;
+  const to = (k, v, s) => {
+      wx[k] += clamp(v - wx[k], -dt * s, dt * s);
+    },
+    w = wx.now;
+  to('rain', w === 'rain' && wx.cloud > 0.6 ? 1 : 0, 0.16);
+  to('cloud', w === 'rain' ? 1 : w === 'cloudy' ? 0.72 : 0, 0.14);
+  to('dust', w === 'harmattan' ? 1 : 0, 0.1);
+  to('wet', wx.rain > 0.3 ? 1 : 0, wx.rain > 0.3 ? 0.09 : wx.dust > 0.3 ? 0.03 : 0.012);
+  const k = wx.wet;
+  if (Math.abs(k - (wx.wk ?? -1)) > 0.02) {
+    wx.wk = k;
+    for (const o of wetM) {
+      o.m.color.copy(o.c).multiplyScalar(1 - k * (o.g ? 0.22 : 0.46));
+      if (!o.g) {
+        o.m.roughness = lerp(o.r, 0.1, k);
+        o.m.envMapIntensity = 0.4 + k * 1.1;
+      }
+    }
+  }
+  rainG.visible = wx.rain > 0.02 && !inB;
+  rainG.material.uniforms.t.value = T;
+  rainG.material.uniforms.a.value = wx.rain * (1 - night * 0.45);
+  rainG.material.uniforms.c.value.copy(cam.position);
+  if (wx.rain > 0.7 && (wx.bolt -= dt) < 0) {
+    wx.bolt = 9 + Math.random() * 22;
+    wx.flash = 1;
+    setTimeout(() => hiss(160, 0.4, 0.55, 2.6, 'lowpass', 45), 500 + Math.random() * 1800);
+  }
+  wx.flash = Math.max(0, wx.flash - dt * 3.2);
+}
+function weatherLight() {
+  // called after the clock has set the clear-sky light
+  const r = wx.cloud,
+    d = wx.dust,
+    g = C('#77828a').lerp(C('#0d131c'), night),
+    s = C('#d9c49c').lerp(C('#2a231b'), night * 0.9);
+  skyU.top.value.lerp(g, r * 0.8).lerp(s, d * 0.72);
+  skyU.hor.value.lerp(g.clone().multiplyScalar(1.12), r * 0.75).lerp(s, d * 0.85);
+  skyU.glow.value.multiplyScalar(1 - r * 0.85);
+  skyU.cover.value = r;
+  skyU.dust.value = d;
+  sun.intensity *= 1 - r * 0.72 - d * 0.3;
+  if (d > 0.01) sun.color.lerp(C('#ffd9a0'), d * 0.5);
+  hemi.intensity *= 1 - r * 0.12 + wx.flash * 3;
+  scene.fog.color.copy(skyU.hor.value);
+  const f = Q[q].far;
+  scene.fog.far = lerp(f * (1 - r * 0.25 - wx.rain * 0.3), 330, d);
+  scene.fog.near = f * 0.16 * (1 - Math.min(0.94, r * 0.3 + wx.rain * 0.4 + d * 0.92));
+  const e = Math.round(r * 4) + Math.round(d * 4) * 10;
+  if (e !== wx.env) {
+    wx.env = e;
+    envT = -99;
+  }
+}
+function setWeather(k) {
+  wx.set = k;
+  save.weather = k;
+  wx.left = 0;
+  store();
+  toast('Weather: ' + WXN[k]);
+  drawExtras();
+}
+
+/* ---------- character creator ---------- */
+const SK2 = [0x3d261a, 0x4a2f20, 0x5a3a28, 0x6b4630, 0x7a5138, 0x94674a, 0xb98a68, 0xd9b08f];
+const CL = [0xf4f1ea, 0x17181a, 0xc8372d, 0xe27a2c, 0xf0c43a, 0x2f8a4c, 0x2f6fb0, 0x24477f, 0x7b4a9e, 0xf1b6c4, 0x66b3b0, 0x8a7a5c];
+function robed(d) {
+  // the figure under a robe takes its colours, so nothing else shows at the neck, wrists or ankles
+  if (!d.robe) return d;
+  if (d.robe.startsWith('hoodie')) {
+    if (d.fem) {
+      d.hs = 1;
+      d.hair = d.hoodC;
+    }
+    d.shirt = d.robeC = d.hoodC;
+    d.scarfC = 0xf0eee8;
+    d.cut = 0;
+    return d;
+  }
+  if (d.robe === 'thobe') {
+    d.robeC = 0xf1ede2;
+    d.scarfC = 0xf6f3ea;
+    d.hasBag = false;
+    d.hs = d.hs === 1 ? 1 : 0;
+  } else {
+    if (d.robe === 'abaya') {
+      d.robeC = KIC_ROBE[0];
+      d.scarfC = KIC_SCARF[0];
+      d.hasBag = false;
+    }
+    d.hs = 1;
+    d.hair = d.scarfC;
+    d.sk = false;
+  }
+  d.shirt = d.legs = d.robeC;
+  d.cut = 0;
+  return d;
+}
+let atKic = false;
+const HOODC = [0x23252b, 0x8b8f96, 0x24477f, 0x8b2e3d, 0x24583f, 0x6b4a2f, 0xe9dcc3, 0xc8742d, 0x7b4a9e, 0xf1b6c4];
+const GOWN = [0x5b3a6e, 0x8b2e3d, 0x24583f, 0x24477f, 0xc8742d, 0xd9b45a, 0xe9dcc3, 0x17181d, 0xc98a9b, 0x4f8f92];
+function wearMe() {
+  dress(0, wear());
+  poseRig(rigs[0], P.x, P.y, P.z, P.yaw, 0, 0);
+  commitRig(0);
+  flushCrowd();
+}
+let meA = 0.5;
+function drawPreview(dt) {
+  meA += dt * 0.5;
+  poseRig(rigs[0], P.x, P.y, P.z, P.yaw, 0, 0);
+  commitRig(0);
+  flushCrowd();
+  const wide = innerWidth > 760,
+    d = wide ? 3.3 : 4.6,
+    a = P.yaw + Math.sin(meA) * 0.9,
+    y = P.y + hillH(P.x, P.z);
+  cam.position.set(P.x + Math.sin(a) * d, y + 1.35, P.z + Math.cos(a) * d);
+  goal.visible = false;
+  cam.lookAt(P.x, y + 0.95, P.z);
+  if (wide) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.19, 0, innerWidth, innerHeight);
+  else cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.17, innerWidth, innerHeight);
+  const hi = hemi.intensity;
+  hemi.intensity = hi * 2.1 + 0.4;
+  renderer.render(scene, cam);
+  hemi.intensity = hi;
+  cam.clearViewOffset();
+}
+
+/* ---------- people: the reciters on the carpet, the sisters upstairs and a few visitors on the drive ---------- */
+const CREW = { rec: 1, walk: 40, all: 48 },
+  visitors = [];
+function buildPeople() {
+  initCrowd(scene, CREW.all);
+  dress(0, wear());
+  const sis0 = reciters.findIndex(q => q.k === 2),
+    shirts = [0xf1ede2, 0x9c8f7c, 0x3b4a66, 0xe9e4d6, 0x7d6a52, 0x2f3f6b, 0xb9b4a6, 0x4f3f3a, 0xf4f1ea, 0x5f7d9a];
+  reciters.forEach((s, k) => {
+    const f = s.k === 2,
+      c = shirts[(k * 7 + 2) % 10],
+      skin = SKIN[(k * 3 + 1) % 5];
+    dress(CREW.rec + k, {
+      fem: f,
+      sk: f,
+      hs: f ? 1 : 0,
+      face: f ? 0 : k % 2,
+      cut: 0,
+      h: f ? 0.93 : 0.97 + (k % 4) * 0.015,
+      skin,
+      shirt: f ? KIC_ROBE[k % 5] : c,
+      legs: f ? KIC_ROBE[k % 5] : k % 3 ? c : 0x24262c,
+      shoe: skin,
+      hair: f ? KIC_SCARF[k % 5] : k % 3 === 0 ? 0xf3f0e6 : 0x17120f,
+      bag: 0,
+      hasBag: false,
+      robe: f ? 'abaya' : 0,
+      veil: f ? KIC_VEIL[k - sis0] || 0 : 0,
+      robeC: KIC_ROBE[k % 5],
+      scarfC: KIC_SCARF[k % 5]
+    });
+  });
+  // visitors walk between the road and the front steps; each has a line of points in the building's own frame
+  const way = [
+    [
+      [0, 52],
+      [1.2, 30],
+      [0.9, 17.6]
+    ],
+    [
+      [-2, 50],
+      [-2.4, 32],
+      [-9, 22]
+    ],
+    [
+      [3, 53],
+      [2.6, 34],
+      [8, 20]
+    ],
+    [
+      [-1, 49],
+      [-1.4, 27],
+      [-1, 17.6]
+    ],
+    [
+      [2, 47],
+      [10, 28],
+      [12, 20]
+    ],
+    [
+      [-3, 46],
+      [-11, 29],
+      [-12, 21]
+    ]
+  ];
+  way.forEach((l, k) => {
+    const f = k % 2 === 1,
+      skin = SKIN[k % 5];
+    dress(
+      CREW.walk + k,
+      robed({
+        fem: f,
+        sk: f,
+        hs: f ? 1 : 0,
+        face: f ? 0 : k % 3 ? 0 : 1,
+        cut: 0,
+        h: f ? 0.94 : 1,
+        skin,
+        shirt: shirts[k],
+        legs: 0x24262c,
+        shoe: 0x2a221c,
+        hair: 0x17120f,
+        bag: 0,
+        hasBag: false,
+        robe: f ? 'abaya' : 'thobe'
+      })
+    );
+    const pts = l.map(p => KIC.S.w(...p)),
+      a = pts[0];
+    visitors.push({ i: CREW.walk + k, pts, x: a[0], z: a[1], n: 1, dir: 1, wait: k * 5, yaw: 0, ph: 0, sp: 1.15 + k * 0.07, talk: 0, fem: f });
+  });
+}
+function peopleTick(dt) {
+  const c = cam.position,
+    late = hour > 22.5 || hour < 4.5;
+  reciters.forEach((s, k) => {
+    const i = CREW.rec + k;
+    if (Math.hypot(s.x - c.x, s.z - c.z) > 45) return hideRig(i);
+    poseRig(rigs[i], s.x, s.y, s.z, s.yaw, 0, 0, s.k === 1 ? 5 : 4);
+    commitRig(i);
+  });
+  for (const v of visitors) {
+    if (late) {
+      hideRig(v.i);
+      continue;
+    }
+    const near = Math.hypot(v.x - P.x, v.z - P.z) < 2 || v.talk > 0;
+    v.talk = Math.max(0, v.talk - dt);
+    let sp = 0;
+    if (near) v.yaw += angd(v.yaw, Math.atan2(P.x - v.x, P.z - v.z)) * Math.min(1, dt * 5);
+    else if ((v.wait -= dt) <= 0) {
+      const [x, z] = v.pts[v.n],
+        d = Math.hypot(x - v.x, z - v.z);
+      if (d < 0.3) {
+        if (!v.pts[v.n + v.dir]) {
+          v.dir *= -1;
+          v.wait = 4 + Math.random() * 10;
+        }
+        v.n += v.dir;
+      } else {
+        sp = v.sp;
+        v.yaw += angd(v.yaw, Math.atan2(x - v.x, z - v.z)) * Math.min(1, dt * 6);
+        v.x += Math.sin(v.yaw) * sp * dt;
+        v.z += Math.cos(v.yaw) * sp * dt;
+      }
+    }
+    v.ph += sp * dt * strideRate(sp);
+    poseRig(rigs[v.i], v.x, floorAt(v.x, v.z, 0.4), v.z, v.yaw, v.ph, sp);
+    commitRig(v.i);
+  }
+}
+const SALAAM = [
+  'Wa alaikum salaam. The library is down in the basement.',
+  'Wa alaikum salaam. Leave your shoes on the rack before the carpet.',
+  'Wa alaikum salaam. The sisters pray upstairs, behind the glass.',
+  'Wa alaikum salaam. The brothers are reciting inside. Go and sit with them.',
+  'Wa alaikum salaam. The ablution rooms are past the stairs, on every floor.',
+  'Wa alaikum salaam. Walk round to the back, the mihrab looks good from there.'
+];
+
+/* ---------- the visit: eight things to do, in any order ---------- */
+const VISIT = [
+  { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [7.5, 17.4, 0], r: 2.6 },
+  { id: 'shoes', t: 'Take off your shoes', d: 'The racks are in the lobby.', at: [7.3, 12.6, 0.72] },
+  { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [10.6, -6.4, 0.72] },
+  { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
+  { id: 'sit', t: 'Sit and recite', d: 'Sit down on the carpet with the reciters.', at: [-1.5, -6, 0.72] },
+  { id: 'guide', t: 'Read the guide to Islam', d: 'A copy stands on the shelf in the hall.', at: [4, -12.6, 0.72] },
+  { id: 'library', t: 'Find the library', d: 'Take the stairs down. It is on the right of the corridor.', at: [-3.7, -13.2, -2.78], r: 2.4 },
+  { id: 'up', t: 'Climb to the first floor', d: 'Take the stairs up to the corridor.', at: [7, -7, 4.22], r: 1.8 }
+];
+save.done ??= {};
+const seen = id => !!save.done[id],
+  leftToSee = () => VISIT.filter(v => !seen(v.id));
+function tick(id) {
+  if (seen(id)) return;
+  save.done[id] = 1;
+  store();
+  chime();
+  const n = leftToSee().length,
+    v = VISIT.find(v => v.id === id);
+  toast(n ? v.t + ': done' : 'Alhamdulillah', n ? VISIT.length - n + ' of ' + VISIT.length : 'You have seen the whole centre. Stay as long as you like.', n ? 3 : 7);
+  task();
+}
+function visitTick() {
+  const p = KIC.local(P.x, P.z);
+  for (const v of VISIT) if (v.r && !seen(v.id) && Math.hypot(p[0] - v.at[0], p[1] - v.at[1]) < v.r && Math.abs(P.y - v.at[2]) < 0.8) tick(v.id);
+}
+function nextStop() {
+  const l = leftToSee();
+  return l.find(v => v.id === save.goal) || l[0];
+}
+function task() {
+  const v = nextStop(),
+    a = el('b', '', v ? v.t : 'The visit is complete'),
+    b = el('div', 't', v ? v.d : 'Walk around, sit, read or listen.');
+  ui.task.replaceChildren(a, b);
+}
+function drawVisit() {
+  $('#visit').replaceChildren(
+    ...VISIT.map(v => {
+      const b = el('button', seen(v.id) || nextStop() !== v ? 'q' : '', (seen(v.id) ? '✓ ' : '') + v.t);
+      b.disabled = seen(v.id);
+      b.onclick = () => {
+        save.goal = v.id;
+        store();
+        task();
+        closeSheet();
+      };
+      return b;
+    })
+  );
+}
+
+/* ---------- shoes and ablution ---------- */
+const RACKS = [
+    [4.3, 13.2],
+    [7.3, 13.2],
+    [9.5, 13.2],
+    [10.2, 8],
+    [10.2, 2],
+    [10, -4.2]
+  ],
+  CARPET = [-10.3, 5, -15.4, 0.2];
+let barefoot = false,
+  shoeNote = 0,
+  wash = 0;
+function shoes(off) {
+  barefoot = off;
+  const a = rigs[0].root.position.clone();
+  dress(0, wear());
+  rigs[0].root.position.copy(a);
+  if (off) tick('shoes');
+  hiss(900, 1, 0.12, 0.15);
+  toast(off ? 'Shoes on the rack' : 'Shoes on', '', 1.6);
+}
+const tapAt = p => p[0] > 9.3 && p[0] < 12.6 && p[1] > -7.6 && p[1] < -4.8;
+function roomTick(dt) {
+  const p = KIC.local(P.x, P.z),
+    inn = P.y > 0.5 && p[0] > CARPET[0] && p[0] < CARPET[1] && p[1] > CARPET[2] && p[1] < CARPET[3];
+  shoeNote = Math.max(0, shoeNote - dt);
+  if (inn && !barefoot && !shoeNote) {
+    shoeNote = 25;
+    toast('Please take off your shoes', 'The racks are in the lobby, by the front wall.', 5);
+  }
+  if (barefoot && p[1] > 19) shoes(false);
+  if (wash > 0) {
+    const a = Math.floor(wash * 2.2);
+    wash -= dt;
+    if (Math.floor(wash * 2.2) !== a) hiss(1500 + Math.random() * 900, 0.8, 0.22, 0.4, 'bandpass', 700);
+    if (wash <= 0) {
+      wash = 0;
+      tick('wudu');
+      toast('Your wudu is complete', 'The prayer hall is through the lobby.', 4);
+    }
+  }
+}
+
+/* ---------- what the player can do here ---------- */
+let acts = [],
+  actKey = '';
+function findActs() {
+  acts = [];
+  const p = KIC.local(P.x, P.z);
+  if (!wash) {
+    if (P.sitting) acts.push(['X', 'Stand up', standUp], ['E', 'Open the Quran', () => openSheet('quran')]);
+    else {
+      const far = l => Math.min(1.7, ...(l || []).filter(q => Math.abs(q[2] - P.y) < 1).map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))),
+        dq = far(KIC.mushaf),
+        dg = far(KIC.guide),
+        v = visitors.find(v => crowd.vis[v.i] && Math.hypot(v.x - P.x, v.z - P.z) < 2.2);
+      if (Math.min(dq, dg) < 1.7)
+        acts.push(
+          dg < dq
+            ? [
+                'E',
+                'Read the guide to Islam',
+                () => {
+                  tick('guide');
+                  openSheet('guide');
+                }
+              ]
+            : ['E', 'Open the Quran', () => openSheet('quran')]
+        );
+      else if (inB && tapAt(p))
+        acts.push([
+          'E',
+          'Make wudu',
+          () => {
+            wash = 7;
+            P.v = 0;
+            audio();
+          }
+        ]);
+      else if (P.y > 0.5 && P.y < 1 && RACKS.some(r => Math.hypot(r[0] - p[0], r[1] - p[1]) < 1.5))
+        acts.push(['E', barefoot ? 'Put your shoes on' : 'Take off your shoes', () => shoes(!barefoot)]);
+      else if (v && !v.talk)
+        acts.push([
+          'E',
+          'Say salaam',
+          () => {
+            v.talk = 5;
+            say('Assalamu alaikum. — ' + SALAAM[v.i % SALAAM.length]);
+          }
+        ]);
+      if (inB && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
+        acts.push([
+          'X',
+          'Sit and recite',
+          () => {
+            P.sitting = true;
+            P.v = 0;
+            tick('sit');
+            if (!quran.now && save.sound) quranPlay('ar');
+          }
+        ]);
+    }
+  }
+  const k = acts.map(a => a[1]).join('|');
+  if (k !== actKey) {
+    actKey = k;
+    ui.prompt.replaceChildren(
+      ...acts.map((a, i) => {
+        const b = el('button'),
+          kb = el('kbd', '', a[0]);
+        b.append(kb, a[1]);
+        b.onclick = () => {
+          acts[i]?.[2]();
+          cv.focus();
+        };
+        return b;
+      })
+    );
+  }
+}
+
+/* ---------- sound: footsteps, birds, wind, rain and crickets are made here; the recitations are recordings ---------- */
+let AC, master;
+function audio() {
+  if (AC || !save.sound) return;
+  try {
+    AC = new (window.AudioContext || webkitAudioContext)();
+    master = AC.createGain();
+    master.gain.value = 0.5;
+    master.connect(AC.destination);
+    sounds();
+  } catch (e) {
+    AC = null;
+  }
+}
+function footstep() {
+  const s = inB ? 9 : surface(P.x, P.z),
+    v = (P.v > 4 ? 1.5 : 1) * (barefoot ? 0.45 : 1);
+  if (s === 9) {
+    hiss(420, 1.2, 0.16 * v, 0.07);
+    beep(95, 0.06, 'sine', 0.07 * v, 60);
+  } else if (s === 0 || s === 4) hiss(2300, 0.5, 0.05 * v, 0.12);
+  else {
+    hiss(1500, 0.9, 0.1 * v, 0.055);
+    beep(130, 0.04, 'triangle', 0.03 * v, 70);
+  }
+  if (wx.wet > 0.4 && !inB) hiss(3200, 0.6, 0.05, 0.1);
+}
+function soundscape(dt) {
+  if (!AC || !loop.on) return;
+  master.gain.value = save.sound ? 0.5 : 0;
+  const S = (l, v) => {
+      l.g.value += (v - l.g.value) * Math.min(1, dt * 2.5);
+    },
+    inn = inB ? 0.3 : 1;
+  S(loop.rain, wx.rain * 0.16 * inn);
+  loop.rain.f.value = inB ? 500 : 1400;
+  S(loop.wind, (0.012 + wx.dust * 0.06 + wx.rain * 0.03) * inn);
+  S(loop.cricket, night > 0.5 && !wx.rain ? 0.012 * inn : 0);
+}
+const pause = () => {
+  if (hallSound.a) {
+    hallSound.v = 0;
+    for (const a of hallSound.a) a.pause();
+  }
+};
+
+/* ---------- the player's clothes ---------- */
+const LOOK0 = {
+  fem: false,
+  hood: false,
+  hoodC: 0x23252b,
+  gown: true,
+  robeC: 0x5b3a6e,
+  scarfC: 0xd9b45a,
+  sk: false,
+  face: 1,
+  hs: 0,
+  cut: 0,
+  skin: SKIN[1],
+  legs: 0x4a5a78,
+  shirt: 0x2f6fb0,
+  hair: 0x17120f,
+  bag: 0x23262e,
+  shoe: 0x2a221c,
+  hasBag: false,
+  h: 1
+};
+let me = Object.assign({}, LOOK0, save.look || {});
+const wear = () => {
+  const d = { ...me };
+  d.robe = atKic ? (d.fem ? 'abaya' : 'thobe') : d.fem && d.gown ? 'gown' : d.hood ? (d.fem ? 'hoodieF' : 'hoodie') : 0;
+  if (barefoot) d.shoe = d.skin;
+  return robed(d);
+};
+function kicClothes() {
+  // Islamic dress from the forecourt inwards, the player's own clothes further out
+  const p = KIC.local(P.x, P.z),
+    m = atKic ? 3 : 0,
+    now = Math.abs(p[0]) < 24 + m && p[1] > -34 - m && p[1] < 38 + m;
+  if (now === atKic) return;
+  atKic = now;
+  const a = rigs[0].root.position.clone();
+  dress(0, wear());
+  rigs[0].root.position.copy(a);
+  if (now) toast('Islamic Centre', me.fem ? 'You are wearing an abaya and a khimar here.' : 'You are wearing a white jalabiya and a cap here.', 4);
+}
+function drawMe() {
+  const hx = n => '#' + n.toString(16).padStart(6, '0'),
+    up = p => {
+      Object.assign(me, p);
+      save.look = me;
+      store();
+      wearMe();
+      drawMe();
+    };
+  const seg = (t, o) => {
+      const r = el('div', 'opt');
+      r.append(
+        el('b', '', t),
+        ...o.map(([n, p, on]) => {
+          const b = el('button', on ? '' : 'q', n);
+          b.setAttribute('aria-pressed', !!on);
+          b.onclick = () => up(p);
+          return b;
+        })
+      );
+      return r;
+    },
+    sw = (t, key, l) => {
+      const r = el('div', 'opt');
+      r.append(
+        el('b', '', t),
+        ...l.map(v => {
+          const b = el('button', 'sw');
+          b.style.background = hx(v);
+          b.setAttribute('aria-label', t + ' ' + hx(v));
+          b.setAttribute('aria-pressed', me[key] === v);
+          b.onclick = () => up({ [key]: v });
+          return b;
+        })
+      );
+      return r;
+    };
+  const gown = me.fem && me.gown,
+    hood = !gown && me.hood,
+    note = el('p', '', 'In the centre and its grounds you wear Islamic dress. These clothes are for the road outside.');
+  note.style.margin = 0;
+  $('#meopts').replaceChildren(
+    seg('Gender', [
+      ['Male', { fem: false }, !me.fem],
+      ['Female', { fem: true }, me.fem]
+    ]),
+    sw('Skin', 'skin', SK2),
+    note,
+    seg('Clothes', [
+      ...(me.fem ? [['Long dress and scarf', { gown: true }, gown]] : []),
+      ['Hoodie', { gown: false, hood: true }, hood],
+      ...(me.fem ? [] : [['Shirt', { hood: false }, !hood]])
+    ]),
+    ...(gown ? [sw('Dress colour', 'robeC', GOWN), sw('Scarf colour', 'scarfC', GOWN)] : hood ? [sw('Hoodie colour', 'hoodC', HOODC)] : [sw('Shirt colour', 'shirt', CL)]),
+    sw('Shoes', 'shoe', [0xf0eee8, 0x17181a, 0x2a221c, 0x6a4128, 0x2f6fb0])
+  );
+}
+
+/* ---------- input ---------- */
+let sheet = null,
+  playing = false,
+  fp = false,
+  inB = null;
+const lock = () => {
+  if (touch || !playing || sheet) return;
+  try {
+    cv.requestPointerLock?.()?.catch?.(() => {});
+  } catch (e) {}
+};
+function toggleView() {
+  fp = !fp;
+  toast(fp ? 'First person view' : 'Third person view', '', 1.4);
+}
+addEventListener('keydown', e => {
+  if ((e.target.closest?.('button,select,input') && ['Space', 'Enter'].includes(e.code)) || e.ctrlKey || e.metaKey || !playing) return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && !sheet) e.preventDefault();
+  if (e.repeat) return;
+  if (sheet) {
+    if (e.code === 'Escape' || e.code === 'KeyO') closeSheet();
+    return;
+  }
+  if (e.code === 'KeyO') return openSheet('menu');
+  keys[e.code] = 1;
+  const a = acts.find(a => 'Key' + a[0] === e.code);
+  if (a) a[2]();
+  if (e.code === 'KeyV') toggleView();
+  if (e.code === 'KeyG') {
+    const k = Object.keys(WXN);
+    setWeather(k[(k.indexOf(wx.set) + 1) % k.length]);
+  }
+  if (e.code === 'KeyT') {
+    hour = (hour + 3) % 24;
+    night = setTime(hour);
+    toast(clockText(), 'Time moved on');
+  }
+});
+addEventListener('keyup', e => {
+  keys[e.code] = 0;
+});
+addEventListener('blur', () => {
+  for (const k in keys) keys[k] = 0;
+});
+let drag = null;
+const turn = (dx, dy) => {
+  look.yaw -= dx * 0.0028;
+  look.pitch = clamp(look.pitch + dy * 0.0024, -0.75, 1.25);
+};
+cv.addEventListener('pointerdown', e => {
+  audio();
+  if (e.pointerType === 'mouse' && document.pointerLockElement !== cv) lock();
+  if (!drag) {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    try {
+      cv.setPointerCapture(e.pointerId);
+    } catch (err) {}
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (document.pointerLockElement === cv) return turn(clamp(e.movementX, -120, 120), clamp(e.movementY, -120, 120));
+  if (!drag || e.pointerId !== drag.id) return;
+  const k = touch ? 1.9 : 1.2;
+  turn((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+});
+for (const n of ['pointerup', 'pointercancel'])
+  cv.addEventListener(n, e => {
+    if (drag && e.pointerId === drag.id) drag = null;
+  });
+addEventListener(
+  'wheel',
+  e => {
+    if (playing && !sheet) look.d = clamp(look.d + e.deltaY * 0.006, 1.6, 16);
+  },
+  { passive: true }
+);
+for (const b of document.querySelectorAll('#tb button')) {
+  const k = b.dataset.k;
+  b.onpointerdown = e => {
+    e.preventDefault();
+    audio();
+    if (k === 'view') toggleView();
+    else if (k === 'run') {
+      keys.ShiftLeft = keys.ShiftLeft ? 0 : 1;
+      b.classList.toggle('on', !!keys.ShiftLeft);
+    } else keys.Space = 1;
+  };
+  b.onpointerup = b.onpointercancel = () => {
+    if (k === 'jump') keys.Space = 0;
+  };
+}
+
+/* ---------- sheets ---------- */
+function openSheet(n) {
+  document.exitPointerLock?.();
+  for (const k in keys) keys[k] = 0;
+  if (sheet) $('#' + sheet).hidden = true;
+  sheet = n;
+  $('#' + n).hidden = false;
+  document.body.classList.toggle('dressing', n === 'me');
+  if (n === 'quran') renderQuran();
+  if (n === 'guide') openGuide(guide.n);
+  if (n === 'menu') {
+    drawVisit();
+    drawExtras();
+  }
+  if (n === 'me') drawMe();
+  $('#' + n + ' [data-x]').focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+function closeSheet() {
+  if (!sheet) return;
+  if (sheet === 'me') camP.set(0, -99, 0);
+  document.body.classList.remove('dressing');
+  $('#' + sheet).hidden = true;
+  sheet = null;
+  clock.getDelta();
+  cv.focus();
+}
+for (const b of document.querySelectorAll('[data-x]')) b.onclick = closeSheet;
+$('#bMenu').onclick = () => openSheet('menu');
+$('#bMe').onclick = () => openSheet('me');
+$('#bView').onclick = () => {
+  toggleView();
+  cv.focus();
+};
+$('#snd').onclick = e => {
+  save.sound = !save.sound;
+  e.target.textContent = save.sound ? 'On' : 'Off';
+  if (!save.sound) quranStop();
+  else audio();
+  store();
+};
+$('#snd').textContent = save.sound ? 'On' : 'Off';
+$('#wipe').onclick = () => {
+  save.done = {};
+  delete save.goal;
+  store();
+  drawVisit();
+  task();
+  toast('The visit starts again');
+};
+function drawExtras() {
+  $('#wx').replaceChildren(
+    ...Object.entries(WXN).map(([k, n]) => {
+      const b = el('button', wx.set === k ? '' : 'q', n);
+      b.onclick = () => setWeather(k);
+      return b;
+    })
+  );
+}
+
+/* ---------- one step of the world ---------- */
+const clock = new THREE.Clock(),
+  camP = new V3(0, -99, 0),
+  camT = new V3();
+let stepS = 0,
+  fpsA = 0,
+  fpsN = 0,
+  fpsD = 0,
+  tickT = 0,
+  hudT = 0;
+const clockText = () => {
+  const h = Math.floor(hour),
+    m = Math.floor((hour % 1) * 60);
+  return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm');
+};
+function warp(x, z, yaw, y = 0) {
+  standUp();
+  tickInteriors(x, z, 90, true);
+  P.x = x;
+  P.z = z;
+  P.y = y;
+  P.vy = P.v = 0;
+  P.yaw = look.yaw = yaw;
+  resolve(P, 0.4, P.y);
+  P.y = floorAt(P.x, P.z, P.y + 0.4);
+  moveGrass(P.x, P.z, 1);
+  camP.set(0, -99, 0);
+}
+function step(dt) {
+  if ((tickT -= dt) < 0) {
+    tickT = 0.15;
+    tickInteriors(playing ? P.x : 0, playing ? P.z : 0, 200);
+    inB = playing ? indoors(P.x, P.z, P.y) : null;
+  }
+  T += dt;
+  hour = (hour + dt / 40) % 24;
+  save.time = hour;
+  if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) night = setTime(hour);
+  skyU.t.value = wind.value = T;
+  weather(dt);
+  soundscape(dt);
+  hallRecite(dt);
+  peopleTick(dt);
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y,
+    s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
+  if (!playing || wash) f = s = 0;
+  if (P.sitting && (Math.abs(f) + Math.abs(s) > 0.3 || keys.Space)) standUp();
+  const l = Math.hypot(f, s),
+    want = l > 0.1 ? (keys.ShiftLeft || keys.ShiftRight ? (inB ? 4.5 : 7) : inB ? 2.4 : 3) * Math.min(1, l) : 0;
+  if (l > 0.1) P.yaw += angd(P.yaw, look.yaw + Math.atan2(-s, f)) * (1 - Math.exp(-dt * 11));
+  P.v = lerp(P.v, want, 1 - Math.exp(-dt * 9));
+  if (P.v < 0.02) P.v = 0;
+  P.x += Math.sin(P.yaw) * P.v * dt;
+  P.z += Math.cos(P.yaw) * P.v * dt;
+  const far = Math.hypot(P.x, P.z);
+  if (far > 150) {
+    P.x *= 150 / far;
+    P.z *= 150 / far;
+  }
+  if (playing) resolve(P, 0.3, P.y);
+  const gy = floorAt(P.x, P.z, P.y),
+    on = P.y <= gy + 0.02;
+  if (keys.Space && on && playing && !wash) P.vy = 5;
+  if (on && P.vy <= 0) {
+    P.y = P.y < gy ? Math.min(gy, P.y + dt * 9) : gy;
+    P.vy = 0;
+  } else if (P.vy <= 0 && P.y - gy < 0.4 && P.air < 0.05) {
+    P.y = Math.max(gy, P.y - dt * 7);
+    P.vy = 0;
+  } else {
+    P.vy -= 14 * dt;
+    P.y = Math.max(gy, P.y + P.vy * dt);
+  }
+  P.air = P.y > gy + 0.3 ? (P.air || 0) + dt : 0;
+  P.ph += P.v * dt * strideRate(P.v);
+  if (P.v > 0.6 && !P.air && Math.floor(P.ph / Math.PI) !== stepS) {
+    stepS = Math.floor(P.ph / Math.PI);
+    footstep();
+  }
+  const hide = !playing || fp || look.cd < 0.62;
+  poseRig(rigs[0], P.x, hide ? -40 : P.y, P.z, P.yaw, P.ph, P.v, myPose());
+  if (hide) crowd.vis[0] = 0;
+  else commitRig(0);
+  flushCrowd();
+  if (playing) {
+    kicClothes();
+    roomTick(dt);
+    visitTick();
+    birds(dt);
+  }
+  if (sayT > 0 && (sayT -= dt) <= 0) ui.say.hidden = true;
+  if (toastT > 0 && (toastT -= dt) <= 0) ui.toast.classList.remove('on');
+}
+const myPose = () => (wash ? 7 : P.sitting ? 4 : P.air > 0.06 ? 2 : 0);
+let birdT = 3;
+function birds(dt) {
+  if ((birdT -= dt) < 0) {
+    birdT = rr(1.5, 6);
+    if (night < 0.5 && !wx.rain) birdsong();
+  }
+}
+function camera(dt) {
+  if (!playing) {
+    const a = T * 0.03 + 0.15,
+      d = 46,
+      S = KIC.S,
+      [x, z] = S.w(Math.sin(a) * d, Math.cos(a) * d + 2);
+    cam.position.set(x, 15 + Math.sin(T * 0.1) * 2, z);
+    cam.lookAt(S.x, innerWidth < 700 ? -6 : -1, S.z);
+    shadowAt(S.x, S.z);
+    return;
+  }
+  if (T - nearAt > 0.4) {
+    nearAt = T;
+    near.length = 0;
+    for (const s of solids) if (s.h > 2 && Math.hypot(s.x - P.x, s.z - P.z) < Math.hypot(s.hw, s.hd) + 22) near.push(s);
+  }
+  const ty = P.y + (P.sitting ? 0.95 : wash ? 0.9 : 1.55),
+    cp = Math.cos(look.pitch),
+    dx = -Math.sin(look.yaw) * cp,
+    dz = -Math.cos(look.yaw) * cp,
+    dy = Math.sin(look.pitch),
+    want = fp ? 0.01 : inB ? Math.min(look.d, 2.7) : look.d;
+  let d = want;
+  for (let r = 0.3; r <= want; r += 0.15)
+    if (camBlocked(P.x + dx * r, ty + dy * r, P.z + dz * r)) {
+      d = Math.max(0.25, r - 0.3);
+      break;
+    }
+  look.cd = lerp(look.cd, d, 1 - Math.exp(-dt * (d < look.cd ? 18 : 4)));
+  camT.set(P.x, ty, P.z);
+  if (camP.y < -50) {
+    camP.copy(camT);
+    look.cd = d;
+  }
+  camP.lerp(camT, 1 - Math.exp(-dt * 14));
+  const X = camP.x + dx * look.cd,
+    Z = camP.z + dz * look.cd,
+    sh = (fp ? 0 : inB ? 0.22 : 0.45) * Math.min(1, look.cd / 3);
+  cam.position.set(X - Math.cos(look.yaw) * sh, Math.max(0.35 + pitH(X, Z), camP.y + (fp ? 0.08 : 0) + dy * look.cd), Z + Math.sin(look.yaw) * sh);
+  cam.lookAt(cam.position.x - dx * 10, cam.position.y - dy * 10, cam.position.z - dz * 10);
+  shadowAt(P.x + Math.sin(look.yaw) * Q[q].shadow * 0.45, P.z + Math.cos(look.yaw) * Q[q].shadow * 0.45);
+  moveGrass(P.x, P.z);
+}
+function shadowAt(x, z) {
+  const t = ((Q[q].shadow * 2) / Q[q].sh) * 4,
+    d = sun.userData.dir;
+  x = Math.round(x / t) * t;
+  z = Math.round(z / t) * t;
+  sun.target.position.set(x, 0, z);
+  sun.position.set(x + d.x * 200, d.y * 200, z + d.z * 200);
+}
+const goal = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.9 }));
+goal.visible = false;
+scene.add(goal);
+const floorName = y => (y < -1 ? 'Basement' : y > 3.4 ? 'First floor' : 'Ground floor'),
+  mg = $('#mini').getContext('2d');
+function hud(dt) {
+  const v = nextStop();
+  if (v) {
+    const [x, z] = KIC.S.w(v.at[0], v.at[1]);
+    goal.visible = true;
+    goal.position.set(x, v.at[2] + 0.12 + Math.sin(T * 2.4) * 0.05, z);
+  } else goal.visible = false;
+  hudT -= dt;
+  if (hudT > 0) return;
+  hudT = 0.08;
+  const z = inB ? 5 : 2.6,
+    k = z * (devicePixelRatio > 1 ? 1 : 1);
+  mg.setTransform(1, 0, 0, 1, 0, 0);
+  mg.fillStyle = '#8db35c';
+  mg.fillRect(0, 0, 336, 336);
+  mg.translate(168, 168);
+  mg.rotate(look.yaw + Math.PI);
+  mg.scale(k, k);
+  mg.drawImage(mapCanvas, -HALF - P.x, -HALF - P.z, FULL, FULL);
+  if (goal.visible) {
+    let x = goal.position.x - P.x,
+      y = goal.position.z - P.z;
+    const l = Math.hypot(x, y),
+      m = 146 / k;
+    if (l > m) {
+      x *= m / l;
+      y *= m / l;
+    }
+    mg.beginPath();
+    mg.arc(x, y, 11 / k, 0, 7);
+    mg.fillStyle = '#f5c518';
+    mg.fill();
+    mg.lineWidth = 3 / k;
+    mg.strokeStyle = '#14261c';
+    mg.stroke();
+  }
+  mg.rotate(-P.yaw);
+  mg.beginPath();
+  mg.moveTo(0, 13 / k);
+  mg.lineTo(8 / k, -9 / k);
+  mg.lineTo(0, -4 / k);
+  mg.lineTo(-8 / k, -9 / k);
+  mg.fillStyle = '#c8302a';
+  mg.fill();
+  ui.where.children[0].textContent = inB
+    ? floorName(P.y)
+    : atKic
+      ? 'Islamic Centre'
+      : KIC.local(P.x, P.z)[1] < 55 && Math.abs(KIC.local(P.x, P.z)[0]) < 12
+        ? 'The drive'
+        : 'The road outside';
+  ui.where.children[1].textContent = clockText() + (wx.rain > 0.3 ? ', rain' : wx.dust > 0.4 ? ', harmattan' : '');
+  findActs();
+}
+const inMirror = on => {
+  poseRig(rigs[0], P.x, on ? P.y : -40, P.z, P.yaw, P.ph, P.v, myPose());
+  commitRig(0);
+  flushCrowd();
+};
+function drawView() {
+  kicMirrors.draw(renderer, scene, cam, playing && rigs[0].root.position.y < -20 ? inMirror : null);
+  renderer.render(scene, cam);
+}
+let cullN = 0;
+function cullPlants(now) {
+  if (!now && cullN++ % 20) return;
+  for (const c of plantCells) {
+    const d = Math.hypot(c.x - cam.position.x, c.z - cam.position.z);
+    if (c.far) c.I.visible = d >= Q[q].tree + 125;
+    else c.I.visible = d < (Q[q].tree + 125) * c.r;
+  }
+}
+function frame() {
+  const raw = clock.getDelta(),
+    dt = Math.min(raw, 0.05);
+  if (sheet) {
+    hallRecite(dt);
+    if (sheet === 'me') drawPreview(dt);
+    return;
+  }
+  step(dt);
+  camera(dt);
+  sky.position.copy(cam.position);
+  if (playing) hud(dt);
+  cullPlants();
+  drawView();
+  if (playing && !save.quality && !document.hidden && fpsD < 3) {
+    fpsA += raw;
+    if (++fpsN === 90) {
+      const f = 90 / fpsA;
+      if (f < 26 && q !== 'Low') setQ(q === 'High' ? 'Medium' : 'Low');
+      else if (f > 57 && q === 'Medium' && !touch) setQ('High');
+      fpsN = fpsA = 0;
+      fpsD++;
+    }
+  }
+}
+
+/* ---------- start ---------- */
+function begin() {
+  $('#title').hidden = true;
+  $('#hud').hidden = $('#touch').hidden = false;
+  playing = true;
+  const [x, z] = KIC.S.w(1, 41);
+  warp(x, z, KIC.S.rot + Math.PI);
+  wearMe();
+  store();
+  task();
+  cv.focus();
+  toast('Assalamu alaikum', touch ? 'Use the stick to walk and drag to look.' : 'WASD to walk, mouse to look, E to use things.', 6);
+}
+$('#sex').replaceChildren(
+  ...[
+    ['Male', false],
+    ['Female', true]
+  ].map(([n, v]) => {
+    const b = el('button', '', n);
+    b.setAttribute('aria-pressed', me.fem === v);
+    b.onclick = () => {
+      me.fem = v;
+      save.look = me;
+      store();
+      for (const o of $('#sex').children) o.setAttribute('aria-pressed', o === b);
+    };
+    return b;
+  })
+);
+async function boot() {
+  const L = new THREE.TextureLoader(),
+    ph = {},
+    go = $('#go'),
+    names = ['s_lawn', 's_asphalt', 's_paver', 's_paverGrey', 's_concWalk', ...Object.values(REAL).map(r => 'r_' + r[0]), 't_palm', 't_shade', 't_big', 't_mast'];
+  let n = 0;
+  await Promise.all(
+    names.map(k =>
+      L.loadAsync('tex/' + k + (k[0] === 't' ? '.webp' : '.jpg'))
+        .then(t => {
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = 8;
+          ph[k.replace(/^s_/, '')] = t;
+        })
+        .catch(() => {})
+        .finally(() => (go.textContent = 'Loading pictures ' + ++n + ' of ' + names.length))
+    )
+  );
+  try {
+    await Promise.race([document.fonts.load('800 40px Archivo'), new Promise(r => setTimeout(r, 2500))]);
+  } catch (e) {}
+  const wait = t =>
+    new Promise(r => {
+      go.textContent = t;
+      setTimeout(r, 30);
+    });
+  await wait('Raising the walls');
+  makeMaterials();
+  applyPhotos(ph);
+  solid('hTree', 0x2c4a2a);
+  solid('hBark', 0x5d4a3a);
+  islamicCentre();
+  buildGround(scene);
+  buildRoads();
+  buildFurniture();
+  await wait('Planting the trees');
+  buildMaps();
+  buildPlants(scene, ph);
+  warmLight();
+  flush(scene);
+  maskGround();
+  const o = new THREE.Object3D();
+  glow.count = lampPos.length;
+  lampPos.forEach((p, i) => {
+    o.position.set(p[0], 0.3, p[1]);
+    o.updateMatrix();
+    glow.setMatrixAt(i, o.matrix);
+  });
+  glow.frustumCulled = false;
+  scene.add(glow);
+  await wait('Calling the reciters');
+  iScene = scene;
+  for (const b of places3D) openUp(b);
+  buildPeople();
+  wetInit();
+  wearMe();
+  initGrass();
+  setQ(q);
+  night = setTime(hour);
+  go.textContent = 'Enter the grounds';
+  go.disabled = false;
+  go.onclick = () => {
+    audio();
+    begin();
+    lock();
+  };
+  if (!window.TEST) renderer.setAnimationLoop(frame);
+}
+if (!renderer.getContext()) $('#go').textContent = 'This browser cannot show 3D';
+boot().catch(e => {
+  console.error(e);
+  $('#go').textContent = 'Something failed to load. Refresh to try again.';
+});
+if (window.TEST)
+  window.GAME = {
+    P,
+    look,
+    cam,
+    scene,
+    renderer,
+    sky,
+    rigs,
+    keys,
+    step,
+    camera,
+    hud,
+    begin,
+    warp,
+    findActs,
+    get acts() {
+      return acts;
+    },
+    inMirror,
+    drawView,
+    wx,
+    setWeather,
+    save,
+    me,
+    seen,
+    VISIT,
+    openSheet,
+    closeSheet,
+    visitors,
+    hallSound,
+    quran,
+    setTime: h => {
+      hour = h;
+      night = setTime(h);
+    },
+    drawPreview,
+    shot(n = 1, dt = 0.033) {
+      for (let i = 0; i < n; i++) {
+        step(dt);
+        camera(dt);
+      }
+      sky.position.copy(cam.position);
+      hudT = 0;
+      if (playing) hud(1);
+      cullPlants(1);
+      drawView();
+      return cv.toDataURL('image/jpeg', 0.85);
+    }
+  };
