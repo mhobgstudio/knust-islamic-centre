@@ -52,5 +52,5 @@ GitHub Pages serves the `main` branch as it is, so every push to `main` puts the
 - 3D drawing: [three.js](https://threejs.org), MIT licence
 - Walking motion: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217
 - Road positions are approximate and were traced from maps
-- Jummah mode: the English khutbah is read by a computer voice, Piper "northern_english_male", trained on the OpenSLR 83 recordings, CC BY-SA 4.0. Words written for the game from Quran 3:102, 103, 62:10, 2:201 and 16:90 and Sahih al-Bukhari 6412
+- Jummah mode plays ten recorded talks that circulate on social media. They belong to their speakers and publishers
 - The recitations belong to their reciters and publishers

@@ -1,66 +1,21 @@
 /* Jummah mode at the Islamic Centre: the hall, the lobby and the sisters' floor full of seated worshippers, and the imam on the minbar giving the khutbah.
-   The khutbah was written for the game from Quran verses, a hadith and the usual openings. The English is a computer voice; the surah is a real recitation. */
-const JUM_CUES = [
-  // seconds, part (0: the imam sits between the two parts), Arabic, English, source
-  [0.4, 1, 'إِنَّ الْحَمْدَ لِلَّهِ، نَحْمَدُهُ وَنَسْتَعِينُهُ وَنَسْتَغْفِرُهُ', 'All praise is for Allah. We praise Him, we ask Him for help, and we ask Him to forgive us.', ''],
-  [7.17, 1, 'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ', 'I bear witness that there is no god but Allah, and that Muhammad is His servant and His messenger.', ''],
-  [
-    13.63,
-    1,
-    'يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱتَّقُواْ ٱللَّهَ حَقَّ تُقَاتِهِۦ وَلَا تَمُوتُنَّ إِلَّا وَأَنتُم مُّسۡلِمُونَ',
-    '“O you who have believed, fear Allah as He should be feared and do not die except as Muslims [in submission to Him]”',
-    'Quran 3:102'
-  ],
-  [21.12, 1, '', 'Brothers and sisters, this is a campus. Every day here is measured in lectures, deadlines and exams. So today, let us think about time.', ''],
-  [31.04, 1, '', 'Listen to a short surah, one that many of us learned as children.', ''],
-  [36.4, 1, 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ وَٱلۡعَصۡرِ إِنَّ ٱلۡإِنسَٰنَ لَفِي خُسۡرٍ إِلَّا ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّـٰلِحَٰتِ وَتَوَاصَوۡاْ بِٱلۡحَقِّ وَتَوَاصَوۡاْ بِٱلصَّبۡرِ', 'The imam recites Surah Al-Asr.', 'Quran 103'],
-  [
-    59.4,
-    1,
-    'وَٱلۡعَصۡرِ إِنَّ ٱلۡإِنسَٰنَ لَفِي خُسۡرٍ إِلَّا ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّـٰلِحَٰتِ وَتَوَاصَوۡاْ بِٱلۡحَقِّ وَتَوَاصَوۡاْ بِٱلصَّبۡرِ',
-    '“By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience.”',
-    'Quran 103:1-3'
-  ],
-  [69.66, 1, '', 'Allah swears by time, because an hour that has passed does not come back. No one can borrow it, and no one can buy it.', ''],
-  [77.52, 1, '', 'Then He names four things that save us from loss: faith, good deeds, holding each other to the truth, and holding each other to patience.', ''],
-  [86.48, 1, '', 'The Prophet, peace be upon him, said: “There are two blessings which many people lose: health, and free time.”', 'Sahih al-Bukhari 6412'],
-  [93.68, 1, '', 'So guard your prayers between your classes. Be honest in your studies. Help the student beside you. And call your parents.', ''],
-  [101.18, 1, 'أَقُولُ قَوْلِي هَذَا وَأَسْتَغْفِرُ اللَّهَ لِي وَلَكُمْ', 'I say these words of mine, and I ask Allah to forgive me and to forgive you.', ''],
-  [106.32, 0, '', 'The imam sits for a moment between the two parts of the khutbah.', ''],
-  [113.32, 2, 'الْحَمْدُ لِلَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ', 'All praise is for Allah, and may peace and blessings be upon the Messenger of Allah.', ''],
-  [119.75, 2, '', 'Friday is a gift in the middle of our work. We leave our work for the prayer, and after the prayer we return to it with a clean heart.', ''],
-  [
-    127.7,
-    2,
-    'فَإِذَا قُضِيَتِ ٱلصَّلَوٰةُ فَٱنتَشِرُواْ فِي ٱلۡأَرۡضِ وَٱبۡتَغُواْ مِن فَضۡلِ ٱللَّهِ وَٱذۡكُرُواْ ٱللَّهَ كَثِيرٗا لَّعَلَّكُمۡ تُفۡلِحُونَ',
-    '“And when the prayer has been concluded, disperse within the land and seek from the bounty of Allah, and remember Allah often that you may succeed”',
-    'Quran 62:10'
-  ],
-  [
-    137.91,
-    2,
-    '',
-    'O Allah, forgive the believing men and the believing women, the living and the dead. Give us knowledge that benefits. Bless our parents and our teachers, and give peace to Ghana and to every land.',
-    ''
-  ],
-  [
-    150.36,
-    2,
-    'رَبَّنَآ ءَاتِنَا فِي ٱلدُّنۡيَا حَسَنَةٗ وَفِي ٱلۡأٓخِرَةِ حَسَنَةٗ وَقِنَا عَذَابَ ٱلنَّارِ',
-    '“Our Lord, give us in this world that which is good and in the Hereafter that which is good and protect us from the punishment of the Fire.”',
-    'Quran 2:201'
-  ],
-  [
-    157.56,
-    2,
-    'إِنَّ ٱللَّهَ يَأۡمُرُ بِٱلۡعَدۡلِ وَٱلۡإِحۡسَٰنِ وَإِيتَآيِٕ ذِي ٱلۡقُرۡبَىٰ وَيَنۡهَىٰ عَنِ ٱلۡفَحۡشَآءِ وَٱلۡمُنكَرِ وَٱلۡبَغۡيِۚ يَعِظُكُمۡ لَعَلَّكُمۡ تَذَكَّرُونَ',
-    '“Indeed, Allah orders justice and good conduct and giving to relatives and forbids immorality and bad conduct and oppression. He admonishes you that perhaps you will be reminded”',
-    'Quran 16:90'
-  ],
-  [169.03, 2, '', 'Remember Allah, and He will remember you. Now stand for the prayer.', '']
+   The sound is a loop of ten recorded talks, snd/khutbah/1.mp3 to 10.mp3. The imam sits down for a moment half way, as between the two parts of a khutbah. */
+const JUM_TALKS = [
+  // seconds, title, Arabic title
+  [89.8, 'Friday khutbahs from many countries', 'خطبة الجمعة'],
+  [68.8, 'Why believe that Muhammad ﷺ is a prophet?', ''],
+  [119.1, '30 life lessons from the Prophet ﷺ', ''],
+  [87.3, '“It’s not eyes that are blind, but hearts”', ''],
+  [23.1, 'Do only Muslim women wear hijab?', ''],
+  [145.3, 'Evolution and the Creator', ''],
+  [33.7, '“For you is your religion, and for us our religion”', ''],
+  [22.6, 'What the Quran teaches', ''],
+  [159.9, 'Muslims and Jews in history', ''],
+  [19.0, 'Come back to Allah', '']
 ];
-const JUM_END = 174.83;
-const JUM = { on: false, t: 0, seats: [], free: [], near: [], meshes: null, env: null, a: null, cue: -1, back: 0, pickT: 0 };
+const JUM_SIT = 4;
+const jumGap = k => (k === JUM_SIT ? 7 : 1.6);
+const JUM = { on: false, t: 0, k: 0, seats: [], free: [], near: [], meshes: null, env: null, a: null, cue: -1, back: 0, pickT: 0 };
 
 /* ---------- light figures for the many rows; those close to you are the full figures ---------- */
 function jumBody(sister) {
@@ -357,16 +312,14 @@ function jumBuild(scene) {
     pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.05, 8), dark),
     arm = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.34, 8).rotateX(-1.1), dark),
     head = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 8), dark),
-    foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.02, 18), dark),
     mic = new THREE.Group();
   pole.scale.y = 1.7;
   pole.position.y = 0.9;
-  foot.position.y = 0.01;
   arm.position.set(0, 1.86, -0.14);
   head.position.set(0, 1.94, -0.3);
-  mic.add(pole, foot, arm, head);
+  mic.add(pole, arm, head);
   {
-    const [X, Z] = S.w(M0.x + 0.1, M0.z + 0.82);
+    const [X, Z] = S.w(M0.x + 0.24, M0.z + 0.94);
     mic.position.set(X, KIC.G + 0.02, Z);
     mic.rotation.y = S.rot;
   }
@@ -384,8 +337,12 @@ function jumToggle(on = !JUM.on) {
   JUM.meshes.visible = on;
   for (let i = 0; i < e.n; i++) e.hide(e.rec + i);
   if (on) {
-    JUM.t = 0;
+    JUM.t = JUM.k = 0;
     JUM.cue = -1;
+    if (JUM.a) {
+      JUM.a.pause();
+      JUM.a = null;
+    }
     JUM.back = e.hour();
     e.setHour(13.05);
     e.quiet();
@@ -458,27 +415,35 @@ const jumHear = () => {
   return Math.min(1, Math.max(0, (62 - d) / 40));
 };
 
-/* ---------- the khutbah: sound, words and the imam ---------- */
+/* ---------- the khutbah: sound, title and the imam ---------- */
 function jumSound(dt) {
   // also runs while a menu is open
-  const e = JUM.env,
-    a = JUM.a;
+  const e = JUM.env;
+  let a = JUM.a;
   if (!JUM.on) {
     if (a && !a.paused) a.pause();
     return;
   }
   if (document.hidden) return;
-  const want = e.sound() && JUM.t < JUM_END;
+  if (JUM.t > JUM_TALKS[JUM.k][0] + jumGap(JUM.k)) {
+    if (a) a.pause();
+    a = JUM.a = null;
+    JUM.k = (JUM.k + 1) % JUM_TALKS.length;
+    JUM.t = 0;
+  }
+  const len = JUM_TALKS[JUM.k][0],
+    want = e.sound() && JUM.t < len && !a?.ended;
   if (want && !a) {
-    const n = (JUM.a = new Audio());
+    const n = (a = JUM.a = new Audio());
     n.preload = 'auto';
     n.hold = 1;
-    e.url('snd/khutbah.mp3')
+    e.url('snd/khutbah/' + (JUM.k + 1) + '.mp3')
       .then(u => {
         n.src = u;
         n.hold = 0;
       })
       .catch(() => {});
+    n.onerror = () => (n.bad = 1);
   }
   if (a) {
     a.volume = jumHear() * (e.reading() ? 0.12 : 0.95);
@@ -486,35 +451,28 @@ function jumSound(dt) {
       if (!a.paused) a.pause();
     } else if (a.paused && !a.hold) {
       a.hold = 1;
-      a.currentTime = JUM.t;
       a.play().then(
         () => (a.hold = 0),
         () => setTimeout(() => (a.hold = 0), 1500)
       );
     }
   }
-  if (a && !a.paused && a.readyState > 2 && !a.seeking && !a.hold) JUM.t = a.currentTime;
-  else JUM.t += dt;
-  if (a?.ended && JUM.t < JUM_END) JUM.t = JUM_END;
-  if (JUM.t > JUM_END + 8) {
-    JUM.t = 0;
-    if (a) a.currentTime = 0;
-  }
-  let k = JUM_CUES.length - 1;
-  while (k > 0 && JUM_CUES[k][0] > JUM.t) k--;
-  if (JUM.t >= JUM_END) k = -2;
-  const hear = jumHear() > 0.15,
-    id = hear ? k : -3;
+  if (a?.ended && JUM.t < len) JUM.t = len;
+  else if (want && !a.bad) {
+    if (!a.paused && !a.hold) JUM.t = Math.min(a.currentTime, len - 0.01);
+  } else JUM.t += dt; // the recording is the clock; with the sound off time runs on by itself
+  const show = jumHear() > 0.15 && JUM.t < len,
+    id = show ? JUM.k : -1;
   if (id === JUM.cue) return;
   JUM.cue = id;
   const box = document.querySelector('#khutbah'),
-    c = JUM_CUES[k];
-  box.hidden = !hear || !c;
-  document.body.classList.toggle('jummah', !box.hidden);
-  if (!box.hidden)
-    [2, 3, 4].forEach((f, i) => {
-      box.children[i].textContent = c[f];
-      box.children[i].hidden = !c[f];
+    c = JUM_TALKS[JUM.k];
+  box.hidden = !show;
+  document.body.classList.toggle('jummah', show);
+  if (show)
+    [c[2], c[1], 'Recorded talk ' + (JUM.k + 1) + ' of ' + JUM_TALKS.length].forEach((f, i) => {
+      box.children[i].textContent = f;
+      box.children[i].hidden = !f;
     });
 }
 function jumImam() {
@@ -522,38 +480,26 @@ function jumImam() {
     R = rigs[e.rec],
     M0 = KIC.minbar,
     S = KIC.S,
-    k = JUM.cue < 0 ? 0 : JUM.cue,
-    part = JUM.t >= JUM_END ? 0 : JUM_CUES[k][1],
-    t = JUM.t;
-  if (!part) {
-    const [x, z] = S.w(M0.x + 0.1, M0.z + 0.52);
-    poseRig(R, x, KIC.G + 0.55, z, S.rot - Math.PI / 2, 0, 0, 1);
-    R.uaL.rotation.set(-0.75, 0, 0.1);
-    R.uaR.rotation.set(-0.75, 0, -0.1);
-    R.faL.rotation.set(-0.5, 0, -0.2);
-    R.faR.rotation.set(-0.5, 0, 0.2);
-    R.head.rotation.set(0.05, 0.75, 0);
+    t = jumTime.value,
+    over = JUM.t - JUM_TALKS[JUM.k][0];
+  if (JUM.k === JUM_SIT && over > 0.8 && over < jumGap(JUM_SIT) - 0.8) {
+    const [x, z] = S.w(M0.x + 0.575, M0.z + 0.36);
+    poseRig(R, x, KIC.G + 0.32, z, S.rot, 0, 0, 1);
+    R.uaL.rotation.set(-0.6, 0, 0.1);
+    R.uaR.rotation.set(-0.6, 0, -0.1);
+    R.head.rotation.set(0.12, Math.sin(t * 0.31) * 0.2, 0);
     return commitRig(e.rec);
   }
-  const [x, z] = S.w(M0.x - 0.42, M0.z + 0.5),
-    say = Math.sin(t * 0.37) * 0.5 + 0.5,
-    dua = /O Allah|Our Lord/.test(JUM_CUES[k][3]);
-  poseRig(R, x, KIC.G + 0.5, z, S.rot + Math.sin(t * 0.23) * 0.16, 0, 0);
-  R.head.rotation.set(0.1 + Math.sin(t * 1.9) * 0.025, Math.sin(t * 0.31) * 0.32, 0);
-  if (dua)
-    for (const [s, n] of [
-      ['L', 1],
-      ['R', -1]
-    ]) {
-      R['ua' + s].rotation.set(-0.55, 0, 0.16 * n);
-      R['fa' + s].rotation.set(-1.45, 0, -0.28 * n);
-    }
-  else {
-    R.uaL.rotation.set(-0.42, 0, 0.14);
-    R.faL.rotation.set(-0.85, 0, -0.12);
-    R.uaR.rotation.set(-0.35 - say * 0.5, 0, -0.2 - say * 0.15);
-    R.faR.rotation.set(-0.95 - Math.sin(t * 2.3) * 0.16 * say - say * 0.25, 0, 0.1);
-  }
+  // he stands inside the pulpit, its front hiding his legs
+  const [x, z] = S.w(M0.x + 0.6, M0.z + 0.42),
+    go = over >= 0 ? 0 : 1,
+    say = (Math.sin(t * 0.37) * 0.5 + 0.5) * go;
+  poseRig(R, x, KIC.G + 0.24, z, S.rot + Math.sin(t * 0.23) * 0.16, 0, 0);
+  R.head.rotation.set(0.1 + Math.sin(t * 1.9) * 0.025 * go, Math.sin(t * 0.31) * 0.32, 0);
+  R.uaL.rotation.set(-0.42, 0, 0.14);
+  R.faL.rotation.set(-0.85, 0, -0.12);
+  R.uaR.rotation.set(-0.35 - say * 0.5, 0, -0.2 - say * 0.15);
+  R.faR.rotation.set(-0.95 - Math.sin(t * 2.3) * 0.16 * say - say * 0.25, 0, 0.1);
   commitRig(e.rec);
 }
 function jumTick(dt) {
