@@ -705,7 +705,7 @@ function jumSeats() {
     JUM.free.push(s);
     return false;
   });
-  // Mohammed, 25 Dec: a few people also pray in the corridors. Short rows on their own mats along the outer side, a way through left free beside them
+  // a few people also pray in the corridors. Short rows on their own mats along the outer side, a way through left free beside them
   const hard = s =>
     solids.some(b => {
       if (b.y0 > s.y + 1 || b.h < s.y + 0.1) return false;
