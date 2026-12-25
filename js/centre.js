@@ -1,12 +1,12 @@
 /* The Islamic Centre, inside and outside, from photographs and videos of the real building. Estimated: furniture and depth of the basement rooms, the inside of the washrooms, the roof top and the total length. */
 const KIC = {
-  XN: -12.4,
+  XN: -13.6,
   XS: 15,
   XF: -10.8,
   F: 14,
   NB: 11.5,
   ZB: -7.5,
-  ZE: -15.5, // outside faces: north, south, north end of the front screen, front, start and end of the open bays, east wall
+  ZE: -15.5, // outside faces: north, south, north end of the front screen, front, start and end of the open bays, east wall. 25 Dec: XN moved out by 1.2 m, because both side corridors are about 2.8 m wide in the photographs
   HN: -10.5,
   HS: 5.1,
   ZW: 0.4,
@@ -813,8 +813,8 @@ function islamicCentre() {
     fr = (ax, az, bx, bz) => kicFr(S, ax, az, bx, bz),
     t = 0.3;
   {
-    const [X, Z] = S.w(-0.8, -0.7);
-    shapes.push({ cls: 3, x: X, z: Z, w: 23.2, d: 29.5, r });
+    const [X, Z] = S.w(-1.4, -0.7);
+    shapes.push({ cls: 3, x: X, z: Z, w: 24.4, d: 29.5, r });
     FLATS.push({ x: X, z: Z, w: 48, d: 56, r });
   }
   // ---- the bank: grass laid to the shape of the ground, paving at the back, walls that hold the soil
@@ -924,7 +924,7 @@ function islamicCentre() {
   peb(K.WX0 - 0.55, XS - 0.95, K.ZA + 0.95, ZW + 0.6);
   bx('kTile', SX - 0.16, SX + 0.5, G, G + 0.012, ST, ST + 0.42);
   bx('kTile', SX + 1.1, SX + 1.75, G, G + 0.012, ST, ST + 0.42);
-  peb(XN + 0.75, HN - 0.35, ZB + 0.4, NB - 0.6);
+  peb(XN + 0.85, HN - 0.5, ZB + 0.4, NB - 0.6);
   // ---- front: two great arches with a brick panel standing in each, name medallions, corner ornaments
   {
     const PX = 3.3,
@@ -1563,7 +1563,7 @@ function islamicCentre() {
       [BW + 0.3, 4.9],
       [5.5, NB - 0.5]
     ])
-      bx('kPeb', XN + 0.72, HN - 0.42, F2, F2 + 0.012, a, b);
+      bx('kPeb', XN + 0.85, HN - 0.5, F2, F2 + 0.012, a, b);
     for (const [x0, x1, a, b] of [
       [K.DWX + 0.8, XS - 0.75, K.ZA + 0.5, 4.2],
       [HS + 0.7, K.WX0 - 0.5, -9.2, K.ZA + 0.5]
@@ -1911,7 +1911,7 @@ function kicRail(S, ax, ay, az, bx, by, bz, solid = 1) {
 function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
   const mid = S.mid;
   const K = KIC,
-    { XN, XS, F, NB, ZB, HN, HS, ZW, ZG, ZC, G, F2, H, T, SX, ST, Z3, CX } = K,
+    { XN, XS, XF, F, NB, ZB, HN, HS, ZW, ZG, ZC, G, F2, H, T, SX, ST, Z3, CX } = K,
     P = Math.PI,
     wf = F - 0.35;
   {
@@ -1937,7 +1937,7 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
       z1 = zl + 0.12,
       yl = Y + n * r1,
       xl = xa - (n - 1) * run,
-      wx = z => XN + 0.3 + ((z - NB) * 1.42) / 2.28; // wx: inner face of the slanting corner wall
+      wx = z => XN + 0.3 + ((z - NB) * (XF - XN - 0.18)) / 2.28; // wx: inner face of the slanting corner wall
     for (let i = 0; i < n - 1; i++) {
       const y = Y + (i + 1) * r1,
         x = xa - i * run;
@@ -2247,6 +2247,7 @@ function kicLobby(S, { bx, step, floor, fr, solidY, peb }) {
     [-11.4, 2]
   ])
     S.cyl('kBulb', 0.16, 0.16, 0.05, x, F2 - 0.26, z, 16);
+  signsStand(S, bx, G, 3.8, ZC + 0.45);
   // mats and a notice by the hall doors
   bx('kMats', -2.0, 0.3, G + 0.012, G + 0.03, ZW + 0.55, ZW + 1.35);
   for (const e of [-1, 1]) bx('kicBand', e < 0 ? HN - 1.15 : HS + 0.2, e < 0 ? HN - 0.2 : HS + 1.15, G + 0.012, G + 0.03, K.B2 - 0.7, K.B2 + 0.7);
@@ -3353,7 +3354,7 @@ function kicInside(E, b) {
 }
 
 /* ---------- the sisters' clothing: a loose robe, wide sleeves to the wrist and a long head cover, laid over the seated figures joint by joint ---------- */
-const kicRobes = { on: 0, parts: [], max: 28 };
+const kicRobes = { on: 0, parts: [], max: 48 };
 function kicRobeInit(scene) {
   const P2 = Math.PI * 2,
     geo = (rings, seg = 28, fold = 0) => {

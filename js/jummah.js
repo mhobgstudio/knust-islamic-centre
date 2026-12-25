@@ -1,8 +1,12 @@
-/* Jummah mode at the Islamic Centre: the hall, the lobby and the sisters' floor full of seated worshippers, and the imam in the pulpit giving the khutbah.
-   The sound is a loop, snd/khutbah/1.mp3 to 11.mp3. 1 is the khutbah written for this game, 2 is a recording, 3 to 11 are talks written out from videos.
-   The English is a computer voice, the surah in 1 is a real recitation. */
+/* Jummah at the Islamic Centre: the hall, the lobby and the sisters' floor full of seated worshippers, and the imam in the pulpit giving the khutbah.
+   This is the usual state of the centre; the button on screen changes to a normal day with the reciters.
+   The sound is a loop, snd/khutbah/k1.mp3 to k12.mp3. k1 is a recording of khutbahs from many countries, k2 a recording of the Last Sermon in English, k3 a khutbah written for this game, k4 to k12 are talks on
+   subjects taken from videos, written as khutbahs after checking each claim. Verses and hadith show with their Arabic text and their number.
+   The English is a computer voice, the surah in k3 is a real recitation. */
 const JUM_TALKS = [
   // seconds, title, [start, part (0: the imam sits down for a moment), Arabic, English, source]
+  [89.8, 'Friday khutbahs from many countries', [[0, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'A recording']]],
+  [141.5, 'The Last Sermon of the Prophet ﷺ', [[0, 1, 'خطبة الوداع', 'The Last Sermon of the Prophet ﷺ, in English', 'A recording']]],
   [
     172.6,
     'The khutbah',
@@ -28,7 +32,13 @@ const JUM_TALKS = [
       ],
       [69.6, 1, '', 'Allah swears by time, because an hour that has passed does not come back. No one can borrow it, and no one can buy it.', ''],
       [77.7, 1, '', 'Then He names four things that save us from loss: faith, good deeds, holding each other to the truth, and holding each other to patience.', ''],
-      [86.5, 1, '', 'The Prophet, peace be upon him, said: “There are two blessings which many people lose: health, and free time.”', 'Sahih al-Bukhari 6412'],
+      [
+        86.5,
+        1,
+        'نِعْمَتَانِ مَغْبُونٌ فِيهِمَا كَثِيرٌ مِنَ النَّاسِ، الصِّحَّةُ وَالْفَرَاغُ',
+        'The Prophet, peace be upon him, said: “There are two blessings which many people lose: health, and free time.”',
+        'Sahih al-Bukhari 6412'
+      ],
       [93.7, 1, '', 'So guard your prayers between your classes. Be honest in your studies. Help the student beside you. And call your parents.', ''],
       [101.3, 1, 'أَقُولُ قَوْلِي هَذَا وَأَسْتَغْفِرُ اللَّهَ لِي وَلَكُمْ', 'I say these words of mine, and I ask Allah to forgive me and to forgive you.', ''],
       [106.5, 0, '', 'The imam sits for a moment between the two parts of the khutbah.', ''],
@@ -58,312 +68,387 @@ const JUM_TALKS = [
       [
         157.4,
         2,
-        '۞إِنَّ ٱللَّهَ يَأۡمُرُ بِٱلۡعَدۡلِ وَٱلۡإِحۡسَٰنِ وَإِيتَآيِٕ ذِي ٱلۡقُرۡبَىٰ وَيَنۡهَىٰ عَنِ ٱلۡفَحۡشَآءِ وَٱلۡمُنكَرِ وَٱلۡبَغۡيِۚ يَعِظُكُمۡ لَعَلَّكُمۡ تَذَكَّرُونَ',
+        'إِنَّ ٱللَّهَ يَأۡمُرُ بِٱلۡعَدۡلِ وَٱلۡإِحۡسَٰنِ وَإِيتَآيِٕ ذِي ٱلۡقُرۡبَىٰ وَيَنۡهَىٰ عَنِ ٱلۡفَحۡشَآءِ وَٱلۡمُنكَرِ وَٱلۡبَغۡيِۚ يَعِظُكُمۡ لَعَلَّكُمۡ تَذَكَّرُونَ',
         '“Indeed, Allah orders justice and good conduct and giving to relatives and forbids immorality and bad conduct and oppression. He admonishes you that perhaps you will be reminded”',
         'Quran 16:90'
       ],
       [168.4, 2, '', 'Remember Allah, and He will remember you.', '']
     ]
   ],
-  [89.8, 'Friday khutbahs from many countries', [[0, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'A recording']]],
   [
-    93.9,
-    'Why believe that Muhammad ﷺ is a prophet?',
+    71.1,
+    'The Messenger of Allah ﷺ',
     [
-      [0.4, 1, '', "You think I'm crazy for believing that Muhammad ﷺ had angels talking to him? You think I'm crazy for him going to heaven?", ''],
-      [8.0, 1, '', "Tell me who's crazier, because your explanation for Muhammad ﷺ is, wallahi, a bigger fairy tale than mine.", ''],
+      [0.4, 1, '', 'All praise is for Allah, who did not leave us without guidance. O servants of Allah, fear Allah, and know the one He sent to you.', ''],
+      [7.5, 1, 'أَلَمۡ يَجِدۡكَ يَتِيمٗا فَـَٔاوَىٰ', 'He grew up an orphan. “Did He not find you an orphan and give you refuge?”', 'Quran 93:6'],
+      [11.7, 1, 'مَا بَعَثَ اللَّهُ نَبِيًّا إِلاَّ رَعَى الْغَنَمَ', 'He tended sheep for the people of Makkah, as the prophets before him had done.', 'Sahih al-Bukhari 2262'],
       [
-        14.7,
+        16.0,
         1,
-        '',
-        "You think a man comes who is an illiterate shepherd, with no formal education, and he's somehow producing a book that's linguistically the most complex book in the Arabic language.",
-        ''
+        'وَمَا كُنتَ تَتۡلُواْ مِن قَبۡلِهِۦ مِن كِتَٰبٖ وَلَا تَخُطُّهُۥ بِيَمِينِكَۖ',
+        'He could neither read nor write. Allah says: “And you did not recite before it any scripture, nor did you inscribe one with your right hand.”',
+        'Quran 29:48'
       ],
-      [25.4, 1, '', "He's coming with scientific observations about things that haven't been confirmed for another thousand years.", ''],
-      [31.7, 1, '', 'Embryology, the expansion of the universe, the fact that mountains are constantly moving, the fact that the clouds are heavy.', ''],
-      [38.3, 1, '', "And then he's having historical observations of events that haven't happened yet. The Roman Empire is going to win again in three to nine years.", ''],
-      [46.7, 1, '', "He's saying that the Arabs will one day build tall skyscrapers. Go to Dubai now.", ''],
+      [23.6, 1, '', 'Then the Book came down upon his heart, and the masters of Arabic could not bring one surah like it.', 'Quran 2:23'],
       [
-        51.9,
+        29.1,
         1,
-        '',
-        "The same man somehow went into his entire city, a man that has no experience in politics, and he says: everything you're believing in is wrong. Your fathers are wrong. I'm speaking for the one God, and I'm His messenger.",
-        ''
+        'وَهُم مِّنۢ بَعۡدِ غَلَبِهِمۡ سَيَغۡلِبُونَ فِي بِضۡعِ سِنِينَۗ',
+        'When Rome was beaten, the Book declared: “But they, after their defeat, will overcome, within three to nine years.” And it came to pass.',
+        'Quran 30:3-4'
       ],
-      [63.8, 1, '', "He's a shepherd. And after ten years, they eventually all believe him.", ''],
-      [67.8, 1, '', 'And then this little desert town takes down the Persian Empire, and brings the Roman Empire to its knees.', ''],
-      [73.9, 1, '', "And then, fourteen hundred years later, you have two billion Muslims, one fourth of the world's population, who believe in him.", ''],
-      [80.7, 1, '', 'And you believe this is all just a con? You think this is a lucky, illiterate shepherd man?', ''],
-      [85.7, 1, '', 'Any explanation for Muhammad ﷺ, other than the fact of him being a prophet, wallahi, is a bigger fairy tale than anything Islam could claim.', '']
+      [
+        37.0,
+        1,
+        'الْحُفَاةَ الْعُرَاةَ الْعَالَةَ رِعَاءَ الشَّاءِ يَتَطَاوَلُونَ فِي الْبُنْيَانِ',
+        'He told us that barefoot, needy shepherds would compete in raising tall buildings, and our eyes have seen it.',
+        'Sahih Muslim 8'
+      ],
+      [43.6, 1, '', 'They offered him wealth and leadership, and he turned away. They drove him from his home. And when Allah returned him to Makkah in victory, he forgave.', ''],
+      [
+        52.6,
+        1,
+        'تُوُفِّيَ رَسُولُ اللَّهِ صلى الله عليه وسلم وَدِرْعُهُ مَرْهُونَةٌ عِنْدَ يَهُودِيٍّ بِثَلاَثِينَ صَاعًا مِنْ شَعِيرٍ',
+        'He left this world with his armour held as a pledge for some barley. Is this the life of a man who lied for gain?',
+        'Sahih al-Bukhari 2916'
+      ],
+      [59.5, 1, 'وَإِنَّكَ لَعَلَىٰ خُلُقٍ عَظِيمٖ', 'Allah says of him: “And indeed, you are of a great moral character.”', 'Quran 68:4'],
+      [63.7, 1, '', 'So love him, follow him, and send your blessings upon him. O Allah, send peace and blessings upon our Prophet Muhammad.', '']
     ]
   ],
   [
-    98.3,
-    '30 life lessons from the Prophet ﷺ',
+    59.8,
+    'Return to Allah',
+    [
+      [0.4, 1, '', 'All praise is for Allah, who accepts repentance from His servants. O you who have carried a sin for many years, this is for you.', ''],
+      [
+        7.8,
+        1,
+        'يَٰعِبَادِيَ ٱلَّذِينَ أَسۡرَفُواْ عَلَىٰٓ أَنفُسِهِمۡ لَا تَقۡنَطُواْ مِن رَّحۡمَةِ ٱللَّهِۚ إِنَّ ٱللَّهَ يَغۡفِرُ ٱلذُّنُوبَ جَمِيعًاۚ',
+        '“O My servants who have transgressed against themselves, do not despair of the mercy of Allah. Indeed, Allah forgives all sins.”',
+        'Quran 39:53'
+      ],
+      [
+        15.2,
+        1,
+        'يَا ابْنَ آدَمَ لَوْ بَلَغَتْ ذُنُوبُكَ عَنَانَ السَّمَاءِ ثُمَّ اسْتَغْفَرْتَنِي غَفَرْتُ لَكَ',
+        'In a sacred hadith Allah says: “O son of Adam, if your sins were to reach the clouds of the sky, and then you asked Me for forgiveness, I would forgive you.”',
+        'Jami at-Tirmidhi 3540'
+      ],
+      [
+        23.8,
+        1,
+        'لَلَّهُ أَشَدُّ فَرَحًا بِتَوْبَةِ عَبْدِهِ حِينَ يَتُوبُ إِلَيْهِ مِنْ أَحَدِكُمْ كَانَ عَلَى رَاحِلَتِهِ بِأَرْضِ فَلاَةٍ',
+        'And He is more pleased with your repentance than a man lost in the desert who finds his camel again, with his food and his water upon it.',
+        'Sahih Muslim 2747'
+      ],
+      [31.5, 1, '', 'So leave the sin. Regret it. Resolve that you will not go back. And if you wronged someone, return what is theirs.', ''],
+      [38.1, 1, 'فَأُوْلَـٰٓئِكَ يُبَدِّلُ ٱللَّهُ سَيِّـَٔاتِهِمۡ حَسَنَٰتٖۗ', 'Whoever repents, believes and does good, “for them Allah will replace their evil deeds with good.”', 'Quran 25:70'],
+      [
+        43.2,
+        1,
+        'وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌۖ أُجِيبُ دَعۡوَةَ ٱلدَّاعِ إِذَا دَعَانِۖ',
+        'And if you are not yet a Muslim, and something in your heart has been asking, He is near. Speak to Him tonight in your own words. Say: O Allah, if this is the truth, guide me to it.',
+        'Quran 2:186'
+      ],
+      [53.0, 1, '', 'O Allah, accept our repentance, forgive our dead, guide our youth, and give peace to Ghana and to every land.', '']
+    ]
+  ],
+  [
+    71.8,
+    'Where did we come from?',
+    [
+      [0.4, 1, '', 'All praise is for Allah, who created the heavens and the earth, and made the darkness and the light.', 'Quran 6:1'],
+      [6.0, 1, '', 'O people of learning, your books tell you how things work. Today the Quran asks you a question that comes before all of them.', ''],
+      [
+        12.9,
+        1,
+        'أَمۡ خُلِقُواْ مِنۡ غَيۡرِ شَيۡءٍ أَمۡ هُمُ ٱلۡخَٰلِقُونَ أَمۡ خَلَقُواْ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَۚ',
+        '“Or were they created by nothing, or were they the creators of themselves? Or did they create the heavens and the earth?”',
+        'Quran 52:35-36'
+      ],
+      [19.1, 1, '', 'Nothing cannot make something. And no one was there to make himself. So who made you?', ''],
+      [
+        24.1,
+        1,
+        'كَانَ اللَّهُ وَلَمْ يَكُنْ شَىْءٌ غَيْرُهُ',
+        'The people of Yemen came to the Prophet ﷺ and asked about the beginning. He said: “There was Allah, and there was nothing other than Him.”',
+        'Sahih al-Bukhari 3191'
+      ],
+      [
+        32.1,
+        1,
+        '',
+        'Science tells us that this universe was once hot and dense, and that it has been spreading out for almost fourteen billion years. It still searches for how the first life began.',
+        'NASA'
+      ],
+      [42.5, 1, '', 'We are not afraid of that search. Whatever they discover, they discover in the kingdom of Allah.', ''],
+      [
+        48.2,
+        1,
+        'خَلَقَهُۥ مِن تُرَابٖ ثُمَّ قَالَ لَهُۥ كُن فَيَكُونُ',
+        'You will hear many things about how living creatures came to be, and Muslims of knowledge have discussed them. But of our father Adam, Allah says: “He created him from dust; then He said to him, Be, and he was.”',
+        'Quran 3:59'
+      ],
+      [58.9, 1, 'وَجَعَلۡنَا مِنَ ٱلۡمَآءِ كُلَّ شَيۡءٍ حَيٍّۚ أَفَلَا يُؤۡمِنُونَ', '“And We made from water every living thing. Then will they not believe?”', 'Quran 21:30'],
+      [63.2, 1, '', 'So study, and let your study bring you to your knees. Go out tonight, look at the sky, and say: Our Lord, You did not create this aimlessly.', 'Quran 3:191']
+    ]
+  ],
+  [
+    72.2,
+    'Counsel from the Prophet ﷺ',
+    [
+      [
+        0.4,
+        1,
+        'فَإِنَّ خَيْرَ الْحَدِيثِ كِتَابُ اللَّهِ وَخَيْرُ الْهُدَى هُدَى مُحَمَّدٍ',
+        'All praise is for Allah. The best speech is the Book of Allah, and the best guidance is the guidance of Muhammad ﷺ.',
+        'Sahih Muslim 867'
+      ],
+      [7.7, 1, 'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ', 'Begin with your intention, for he said: “Actions are only by intentions.”', 'Sahih al-Bukhari 1'],
+      [12.5, 1, 'تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ', 'Smile at your brother, for it is charity.', 'Jami at-Tirmidhi 1956'],
+      [
+        15.2,
+        1,
+        'لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ، إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ',
+        '“The strong man is not the one who throws others down. The strong man is the one who masters himself in anger.”',
+        'Sahih al-Bukhari 6114'
+      ],
+      [21.8, 1, 'فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ', 'Whoever believes in Allah and the Last Day, let him speak good, or be silent.', 'Sahih al-Bukhari 6018'],
+      [26.4, 1, 'أَطْعِمُوا الْجَائِعَ، وَعُودُوا الْمَرِيضَ', 'Feed the hungry, and visit the sick.', 'Sahih al-Bukhari 5649'],
+      [
+        29.1,
+        1,
+        'وَلاَ تَحَاسَدُوا، وَلاَ تَدَابَرُوا، وَلاَ تَبَاغَضُوا، وَكُونُوا عِبَادَ اللَّهِ إِخْوَانًا',
+        'Do not envy one another, and do not hate one another. Be servants of Allah, as brothers.',
+        'Sahih al-Bukhari 6064'
+      ],
+      [34.2, 1, 'خَيْرُكُمْ خَيْرُكُمْ لأَهْلِهِ', '“The best of you is the best to his family.”', 'Jami at-Tirmidhi 3895'],
+      [36.9, 1, 'نَفْسُ الْمُؤْمِنِ مُعَلَّقَةٌ بِدَيْنِهِ حَتَّى يُقْضَى عَنْهُ', 'Pay what you owe, for the soul of a believer hangs by his debt until it is paid.', 'Jami at-Tirmidhi 1078'],
+      [41.8, 1, 'وَكُلُواْ وَٱشۡرَبُواْ وَلَا تُسۡرِفُوٓاْۚ', 'Eat and drink, but be not excessive.', 'Quran 7:31'],
+      [44.8, 1, 'اعْقِلْهَا وَتَوَكَّلْ', 'Tie your camel, and trust in Allah.', 'Jami at-Tirmidhi 2517'],
+      [
+        47.3,
+        1,
+        'وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ',
+        'O students, whoever walks a path to seek knowledge, Allah makes easy for him a path to Paradise.',
+        'Sahih Muslim 2699'
+      ],
+      [53.5, 1, 'أَحَبَّ الأَعْمَالِ أَدْوَمُهَا إِلَى اللَّهِ، وَإِنْ قَلَّ', 'And the deed Allah loves most is the one you keep up, even if it is small.', 'Sahih al-Bukhari 6464'],
+      [57.9, 1, 'ارْحَمُوا مَنْ فِي الأَرْضِ يَرْحَمْكُمْ مَنْ فِي السَّمَاءِ', 'Show mercy to those on earth, and He who is above the heavens will show mercy to you.', 'Jami at-Tirmidhi 1924'],
+      [62.6, 1, 'لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', 'And none of you truly believes until he loves for his brother what he loves for himself.', 'Sahih al-Bukhari 13'],
+      [67.6, 1, '', 'O Allah, make us of those who hear the word and follow the best of it.', '']
+    ]
+  ],
+  [
+    62.9,
+    'The hearts that do not see',
+    [
+      [0.4, 1, '', 'All praise is for Allah. O you who believe, hear the warning of your Lord, and let your hearts be awake.', ''],
+      [
+        5.9,
+        1,
+        'فَإِنَّهَا لَا تَعۡمَى ٱلۡأَبۡصَٰرُ وَلَٰكِن تَعۡمَى ٱلۡقُلُوبُ ٱلَّتِي فِي ٱلصُّدُورِ',
+        '“For indeed, it is not eyes that are blinded, but blinded are the hearts which are within the breasts.”',
+        'Quran 22:46'
+      ],
+      [11.2, 1, '', 'The Messenger of Allah ﷺ told his companions of days they would not live to see. Listen, and ask whether we are living in them.', ''],
+      [
+        18.7,
+        1,
+        'لَمْ تَظْهَرِ الْفَاحِشَةُ فِي قَوْمٍ قَطُّ حَتَّى يُعْلِنُوا بِهَا إِلاَّ فَشَا فِيهِمُ الطَّاعُونُ وَالأَوْجَاعُ الَّتِي لَمْ تَكُنْ مَضَتْ فِي أَسْلاَفِهِمُ الَّذِينَ مَضَوْا',
+        'He said that when a people commit indecency in the open, sicknesses spread among them that their forefathers never knew.',
+        'Sunan Ibn Majah 4019'
+      ],
+      [
+        25.5,
+        1,
+        'إِذَا ضُيِّعَتِ الأَمَانَةُ فَانْتَظِرِ السَّاعَةَ',
+        'He said: “When trust is lost, then wait for the Hour.” They asked how it is lost. He said: “When authority is given to those who do not deserve it.”',
+        'Sahih al-Bukhari 6496'
+      ],
+      [
+        33.6,
+        1,
+        'يَأْتِي عَلَى النَّاسِ زَمَانٌ، لاَ يُبَالِي الْمَرْءُ مَا أَخَذَ مِنْهُ أَمِنَ الْحَلاَلِ أَمْ مِنَ الْحَرَامِ',
+        'He said that a time will come when a man will not care whether what he takes is lawful or forbidden.',
+        'Sahih al-Bukhari 2059'
+      ],
+      [39.2, 1, '', 'My brothers and sisters, he did not say these things to fill us with fear. He said them so that we would turn back before it is too late.', ''],
+      [46.8, 1, '', 'So ask yourself tonight. Is my food halal? Do I keep my trust? Do I guard my eyes when nobody sees me but Allah?', ''],
+      [54.0, 1, 'وَلۡتَنظُرۡ نَفۡسٞ مَّا قَدَّمَتۡ لِغَدٖۖ', '“And let every soul look to what it has put forth for tomorrow.”', 'Quran 59:18'],
+      [57.9, 1, '', 'O Allah, do not let our hearts go blind after You have shown us the light.', '']
+    ]
+  ],
+  [
+    54.6,
+    'There is no compulsion in religion',
     [
       [
         0.4,
         1,
         '',
-        'The most influential human being to ever set foot in this world, the Prophet Muhammad ﷺ, taught us 30 life lessons that I think every human should hear if they want to elevate their lives.',
+        'All praise is for Allah, the Lord of all the worlds. O servants of Allah, there are people of other faiths who live beside you, and Allah will ask you about them.',
         ''
       ],
-      [11.7, 1, '', "Smile, it's charity. Start everything with Bismillah. The strong person controls their anger, not their body.", ''],
-      [18.8, 1, '', 'Speak good or stay silent. Visit the sick, it softens the heart. Never belittle a good deed, even a smile.', ''],
-      [25.6, 1, '', 'Eat less, it clears the heart and the mind. The best of you are those who are best to their families.', ''],
-      [30.7, 1, '', 'Cleanliness is half of faith. Lower your gaze, it protects your heart. Pay your debts, it follows you after death.', ''],
-      [36.7, 1, '', "Don't envy. It eats your good deeds like fire eats wood. Make things easy for people, not difficult.", ''],
-      [42.9, 1, '', 'The most beloved deeds to Allah are the most consistent, even the small ones.', ''],
-      [48.0, 1, '', "Tie your camel, and then place your trust in Allah. Don't waste water, even at a flowing river.", ''],
-      [53.8, 1, '', 'Whoever believes in Allah and the Last Day, let him speak good or remain silent. Check your intention before every action.', ''],
-      [61.0, 1, '', 'The world is a prison for the believer, and paradise for the disbeliever. Seek knowledge from the cradle to the grave.', ''],
-      [67.1, 1, '', "Don't cut off those who cut you off. Feed people. It's one of the greatest things that you can do.", ''],
-      [72.6, 1, '', "A kind word is sadaqah. Don't laugh too much, it deadens the heart. Always honour your guests.", ''],
-      [78.6, 1, '', 'The merciful are shown mercy by the Most Merciful. Make dua. Allah loves to be asked.', ''],
-      [84.5, 1, '', "Don't always look above you in the dunya. Sometimes look below you, to truly be grateful for what you have. Your body has a right over you, so rest.", ''],
-      [93.1, 1, '', 'And finally, none of you are true believers until you love for your brother what you love for yourself.', '']
+      [9.0, 1, 'لَآ إِكۡرَاهَ فِي ٱلدِّينِۖ', '“There shall be no compulsion in the religion.”', 'Quran 2:256'],
+      [11.9, 1, 'لَكُمۡ دِينُكُمۡ وَلِيَ دِينِ', '“For you is your religion, and for me is my religion.”', 'Quran 109:6'],
+      [
+        15.0,
+        1,
+        'لَّهُدِّمَتۡ صَوَٰمِعُ وَبِيَعٞ وَصَلَوَٰتٞ وَمَسَٰجِدُ يُذۡكَرُ فِيهَا ٱسۡمُ ٱللَّهِ كَثِيرٗاۗ',
+        'In one verse Allah names monasteries, churches, synagogues and mosques, as places where His name is mentioned much.',
+        'Quran 22:40'
+      ],
+      [
+        23.6,
+        1,
+        'إِنَّ ٱللَّهَ يُحِبُّ ٱلۡمُقۡسِطِينَ',
+        'He does not forbid you from being good and just to those who live with you in peace. “Indeed, Allah loves those who act justly.”',
+        'Quran 60:8'
+      ],
+      [
+        30.4,
+        1,
+        'مَنْ قَتَلَ مُعَاهَدًا لَمْ يَرَحْ رَائِحَةَ الْجَنَّةِ',
+        'And hear this warning. The Messenger of Allah ﷺ said that whoever kills a person who has a treaty will not smell the fragrance of Paradise.',
+        'Sahih al-Bukhari 3166'
+      ],
+      [38.6, 1, '', 'Where Muslims have failed in this, they failed the command of their own Lord.', ''],
+      [
+        43.0,
+        1,
+        'ٱدۡعُ إِلَىٰ سَبِيلِ رَبِّكَ بِٱلۡحِكۡمَةِ وَٱلۡمَوۡعِظَةِ ٱلۡحَسَنَةِۖ',
+        'So invite to the way of your Lord with wisdom and good instruction. Your duty is to invite. The hearts belong to Allah.',
+        'Quran 16:125'
+      ],
+      [49.6, 1, '', 'And if you are our guest today, you are honoured here. Sit with us, ask us, and be at peace.', '']
     ]
   ],
   [
-    94.0,
-    '“It’s not eyes that are blind, but hearts”',
+    50.9,
+    'The guidance of the Quran',
     [
-      [0.4, 1, '', 'How can you not become Muslim, when Islam has a 100% prophecy accuracy rate?', ''],
-      [5.5, 1, '', 'The Prophet Muhammad ﷺ predicted cars, music culture, and the prevalence of sexually transmitted diseases, over 1400 years ago.', ''],
+      [0.4, 1, '', 'All praise is for Allah, who sent down the Book to His servant. O servants of Allah, how is it between you and the Quran?', ''],
+      [6.5, 1, 'إِنَّ هَٰذَا ٱلۡقُرۡءَانَ يَهۡدِي لِلَّتِي هِيَ أَقۡوَمُ', '“Indeed, this Quran guides to that which is most suitable.”', 'Quran 17:9'],
       [
-        14.5,
+        10.4,
         1,
         '',
-        'The Prophet Muhammad ﷺ said people will come to the mosque in conveyances that look like boxes. He was describing cars, 1400 years before Henry Ford was even born.',
+        'Some people think it is only a list of rules. The scholars counted about five hundred verses of rulings, among more than six thousand.',
+        'As-Suyuti, Al-Itqan'
+      ],
+      [
+        19.1,
+        1,
+        '',
+        'In the rest your Lord tells you who He is. He tells you of Noah and Abraham, of Moses and Jesus. He speaks of your mother and your father, of the orphan, and of the Day you will meet Him.',
         ''
       ],
-      [25.4, 1, '', 'But it gets even more specific. He said ﷺ music will be prevalent, and people will have musical instruments on their heads.', ''],
-      [33.4, 1, '', 'Look around you. Everyone is wearing AirPods, headphones and earbuds. He literally described your daily commute.', ''],
-      [40.9, 1, '', 'The Prophet ﷺ warned there will be an increase in fornication, and diseases will spread that were never known to their predecessors.', ''],
+      [28.8, 1, 'أَفَلَا يَتَدَبَّرُونَ ٱلۡقُرۡءَانَۚ', "And He asks you to think. “Then do they not reflect upon the Qur'an?”", 'Quran 4:82'],
+      [32.9, 1, 'خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ', 'The Messenger of Allah ﷺ said: “The best of you are those who learn the Quran and teach it.”', 'Sahih al-Bukhari 5027'],
       [
-        48.8,
+        38.7,
         1,
         '',
-        "We're living in an age of hookup culture, and sexually transmitted diseases that didn't exist in his time. Monkeypox, HIV, herpes. Diseases unknown to previous generations, exactly as he predicted.",
+        'So do not leave it on the shelf to gather dust. One page a day, with its meaning. And if you have never opened it, there is a copy in this hall. Open it today.',
         ''
       ],
-      [60.6, 1, '', "And here's where it gets uncomfortable. The Prophet ﷺ said people will have relations like donkeys in the road, and no one will stop them.", ''],
-      [69.2, 1, '', 'Public indecency has become entertainment, exactly as he foretold.', ''],
-      [73.8, 1, '', "And here's the thing that should shake you to your core. Every single prediction has come true with 100% accuracy. Not 90%, not 95%. 100%.", ''],
-      [
-        84.0,
-        1,
-        '',
-        "So here's my question for you. If Islam can predict your world with perfect accuracy, what does that tell you about its claims regarding the afterlife, the Day of Judgment, and your eternal destiny?",
-        ''
-      ]
+      [47.5, 1, '', 'O Allah, make the Quran the spring of our hearts.', '']
     ]
   ],
   [
-    18.9,
-    'Do only Muslim women wear hijab?',
+    45.3,
+    'Modesty',
     [
-      [0.4, 1, '', 'People think the hijab, the head covering, is a Muslim thing.', ''],
-      [4.3, 1, '', 'But there is a church in Georgia that very clearly states that women have to have a head covering in order to be able to go inside.', ''],
-      [11.5, 1, '', "So when you're looking at head covering, it's not necessarily just a Muslim thing. It's a religious thing, in case you didn't know.", '']
+      [0.4, 1, '', 'All praise is for Allah, who clothed the children of Adam and honoured them.', ''],
+      [5.0, 1, 'الْحَيَاءَ مِنَ الإِيمَانِ', 'The Messenger of Allah ﷺ said: “Modesty is part of faith.”', 'Sahih al-Bukhari 24'],
+      [
+        9.7,
+        1,
+        'قُل لِّلۡمُؤۡمِنِينَ يَغُضُّواْ مِنۡ أَبۡصَٰرِهِمۡ وَيَحۡفَظُواْ فُرُوجَهُمۡۚ',
+        'Allah spoke to the men first: “Tell the believing men to reduce some of their vision and guard their private parts.”',
+        'Quran 24:30'
+      ],
+      [15.8, 1, 'وَلۡيَضۡرِبۡنَ بِخُمُرِهِنَّ عَلَىٰ جُيُوبِهِنَّۖ', 'Then He told the believing women to guard their eyes too, and to draw their headcovers over their chests.', 'Quran 24:31'],
+      [
+        21.9,
+        1,
+        '',
+        'Do not think this began with us. The book of the Christians asks a woman to cover her head in prayer, and in many churches of Georgia she is still asked to do so today.',
+        '1 Corinthians 11:5-6'
+      ],
+      [
+        31.2,
+        1,
+        '',
+        "So, my brothers, begin with your own eyes before you speak about your sister's scarf. And my sisters, when you cover, you follow a path that believing women walked before you, and you do it for Allah.",
+        ''
+      ],
+      [40.5, 1, '', 'O Allah, make faith beautiful in our hearts, and adorn us with modesty.', '']
     ]
   ],
   [
-    181.3,
-    'Evolution and the Creator',
+    88.2,
+    'Justice in our history',
     [
-      [0.4, 1, '', 'Do you believe in a higher power, a Creator? From where does this universe come? Some say evolution. Do you believe in that, really?', ''],
-      [7.8, 1, '', "I believe 99% of people believe in evolution culturally, but they haven't studied anything to do with evolution.", ''],
-      [14.5, 1, '', 'Let me ask you a question. According to the theory of evolution, how did biological life start? How did the single celled organism come about?', ''],
-      [23.4, 1, '', "You know what scientists say? They don't know. There's no answer for that question.", ''],
       [
-        27.9,
+        0.4,
+        1,
+        'وَلَا يَجۡرِمَنَّكُمۡ شَنَـَٔانُ قَوۡمٍ عَلَىٰٓ أَلَّا تَعۡدِلُواْۚ ٱعۡدِلُواْ هُوَ أَقۡرَبُ لِلتَّقۡوَىٰۖ',
+        'All praise is for Allah, who commands justice. He says: “Do not let the hatred of a people prevent you from being just. Be just; that is nearer to righteousness.”',
+        'Quran 5:8'
+      ],
+      [9.5, 1, '', 'Hear how those before us lived by this verse, and where some fell short of it.', ''],
+      [
+        13.8,
+        1,
+        'مَرَّتْ بِهِ جَنَازَةٌ فَقَامَ فَقِيلَ لَهُ إِنَّهَا جَنَازَةُ يَهُودِيٍّ. فَقَالَ أَلَيْسَتْ نَفْسًا',
+        'A funeral passed the Prophet ﷺ, and he stood. They said: it is the funeral of a Jew. He said: “Is it not a soul?”',
+        'Sahih al-Bukhari 1312'
+      ],
+      [
+        21.3,
         1,
         '',
-        "And you have the biggest propagator for evolution, for instance Richard Dawkins, or his likes. He will say there's something called the theory that maybe aliens came and put life.",
+        'In Madinah he made a covenant with the Jewish tribes, each to help the other. Some of them later broke it, and there was war. We do not hide that. But he began with a covenant.',
+        'Ibn Ishaq, As-Sirah'
+      ],
+      [
+        30.8,
+        1,
+        '',
+        'Umar entered Jerusalem, and Christian historians write that he would not pray inside their great church, so that no one after him would take it from them. And the Jews, whom Rome had kept out, could live there again.',
+        'Eutychius; Cairo Geniza'
+      ],
+      [
+        42.2,
+        1,
+        '',
+        'When Salahuddin took Jerusalem in 1187, there was no massacre like the one of 1099. People left for a ransom, though thousands who could not pay were taken as captives. And he let the Jews return.',
         ''
       ],
       [
-        38.0,
+        54.1,
         1,
         '',
-        "So you believe in aliens, but you don't believe in God, right? Why would he say that, though? Because you cannot explain rationally the change from chemistry to biology.",
+        'Maimonides, the great scholar of the Jews, had fled from harsh Muslim rulers in Spain. In Egypt he found safety, and he became a physician at the court of Salahuddin.',
         ''
       ],
-      [47.0, 1, '', 'A cell is mainly made of what? Protein. Proteins are mainly made of what? Amino acids.', ''],
+      [63.7, 1, '', 'In 1492 Spain told its Jews to be baptised or leave, and Sultan Bayezid opened his lands to them.', ''],
       [
-        53.0,
+        70.8,
         1,
         '',
-        "You have different types of amino acids, let's say left and right handed amino acids. Amino acids are so unstable that even until today we cannot use amino acids to create a protein.",
-        ''
+        'In 1942 a Muslim librarian in Sarajevo, Derviš Korkut, hid a sacred book of the Jews from the Nazis, and with his wife he hid a Jewish girl in their home.',
+        'Yad Vashem'
       ],
-      [64.8, 1, '', "The smallest cell, the bacterial cell, has millions of proteins. So you're telling me it randomly happens? We cannot even recreate it in the lab.", ''],
-      [73.3, 1, '', "And the reason I reject it is because I've studied it. You will add absurdities upon absurdities.", ''],
-      [
-        79.5,
-        1,
-        '',
-        'How does the cell become a living organism? How does the organism become a living being? How does the living being evolve? Every part of the theory itself requires like an imaginary story.',
-        ''
-      ],
-      [
-        89.7,
-        1,
-        '',
-        'Now also, when we talk about evidence, what is the evidence for evolution? For instance, they will tell you vestigial organs. They will say these are organs left from a previous ancestor, and the organ has no use now.',
-        ''
-      ],
-      [
-        101.1,
-        1,
-        '',
-        "They will use examples like the pelvis of the whale. But they were wrong. A hundred years ago. The pelvis of the whales is used in mating. They're not useless organs, they are used.",
-        ''
-      ],
-      [110.9, 1, '', "The appendix. We have research showing that it's not a vestigial organ. They still teach you in the university it's a vestigial organ.", ''],
-      [118.2, 1, '', "It's built upon a lot of lies and assumptions, and people take it and accept: oh, this must be true. No, it's not.", ''],
-      [
-        125.2,
-        1,
-        '',
-        "There's something called the Cambrian explosion. This is what I said to you in the beginning. People don't know evolution. They just wholesale believe it.",
-        ''
-      ],
-      [133.3, 1, '', 'In the Cambrian explosion, we found so many fossils of advanced creatures deep within the earth.', ''],
-      [
-        139.2,
-        1,
-        '',
-        "Because the deeper you go, the earlier back you go in history, so they should be less evolved the deeper you go, right? But we're seeing things like trilobites, very advanced. And this is an issue.",
-        ''
-      ],
-      [148.9, 1, '', 'Even if evolution is true, which it is not, it has nothing to do with God. Evolution does not undermine God.', ''],
-      [155.6, 1, '', "Do you know who said that? Richard Dawkins himself. Evolution doesn't undermine God. But look at the sneaky thing. He said: but laymen think it does.", ''],
-      [164.2, 1, '', 'So all I have to do is to convince the layman with evolution, and they will leave God. He wants people to leave God.', ''],
-      [
-        171.2,
-        1,
-        '',
-        'But evolution existing or not, the universe was there before evolution. There must be something that creates the universe. The universe requires an explanation, by default, by definition.',
-        ''
-      ]
-    ]
-  ],
-  [
-    36.9,
-    '“For you is your religion, and for us our religion”',
-    [
-      [0.4, 1, '', "We have never in your life heard of Muslims talking about destroying anyone's belief system. We don't do that.", ''],
-      [6.6, 1, '', "You believe what you believe. You believe whatever you want to believe. We don't care. It doesn't make any difference to us.", ''],
-      [12.9, 1, '', "There's no Muslim country in the world where they have Christians, except that they have churches for those Christians to go to.", ''],
-      [
-        19.7,
-        1,
-        '',
-        "As a fact, like I've told you before, there's more churches in the Muslim world per Christian than there are churches per Christian in the West, in your so-called Christian countries.",
-        ''
-      ],
-      [29.5, 1, '', "In fact, there's more churches per Christian in the Muslim world than there's even mosques per Muslim in the Muslim world.", '']
-    ]
-  ],
-  [
-    22.4,
-    'What the Quran teaches',
-    [
-      [0.4, 1, '', "Now if we look to the Quran, we'll find that 3% are commands and prohibitions.", ''],
-      [5.6, 1, '', '97% of the Quran teaches ethics, the relationship between God and man, the purpose of life, morality.', ''],
-      [12.9, 1, '', 'It teaches us how to be self-critical, how to use reason and faith. It teaches many, many major themes.', ''],
-      [19.7, 1, '', 'Thank God I read the Quran first.', '']
-    ]
-  ],
-  [
-    138.0,
-    'Muslims and Jews in history',
-    [
-      [0.4, 1, '', 'The Prophet Muhammad ﷺ entered Yathrib, and he found a vibrant Jewish community.', ''],
-      [6.0, 1, '', 'He said to them: your enemies are our enemies, and we will stand with you no matter what.', ''],
-      [
-        10.8,
-        1,
-        '',
-        'When Quraysh reached out to the Jews and said to them, betray Muhammad, they said: he treats us with nothing but kindness. What reason do we have to betray him?',
-        ''
-      ],
-      [19.5, 1, '', 'When Umar ibn al-Khattab entered Jerusalem from the Romans, who persecuted the Jews, Umar ibn al-Khattab not only preserved the synagogues.', ''],
-      [
-        28.3,
-        1,
-        '',
-        'When he was asked to pray in the church, he said: I will not pray, for fear that people might knock it down and turn it into a mosque. And my Lord tells me to respect the People of the Book, Jewish and Christian. And everybody followed.',
-        ''
-      ],
-      [
-        40.0,
-        1,
-        '',
-        "When Salahuddin al-Ayyubi entered Jerusalem, after the Europeans had slaughtered 70,000 Christians, Muslims and Jews in Jerusalem, Balian asked him and said: what guarantee do I have you won't do to the Jews what we did to them?",
-        ''
-      ],
-      [52.0, 1, '', 'And Salahuddin said: I am not those men. I am Salahuddin, servant of Allah. Allah would never let me, allow me to do that.', ''],
-      [58.8, 1, '', 'When Isabella of Spain toppled Andalusia, she told the Jews: you have three choices. Be baptized, be burned, or go into exile.', ''],
-      [
-        66.8,
-        1,
-        '',
-        'Sultan Bayezid the Second was so upset about it, he sent ships to bring the Jews to the Ottoman Empire, telling them: this is the custom of our ancestors, of Islam, and what Allah taught me.',
-        ''
-      ],
-      [
-        77.0,
-        1,
-        '',
-        'And he told the Spanish king: what a fool you are, depriving your country of the wondrous Jewish talents. Now we get to benefit from them, by giving them the freedom to thrive.',
-        ''
-      ],
-      [
-        85.6,
-        1,
-        '',
-        "In Andalusia, the time of Maimonides is considered one of the golden ages of Jewish history. Because when he lived alongside the Muslims, he didn't suffer the antisemitism that Europe showed the Jews, because Allah forbade it.",
-        ''
-      ],
-      [
-        98.0,
-        1,
-        '',
-        "And so Maimonides knew that he could explore his theories in freedom. There's no fear of the Muslims. I can go to Jerusalem and back, because I know that they treat me with kindness. They believe in coexistence, just as we do.",
-        ''
-      ],
-      [110.5, 1, '', 'When in Europe antisemitism grew so rife, they hunted Anne Frank in the attic. They said Jews are not human.', ''],
-      [
-        116.9,
-        1,
-        '',
-        "Dervish Korkut quickly grabbed the Haggadah, hid it in a mosque, and told them: I won't let them erase the Jews. Put it in the masjid. Don't let them erase the Jews.",
-        ''
-      ],
-      [
-        125.9,
-        1,
-        '',
-        "And after the Holocaust, Jews looked into their history. Where do I feel safe? They got on a boat, went towards Palestine, and they unfurled a banner to the Muslims: please don't do to us what the Europeans did to us.",
-        ''
-      ]
-    ]
-  ],
-  [
-    16.3,
-    'Come back to Allah',
-    [
-      [0.4, 1, '', 'Come back to Allah. Repent to Allah. He is the One who will never judge you about your past when you come back to Him.', ''],
-      [6.5, 1, '', 'Fix what you have done wrong, and move forward, inshallah. And never feel that you are doomed.', ''],
-      [11.7, 1, '', 'Everything can be forgiven, and everything can be fixed and renewed, inshallah.', '']
+      [81.4, 1, '', 'So when you are angry, remember the verse. Justice is not a gift for our friends. It is a debt we owe to Allah.', '']
     ]
   ]
 ];
 const JUM_GAP = 2;
-const JUM = { on: false, t: 0, k: 0, seats: [], free: [], near: [], meshes: null, env: null, a: null, cue: null, back: 0, pickT: 0 };
+const JUM = { on: false, want: true, t: 0, k: 0, seats: [], free: [], near: [], meshes: null, env: null, a: null, cue: null, back: 0, pickT: 0 };
 
 /* ---------- light figures for the many rows; those close to you are the full figures ---------- */
 function jumBody(sister) {
@@ -677,8 +762,14 @@ function jumBuild(scene) {
 }
 
 /* ---------- switching it on and off ---------- */
-function jumToggle(on = !JUM.on) {
+function jumToggle(on = !JUM.on, own = true) {
+  // own: the player chose it; otherwise it starts on arrival and stops on leaving
+
   const e = JUM.env;
+  if (own) {
+    JUM.want = on;
+    e.keep(on);
+  }
   if (on === JUM.on) return;
   if (on && !JUM.meshes) jumBuild(e.scene);
   JUM.on = on;
@@ -714,7 +805,13 @@ function jumToggle(on = !JUM.on) {
       robeC: 0xf6f3ea,
       scarfC: 0xf6f3ea
     });
-    e.toast('Jummah', e.fem() ? 'The masjid is full. The sisters sit upstairs, behind the glass.' : 'The masjid is full and the imam is giving the khutbah. Take a free place.', 6);
+    if (own || !e.greeted)
+      ((e.greeted = 1),
+        e.toast(
+          'Jummah',
+          e.fem() ? 'The masjid is full. The sisters sit upstairs, behind the glass.' : 'The masjid is full and the imam is giving the khutbah. Take a free place.',
+          6
+        ));
   } else {
     for (const s of JUM.near) if (s) jumShow(s, true);
     JUM.near = [];
@@ -722,7 +819,7 @@ function jumToggle(on = !JUM.on) {
     e.standUp();
     e.redress();
     jumSound(0);
-    e.toast('Jummah has ended', 'The reciters are back on the carpet.', 3);
+    if (own) e.toast('A normal day', 'The reciters are back on the carpet.', 3);
   }
   jumUi();
 }
@@ -730,10 +827,8 @@ function jumUi() {
   const b = document.querySelector('#bJum'),
     show = JUM.on || JUM.env.here();
   if (b.hidden === show) b.hidden = !show;
-  if (b.getAttribute('aria-pressed') !== String(JUM.on)) {
-    b.setAttribute('aria-pressed', JUM.on);
-    b.firstChild.textContent = JUM.on ? 'End Jummah ' : 'Jummah mode ';
-  }
+  const t = JUM.on ? 'Normal day ' : 'Jummah ';
+  if (b.firstChild.textContent !== t) b.firstChild.textContent = t;
   if (!JUM.on) {
     document.querySelector('#khutbah').hidden = true;
     document.body.classList.remove('jummah');
@@ -741,6 +836,7 @@ function jumUi() {
 }
 function jumInit(env) {
   JUM.env = env;
+  JUM.want = env.want !== false;
   document.querySelector('#bJum').onclick = () => {
     env.audio();
     jumToggle();
@@ -785,7 +881,7 @@ function jumSound(dt) {
     const n = (a = JUM.a = new Audio());
     n.preload = 'auto';
     n.hold = 1;
-    e.url('snd/khutbah/' + (JUM.k + 1) + '.mp3')
+    e.url('snd/khutbah/k' + (JUM.k + 1) + '.mp3')
       .then(u => {
         n.src = u;
         n.hold = 0;
@@ -818,10 +914,11 @@ function jumSound(dt) {
   box.hidden = !show;
   document.body.classList.toggle('jummah', show);
   if (show)
-    [c[2], c[3], c[4] || JUM_TALKS[JUM.k][1]].forEach((f, i) => {
-      box.children[i].textContent = f;
-      box.children[i].hidden = !f;
-    });
+    (box.children[2].classList.toggle('ref', !!c[4]),
+      [arabic(c[2]), c[3], c[4] || JUM_TALKS[JUM.k][1]].forEach((f, i) => {
+        box.children[i].textContent = f;
+        box.children[i].hidden = !f;
+      }));
 }
 const jumCue = () => JUM_TALKS[JUM.k][2].findLast(c => c[0] <= JUM.t + 0.05);
 function jumImam() {
@@ -865,9 +962,12 @@ function jumImam() {
 function jumTick(dt) {
   const e = JUM.env;
   jumUi();
-  if (!JUM.on) return;
+  if (!JUM.on) {
+    if (JUM.want && e.here()) jumToggle(true, false);
+    return;
+  }
   const { P, cam } = e;
-  if (Math.hypot(P.x - KIC.S.x, P.z - KIC.S.z) > 75) return jumToggle(false);
+  if (Math.hypot(P.x - KIC.S.x, P.z - KIC.S.z) > 75) return jumToggle(false, false);
   jumTime.value += dt;
   e.setHour(13.05);
   jumImam();

@@ -14,7 +14,7 @@
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
 <div id="title"><div>
   <h1>KNUST Islamic Centre</h1>
-  <p>Walk through the whole centre: lobby, prayer hall, sisters’ floor, ablution rooms, library and grounds. Sit with the reciters, open the Quran and read the guide on the shelf.</p>
+  <p>Walk through the whole centre: lobby, prayer hall, sisters’ floor, ablution rooms, library and grounds. Hear the Friday khutbah, sit with the reciters on a normal day, open the Quran, or bring your friends. New to Islam? Start at the Signs stand in the lobby.</p>
   <div id="sex" role="group" aria-label="Play as"></div>
   <div class="row"><button id="go" disabled>Loading…</button><small>Fan-made and unofficial. Rebuilt from photographs. Some rooms are estimated.</small></div>
 </div></div>
@@ -23,7 +23,8 @@
   <div id="top"><button id="bView">View</button><button id="bMenu">Menu</button></div>
   <canvas id="mini" width="336" height="336" aria-label="Small map"></canvas>
   <div id="where"><b></b><span></span></div>
-  <button id="bJum" aria-pressed="false" hidden>Jummah mode <kbd>K</kbd></button><div id="khutbah" role="group" aria-label="Words of the khutbah" hidden><p lang="ar" dir="rtl"></p><p></p><small></small></div>
+  <button id="bJum" hidden>Jummah <kbd>K</kbd></button><div id="khutbah" role="group" aria-label="Words of the khutbah" hidden><p lang="ar" dir="rtl"></p><p></p><small></small></div>
+  <div id="talk" hidden><div id="log" role="log" aria-label="Messages from friends"></div><input id="chatIn" maxlength="140" placeholder="Message, then Enter" aria-label="Message to your friends" autocomplete="off" enterkeyhint="send" hidden><div class="row"><button id="bChat">Chat <kbd>Enter</kbd></button><button id="bMic" aria-pressed="false">Microphone off <kbd>B</kbd></button><span id="speaks" role="status"></span></div></div>
   <div id="prompt"></div><div id="say" hidden></div><div id="toast" role="status"><b></b><span></span></div>
 </div>
 <div id="touch" hidden><div id="stick"><i></i></div><div id="tb"><button data-k="jump">Jump</button><button data-k="run">Run</button><button data-k="view">View</button></div></div>
@@ -31,14 +32,22 @@
   <div class="qbar"><button id="qPlay">Play recitation</button><button id="qPlayEn">Play in English</button><button id="qStop" class="q" hidden>Stop</button><button id="qToc" class="q">All surahs</button><button id="qPrev" class="q">Previous</button><button id="qNext" class="q">Next</button><label>Show <select id="qLang"><option value="both">Arabic and English</option><option value="ar">Arabic only</option><option value="en">English only</option></select></label><span id="qPageInfo" role="status"></span></div>
   <div id="qContent"></div><p class="qcred">Uthmani text and Saheeh International translation from quran-json (CC BY 4.0). Arabic type: Amiri Quran (SIL Open Font License).</p>
 </div></section>
+<section class="sheet" id="signs" hidden><header><h2>Signs</h2><button data-x>Close</button></header><div>
+  <canvas id="sPic" width="820" height="230" aria-hidden="true"></canvas><h3 id="sTitle"></h3>
+  <blockquote><p id="sAr" lang="ar" dir="rtl"></p><p id="sEn"></p><cite id="sRef"></cite></blockquote>
+  <b id="sNowT"></b><p id="sNow"></p><b id="sNoteT"></b><p id="sNote"></p><p id="sAsk"></p>
+  <div class="row"><button id="sPrev" class="q">Back</button><button id="sNext">Next</button><span id="sCount" role="status"></span></div>
+  <div id="sMore" hidden><div class="row"><button id="sQuran">Open the Quran</button><button id="sGuide">Read the short guide</button><button id="sListen" class="q">Go and listen</button><button id="sAgain" class="q">Start again</button></div><div id="sLinks"></div></div>
+</div></section>
 <section class="sheet" id="guide" hidden><header><h2>A Brief Illustrated Guide to Understanding Islam</h2><button data-x>Close</button></header><div>
   <div class="qbar"><button id="gPrev">Previous page</button><button id="gNext">Next page</button><button id="gToc" class="q">Contents</button><label>Page <select id="gPage"></select></label></div>
   <img id="gImg" alt="" width="952" height="1467"><p class="qcred">Second edition, by I. A. Ibrahim. Copyright 1997, 1996 I. A. Abu-Harb. Shown whole and unchanged, as the book permits. Website of the book: www.islam-guide.com</p>
 </div></section>
 <section class="sheet" id="menu" hidden><header><h2>Menu</h2><button data-x>Resume</button></header><div>
   <b>Your visit</b><div class="row" id="visit"></div>
-  <div class="row"><button id="bQuran">Open the Quran</button><button id="bMe" class="q">Change your character</button></div>
-  <div id="keys"><span><kbd>W A S D</kbd>Walk</span><span><kbd>Mouse</kbd>Look around</span><span><kbd>Shift</kbd>Walk faster</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Use what is near</span><span><kbd>X</kbd>Sit or stand up</span><span><kbd>V</kbd>First person view</span><span><kbd>T</kbd>Skip 3 hours</span><span><kbd>G</kbd>Change the weather</span><span><kbd>O</kbd>Menu</span></div>
+  <div class="row"><button id="bQuran">Open the Quran</button><button id="bSigns">Signs: for visitors</button><button id="bMe" class="q">Change your character</button></div>
+  <div id="keys"><span><kbd>W A S D</kbd>Walk</span><span><kbd>Mouse</kbd>Look around</span><span><kbd>Shift</kbd>Walk faster</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Use what is near</span><span><kbd>X</kbd>Sit or stand up</span><span><kbd>V</kbd>First person view</span><span><kbd>K</kbd>Jummah or a normal day</span><span><kbd>Enter</kbd>Chat with friends</span><span><kbd>B</kbd>Microphone on or off</span><span><kbd>T</kbd>Skip 3 hours</span><span><kbd>G</kbd>Change the weather</span><span><kbd>O</kbd>Menu</span></div>
+  <b>Friends</b><div class="row" id="friends"></div>
   <div class="row"><b>Weather</b><span class="row" id="wx"></span></div>
   <div class="row"><b>Graphics</b><span class="row" id="qual"></span></div>
   <div class="row"><b>Sound</b><button class="q" id="snd">On</button><button class="q" id="wipe">Start the visit again</button></div>
@@ -47,9 +56,12 @@
 <script src="vendor/three.min.js"></script>
 <script src="js/place.js"></script>
 <script src="js/scenery.js"></script>
+<script src="js/signs.js"></script>
 <script src="js/centre.js"></script>
 <script src="js/people.js"></script>
 <script src="js/quran.js"></script>
-<script src="js/jummah.js"></script><script src="js/game.js"></script>
+<script src="js/jummah.js"></script>
+<script src="js/friends.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

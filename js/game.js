@@ -605,7 +605,7 @@ function renderQuran() {
   if (lang !== 'en' && n !== 1 && n !== 9) out.push(mk('p', 'qbis', window.QURAN_TEXT[0][3][0][0], 1));
   vs.forEach(([a, e], i) => {
     const row = mk('div', 'qv');
-    if (lang !== 'en') row.append(mk('p', 'qar', a + ' \u06dd' + String(i + 1).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[x]), 1));
+    if (lang !== 'en') row.append(mk('p', 'qar', arabic(a) + ' \u06dd' + String(i + 1).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[x]), 1));
     if (lang !== 'ar') row.append(mk('p', 'qen', i + 1 + '. ' + e));
     out.push(row);
   });
@@ -938,8 +938,157 @@ function drawPreview(dt) {
   cam.clearViewOffset();
 }
 
+/* ---------- friends: everyone with this page open shares one campus ---------- */
+const net = { room: null, on: false, peers: new Map(), t: 0, last: '' };
+const roomLink = () => location.origin + location.pathname + '?room=' + net.room.code;
+function joinRoom(code) {
+  code = cleanCode(code);
+  if (!ROOM_CODE.test(code)) return toast('Check the room code', 'It has six letters and numbers.', 4);
+  try {
+    sessionStorage.setItem('knust-room', code);
+  } catch (e) {}
+  net.last = '';
+  net.room.join(code);
+  drawExtras();
+}
+function leaveRoom() {
+  mic.off();
+  try {
+    sessionStorage.removeItem('knust-room');
+  } catch (e) {}
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  net.room.leave();
+  drawExtras();
+}
+const num = (v, a, b, d = 0) => (typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d);
+const col = v => num(v, 0, 0xffffff, 0x888888) | 0;
+const nickOf = n => (typeof n === 'string' && n.trim() ? n.replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 14) || 'Student' : 'Student');
+
+/* ---------- talking: typed messages everywhere, voice on the website ---------- */
+const mic = new Mic();
+const talk = { open: false, busy: false };
+const chatText = t =>
+  typeof t === 'string'
+    ? t
+        .replace(/[\p{C}\s]+/gu, ' ')
+        .trim()
+        .slice(0, 140)
+    : '';
+function chatLine(name, text) {
+  const l = $('#log'),
+    p = el('p');
+  p.append(el('b', '', name + ': '), text);
+  l.append(p);
+  while (l.children.length > 40) l.firstChild.remove();
+  setTimeout(() => p.classList.add('old'), 14000);
+  l.scrollTop = l.scrollHeight;
+}
+function chatOpen(on) {
+  if (on && !canTalk()) return;
+  talk.open = on;
+  const i = $('#chatIn');
+  $('#talk').classList.toggle('open', on);
+  i.hidden = !on;
+  if (on) {
+    document.exitPointerLock?.();
+    for (const k in keys) keys[k] = 0;
+    i.value = '';
+    i.focus();
+    $('#log').scrollTop = 1e5;
+  } else {
+    i.blur();
+    cv.focus();
+  }
+}
+function chatSend(t) {
+  t = chatText(t);
+  if (!t || !canTalk()) return;
+  net.say = [Date.now(), t];
+  net.last = '';
+  net.t = 0;
+  chatLine('You', t);
+}
+const canTalk = () => net.on && playing && (!!net.site || net.peers.size > 0);
+async function micSet(on) {
+  if (talk.busy || on === mic.live) return;
+  if (!on) {
+    mic.off();
+    return drawTalk();
+  }
+  if (!net.site || !canTalk()) return;
+  if (!save.sound) return toast('Sound is off', 'Turn sound on in the Menu to talk.', 4);
+  talk.busy = true;
+  try {
+    audio();
+    await mic.on(AC, b => {
+      if (net.on && net.peers.size) net.room.voice(b);
+    });
+    if (!canTalk()) mic.off();
+    else toast('Microphone on', 'Your friends in the room can hear you.', 3);
+  } catch (e) {
+    toast(
+      'The microphone did not start',
+      e?.name === 'NotAllowedError'
+        ? 'Allow the microphone for this site in your browser, then try again.'
+        : e?.name === 'NotFoundError'
+          ? 'No microphone was found on this device.'
+          : 'Close other apps that use it, then try again.',
+      6
+    );
+  }
+  talk.busy = false;
+  drawTalk();
+}
+function hearPeer(id, b) {
+  const o = net.peers.get(id);
+  if (!o || o.mute || !save.sound || b.byteLength < 8) return;
+  if (!AC) audio();
+  if (!AC) return;
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  const x = unpackVoice(b),
+    a = AC.createBuffer(1, x.length, 16000),
+    s = AC.createBufferSource();
+  a.copyToChannel(x, 0);
+  s.buffer = a;
+  if (!o.gain) {
+    o.gain = AC.createGain();
+    o.gain.gain.value = 1.3;
+    o.gain.connect(AC.destination);
+  }
+  const now = AC.currentTime;
+  if (!(o.next > now)) o.next = now + 0.15;
+  if (o.next > now + 1.2) return;
+  s.connect(o.gain);
+  s.start(o.next);
+  o.next += a.duration;
+  o.spoke = performance.now();
+  o.heard = (o.heard || 0) + 1;
+}
+let talkS = '';
+function drawTalk() {
+  // the row under the messages; also called a few times a second
+  const on = canTalk(),
+    t = performance.now(),
+    sp = [...net.peers.values()].filter(o => t - o.spoke < 600).map(o => nickOf(o.s?.n)),
+    k = [on, net.site, mic.live, mic.loud > 0.006, sp.join(), talk.open].join('|');
+  if (k === talkS) return;
+  talkS = k;
+  $('#talk').hidden = !on;
+  if (!on) {
+    if (talk.open) chatOpen(false);
+    if (mic.live && !net.room?.code) mic.off();
+    return;
+  }
+  const m = $('#bMic');
+  m.hidden = !net.site;
+  m.setAttribute('aria-pressed', mic.live);
+  m.firstChild.textContent = mic.live ? 'Microphone on ' : 'Microphone off ';
+  m.classList.toggle('loud', mic.live && mic.loud > 0.006);
+  $('#speaks').textContent = sp.length ? sp.join(', ') + (sp.length > 1 ? ' are speaking' : ' is speaking') : '';
+}
+
 /* ---------- people: the reciters on the carpet, the sisters upstairs and a few visitors on the drive ---------- */
-const CREW = { rec: 1, walk: 40, all: 48 },
+const CREW = { rec: 1, peer: 28, walk: 40, all: 48 },
   visitors = [];
 const RECITER_SHIRT = [0xf1ede2, 0x9c8f7c, 0x3b4a66, 0xe9e4d6, 0x7d6a52, 0x2f3f6b, 0xb9b4a6, 0x4f3f3a, 0xf4f1ea, 0x5f7d9a];
 function dressReciters() {
@@ -1073,22 +1222,24 @@ function peopleTick(dt) {
     commitRig(v.i);
   }
 }
+let salaamN = 0;
 const SALAAM = [
+  'Is this your first time in a mosque? You are welcome. There is a stand in the lobby for visitors.',
   'Wa alaikum salaam. The library is down in the basement.',
   'Wa alaikum salaam. Leave your shoes on the rack before the carpet.',
   'Wa alaikum salaam. The sisters pray upstairs, behind the glass.',
-  'Wa alaikum salaam. The brothers are reciting inside. Go and sit with them.',
   'Wa alaikum salaam. The ablution rooms are past the stairs, on every floor.',
   'Wa alaikum salaam. Walk round to the back, the mihrab looks good from there.'
 ];
 
-/* ---------- the visit: eight things to do, in any order ---------- */
+/* ---------- the visit: nine things to do, in any order ---------- */
 const VISIT = [
   { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [9.6, 17.4, 0], r: 2.6 },
   { id: 'shoes', t: 'Take off your shoes', d: 'The racks are in the lobby.', at: [9.4, 12.6, 0.72] },
+  { id: 'signs', t: 'Look at the Signs stand', d: 'It stands in the lobby, left of the way in.', at: [3.8, 6.6, 0.72] },
   { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [12.6, -6.4, 0.72] },
   { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
-  { id: 'sit', t: 'Sit and recite', d: 'Sit down on the carpet with the reciters.', at: [-1.5, -6, 0.72] },
+  { id: 'sit', t: 'Sit in the prayer hall', d: 'Find a place on the carpet and listen.', at: [-1.5, -6, 0.72] },
   { id: 'guide', t: 'Read the guide to Islam', d: 'A copy stands on the shelf in the hall.', at: [4, -12.6, 0.72] },
   { id: 'library', t: 'Find the library', d: 'Take the stairs down. It is on the right of the corridor.', at: [-3.7, -13.2, -2.78], r: 2.4 },
   { id: 'up', t: 'Climb to the first floor', d: 'Take the stairs up to the corridor.', at: [7, -7, 4.22], r: 1.8 }
@@ -1206,6 +1357,15 @@ function findActs() {
               ]
             : ['E', 'Open the Quran', () => openSheet('quran')]
         );
+      else if (KIC.signs && Math.abs(P.y - KIC.signs[2]) < 1 && Math.hypot(p[0] - KIC.signs[0], p[1] - KIC.signs[1] - 0.4) < 1.7)
+        acts.push([
+          'E',
+          'Read the signs',
+          () => {
+            tick('signs');
+            openSheet('signs');
+          }
+        ]);
       else if (inB && tapAt(p))
         acts.push([
           'E',
@@ -1224,7 +1384,12 @@ function findActs() {
           'Say salaam',
           () => {
             v.talk = 5;
-            say('Assalamu alaikum. — ' + SALAAM[v.i % SALAAM.length]);
+            const l = SALAAM.concat(
+              JUM.on
+                ? 'Wa alaikum salaam. The khutbah has started. Go in quietly and take a free place.'
+                : 'Wa alaikum salaam. The brothers are reciting inside. Go and sit with them.'
+            );
+            say(l[salaamN++ % l.length]);
           }
         ]);
       if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
@@ -1308,6 +1473,7 @@ function soundscape(dt) {
   S(loop.cricket, night > 0.5 && !wx.rain ? 0.012 * inn : 0);
 }
 const pause = () => {
+  mic.off();
   if (hallSound.a) {
     hallSound.v = 0;
     for (const a of hallSound.a) a.pause();
@@ -1412,6 +1578,267 @@ function drawMe() {
   );
 }
 
+/* ---------- friends: up to twelve people in one room ---------- */
+const EMO = ['Assalamu alaikum', 'Wa alaikum salaam', 'Follow me', 'Wait for me', 'Meet in the lobby', 'Sit here', 'JazakAllahu khairan', 'Alhamdulillah'];
+const poseOf = n => ([0, 2, 4, 5, 7].includes(n) ? n : 0);
+async function netStart() {
+  if (net.tried || !ON_SITE) return;
+  net.tried = 1;
+  net.room = new SiteRoom();
+  net.site = 1;
+  net.room.onVoice(hearPeer);
+  net.room.onConnection(c => {
+    net.on = c;
+    drawFriends();
+  });
+  net.room.onPeers(({ peers, left }) => {
+    for (const p of left) dropPeer(p.peer);
+    for (const p of peers) gotPeer(p);
+    if (peers.length || left.length) drawFriends();
+  });
+  let c = new URLSearchParams(location.search).get('room');
+  try {
+    c ||= sessionStorage.getItem('knust-room');
+  } catch (e) {}
+  if (c) joinRoom(c);
+  else drawFriends();
+}
+function gotPeer(p) {
+  const s = p.presence?.k;
+  if (!s || typeof s !== 'object') return;
+  let o = net.peers.get(p.peer);
+  if (!o) {
+    const used = [...net.peers.values()].map(q => q.i);
+    let i = CREW.peer;
+    while (used.includes(i)) i++;
+    if (i >= CREW.walk) return;
+    o = { i, x: num(s.x, -150, 150), z: num(s.z, -150, 150), y: num(s.y, -4, 12), yaw: 0, ph: 0, v: 0 };
+    net.peers.set(p.peer, o);
+    net.last = '';
+    net.t = 0;
+    toast(nickOf(s.n) + ' joined', 'Find them on the small map.');
+    chime();
+  }
+  o.s = s;
+  const lk = JSON.stringify(s.l || {}) + nickOf(s.n);
+  if (lk !== o.lk) {
+    o.lk = lk;
+    const l = s.l && typeof s.l === 'object' ? s.l : {};
+    dress(o.i, {
+      fem: !!l.f,
+      sk: !!l.k,
+      face: l.a ? 1 : 0,
+      hs: num(l.h, 0, 3) | 0,
+      cut: 0,
+      skin: col(l.s),
+      shirt: col(l.t),
+      legs: col(l.g),
+      hair: col(l.r),
+      shoe: col(l.o),
+      bag: 0,
+      hasBag: false,
+      h: num(l.z, 0.85, 1.12, 1),
+      robe: ['abaya', 'gown', 'thobe', 'hoodie', 'hoodieF'].includes(l.d) ? l.d : 0,
+      robeC: col(l.e),
+      scarfC: col(l.i)
+    });
+    if (o.tag) scene.remove(o.tag);
+    const nm = nickOf(s.n),
+      t = tex(
+        canvas(512, 96, (x, W) => {
+          x.font = '800 52px Archivo,Arial';
+          x.textAlign = 'center';
+          x.lineWidth = 10;
+          x.lineJoin = 'round';
+          x.strokeStyle = 'rgba(8,40,26,.85)';
+          x.strokeText(nm, W / 2, 66);
+          x.fillStyle = '#ffd23c';
+          x.fillText(nm, W / 2, 66);
+        })
+      );
+    o.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    o.tag.scale.set(1.5, 0.28, 1);
+    scene.add(o.tag);
+  }
+  if (s.m && s.m[1] !== o.mt) {
+    if (o.mt !== undefined && Date.now() - num(s.m[1], 0, 1e14) < 15000) {
+      say(nickOf(s.n) + ': ' + EMO[num(s.m[0], 0, 7) | 0]);
+      chime();
+    }
+    o.mt = s.m[1];
+  } else if (!s.m) o.mt = 0;
+  if (Array.isArray(s.t) && s.t[0] !== o.tt) {
+    const t = chatText(s.t[1]);
+    if (o.tt !== undefined && t && !o.mute) chatLine(nickOf(s.n), t);
+    o.tt = s.t[0];
+  } else if (!s.t) o.tt ??= 0;
+}
+function dropPeer(id) {
+  const o = net.peers.get(id);
+  if (!o) return;
+  hideRig(o.i);
+  if (o.tag) scene.remove(o.tag);
+  o.gain?.disconnect();
+  net.peers.delete(id);
+}
+function sendEmo(i) {
+  net.emo = [i, Date.now()];
+  net.last = '';
+  toast('You: ' + EMO[i], '', 1.8);
+  closeSheet();
+}
+function netTick(dt) {
+  for (const o of net.peers.values()) {
+    const s = o.s,
+      k = 1 - Math.exp(-dt * 9),
+      x = num(s.x, -150, 150),
+      z = num(s.z, -150, 150),
+      y = num(s.y, -4, 12),
+      px = o.x,
+      pz = o.z,
+      u = poseOf(s.u);
+    if (Math.hypot(x - o.x, z - o.z) > 12 || Math.abs(y - o.y) > 2.5) {
+      o.x = x;
+      o.z = z;
+      o.y = y;
+    }
+    o.x = lerp(o.x, x, k);
+    o.z = lerp(o.z, z, k);
+    o.y = lerp(o.y, y, k);
+    o.yaw += angd(o.yaw, num(s.w, -1e4, 1e4)) * k;
+    o.v = lerp(o.v, Math.min(9, Math.hypot(o.x - px, o.z - pz) / Math.max(dt, 0.001)), 0.2);
+    o.ph += o.v * dt * strideRate(o.v);
+    poseRig(rigs[o.i], o.x, o.y, o.z, o.yaw, o.ph, o.v < 0.15 ? 0 : o.v, u);
+    commitRig(o.i);
+    o.tag.position.set(o.x, o.y + (u === 4 || u === 5 ? 1.45 : 2.1), o.z);
+  }
+  if (!net.on || !playing || (net.t -= dt) > 0) return;
+  net.t = 0.1;
+  const w = wear(),
+    r = n => Math.round(n * 100) / 100;
+  const k = {
+      n: nickOf(save.nick),
+      x: r(P.x),
+      z: r(P.z),
+      y: r(P.y),
+      w: r(P.yaw),
+      u: myPose(),
+      m: net.emo || 0,
+      ...(net.say && Date.now() - net.say[0] < 4000 ? { t: net.say } : {}),
+      l: { f: +w.fem, k: +!!w.sk, a: +!!w.face, h: w.hs, s: w.skin, t: w.shirt, g: w.legs, r: w.hair, o: w.shoe, z: w.h, ...(w.robe ? { d: w.robe, e: w.robeC, i: w.scarfC } : {}) }
+    },
+    j = JSON.stringify(k);
+  if (j === net.last) return;
+  net.last = j;
+  net.room.presence({ k }).catch(() => {});
+}
+function drawFriends() {
+  const f = $('#friends'),
+    ps = [...net.peers.values()],
+    code = net.room?.code;
+  if (document.activeElement?.parentElement === f && document.activeElement.tagName === 'INPUT') return;
+  const st = el(
+    'p',
+    '',
+    !ON_SITE
+      ? 'Friends meet on the website: mhobgstudio.github.io/knust-islamic-centre'
+      : !code
+        ? (net.room?.why === 'full' ? 'That room is full. It holds 12 people. ' : '') + 'Make a room and send the link to your friends, or type the code of a friend.'
+        : !net.on
+          ? 'Connecting…'
+          : ps.length
+            ? ps.length + (ps.length > 1 ? ' friends are' : ' friend is') + ' here with you.'
+            : 'Nobody else is here yet. Send the link or the code to your friends.'
+  );
+  st.style.margin = 0;
+  st.setAttribute('role', 'status');
+  const nm = el('input');
+  nm.placeholder = 'Your name';
+  nm.maxLength = 14;
+  nm.value = save.nick || '';
+  nm.setAttribute('aria-label', 'Your name');
+  nm.onchange = () => {
+    save.nick = nickOf(nm.value);
+    nm.value = save.nick;
+    store();
+    net.last = '';
+  };
+  nm.onkeydown = e => e.stopPropagation();
+  const row = [nm, st],
+    but = (t, fn, q) => {
+      const b = el('button', q ? 'q' : '', t);
+      b.onclick = fn;
+      row.push(b);
+      return b;
+    };
+  if (ON_SITE && !code) {
+    but('Make a room', () => joinRoom(newCode()));
+    const ci = el('input');
+    ci.placeholder = 'Room code';
+    ci.maxLength = 8;
+    ci.autocapitalize = 'characters';
+    ci.autocomplete = 'off';
+    ci.setAttribute('aria-label', 'Room code');
+    ci.oninput = () => (ci.value = cleanCode(ci.value));
+    const go = () => {
+      ci.blur();
+      joinRoom(ci.value);
+    };
+    ci.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') go();
+    };
+    row.push(ci);
+    but('Join', go);
+  }
+  if (code) {
+    row.splice(1, 0, el('p', 'code', 'Room ' + code));
+    const cp = but('Copy the invite link', () =>
+      navigator.clipboard.writeText(roomLink()).then(
+        () => {
+          cp.textContent = 'Link copied';
+        },
+        () => {
+          st.textContent = roomLink();
+          st.style.userSelect = 'text';
+        }
+      )
+    );
+    but('Leave the room', leaveRoom, 1);
+  }
+  for (const o of ps) {
+    const n = nickOf(o.s.n);
+    but('Go to ' + n, () => {
+      closeSheet();
+      warp(o.x + 0.9, o.z + 0.9, look.yaw, o.y);
+    });
+    but(
+      (o.mute ? 'Unmute ' : 'Mute ') + n,
+      () => {
+        o.mute = !o.mute;
+        drawFriends();
+      },
+      1
+    );
+  }
+  if (net.on) EMO.forEach((t, i) => but(t, () => sendEmo(i), 1));
+  f.replaceChildren(...row);
+}
+$('#bChat').onclick = () => chatOpen(!talk.open);
+$('#bMic').onclick = () => {
+  micSet(!mic.live);
+  cv.focus();
+};
+setInterval(drawTalk, 250);
+$('#chatIn').onkeydown = e => {
+  e.stopPropagation();
+  if (e.key === 'Enter' && !e.isComposing) {
+    chatSend(e.target.value);
+    chatOpen(false);
+    e.preventDefault();
+  } else if (e.key === 'Escape') chatOpen(false);
+};
+
 /* ---------- input ---------- */
 let sheet = null,
   playing = false,
@@ -1444,7 +1871,13 @@ addEventListener('keydown', e => {
     const k = Object.keys(WXN);
     setWeather(k[(k.indexOf(wx.set) + 1) % k.length]);
   }
-  if (e.code === 'KeyT') {
+  if (e.code === 'KeyB') micSet(!mic.live);
+  if (e.code === 'Enter' && canTalk()) {
+    e.preventDefault();
+    chatOpen(true);
+  }
+  if (e.code === 'KeyT' && JUM.on) toast('It is Jummah time here', 'Choose Normal day to change the time.');
+  else if (e.code === 'KeyT') {
     hour = (hour + 3) % 24;
     night = setTime(hour);
     toast(clockText(), 'Time moved on');
@@ -1516,6 +1949,7 @@ function openSheet(n) {
   document.body.classList.toggle('dressing', n === 'me');
   if (n === 'quran') renderQuran();
   if (n === 'guide') openGuide(guide.n);
+  if (n === 'signs') signsDraw();
   if (n === 'menu') {
     drawVisit();
     drawExtras();
@@ -1564,6 +1998,7 @@ function drawExtras() {
       return b;
     })
   );
+  drawFriends();
 }
 
 /* ---------- one step of the world ---------- */
@@ -1611,6 +2046,7 @@ function step(dt) {
   soundscape(dt);
   hallRecite(dt);
   peopleTick(dt);
+  netTick(dt);
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y,
     s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
   if (!playing || wash) f = s = 0;
@@ -1762,6 +2198,15 @@ function hud(dt) {
     mg.strokeStyle = '#14261c';
     mg.stroke();
   }
+  for (const o of net.peers.values()) {
+    mg.beginPath();
+    mg.arc(o.x - P.x, o.z - P.z, 7 / k, 0, 7);
+    mg.fillStyle = '#ffd23c';
+    mg.fill();
+    mg.lineWidth = 2 / k;
+    mg.strokeStyle = '#14261c';
+    mg.stroke();
+  }
   mg.rotate(-P.yaw);
   mg.beginPath();
   mg.moveTo(0, 13 / k);
@@ -1803,6 +2248,7 @@ function frame() {
     dt = Math.min(raw, 0.05);
   if (sheet) {
     hallRecite(dt);
+    netTick(dt);
     if (sheet === 'me') drawPreview(dt);
     return;
   }
@@ -1909,7 +2355,16 @@ async function boot() {
   buildPeople();
   wetInit();
   wearMe();
+  signsInit({ open: openSheet, close: closeSheet });
+  jumBuild(scene);
+  JUM.meshes.visible = false;
   jumInit({
+    want: save.jummah,
+    keep: v => {
+      save.jummah = v;
+      store();
+    },
+    greeted: true,
     P,
     cam,
     scene,
@@ -1922,7 +2377,7 @@ async function boot() {
     audio,
     resolve: () => resolve(P, 0.3, P.y),
     redress: dressReciters,
-    here: () => atKic && playing,
+    here: () => playing && Math.hypot(P.x - KIC.S.x, P.z - KIC.S.z) < 70,
     ready: () => playing && !sheet,
     fem: () => me.fem,
     hour: () => hour,
@@ -1946,6 +2401,7 @@ async function boot() {
     audio();
     begin();
     lock();
+    netStart();
   };
   if (!window.TEST) renderer.setAnimationLoop(frame);
 }
@@ -1956,6 +2412,10 @@ boot().catch(e => {
 });
 if (window.TEST)
   window.GAME = {
+    net,
+    mic,
+    talk,
+    chatSend,
     P,
     look,
     cam,
