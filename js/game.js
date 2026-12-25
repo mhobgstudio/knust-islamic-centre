@@ -180,6 +180,7 @@ function setQ(n, manual) {
       return b;
     })
   );
+  drawRate();
   size();
 }
 function size() {
@@ -447,6 +448,69 @@ function surfaceY(x, z) {
     stick.x = stick.y = 0;
     k.style.transform = '';
   };
+}
+
+/* ---------- pace: a device gets hot when it draws more pictures than anybody sees. The number of pictures a second is limited, and lower while nothing happens ---------- */
+const PACE = { at: 0, act: 0, n: 0, hz: 60, slow: 0 };
+const topRate = () => save.rate || (touch ? 30 : 60);
+function pace(busy) {
+  // true when it is time for the next picture; busy: the player moves or something runs by itself
+  const t = performance.now(),
+    idle = t - PACE.act;
+  let hz = playing ? topRate() : 24;
+  if (playing && !busy) hz = Math.min(hz, idle > 60e3 ? 15 : idle > 4e3 ? 30 : 60);
+  PACE.hz = hz;
+  const gap = t - PACE.at,
+    want = 1000 / hz;
+  if (gap < want - 2) return false;
+  PACE.at = gap > want * 2 ? t : PACE.at + want;
+  return true;
+}
+
+// shadows are the campus drawn a second time: every second picture is enough, every third on the lower settings
+function paceShadows() {
+  const S = renderer.shadowMap;
+  S.autoUpdate = false;
+  if (PACE.n++ % (PACE.hz <= 30 ? 2 : q === 'High' ? 2 : 3) === 0) S.needsUpdate = true;
+}
+
+// quality goes down whenever the device cannot keep up, also later when it has become warm; it goes up only at the start
+function paceQuality(raw) {
+  if (!playing || save.quality || document.hidden || raw > 0.5) return;
+  fpsA += raw;
+  if (++fpsN < 90) return;
+  const f = 90 / fpsA;
+  fpsN = fpsA = 0;
+  if (f < PACE.hz * 0.72) {
+    if (++PACE.slow > 1 || f < PACE.hz * 0.45) {
+      PACE.slow = 0;
+      fpsD = 9;
+      if (q !== 'Low') setQ(q === 'High' ? 'Medium' : 'Low');
+    }
+  } else {
+    PACE.slow = 0;
+    if (fpsD++ < 3 && PACE.hz === 60 && f > 57 && q === 'Medium' && !touch) setQ('High');
+  }
+}
+function drawRate() {
+  const e = $('#rate');
+  if (e)
+    e.replaceChildren(
+      ...[
+        [30, 'Cool (30)'],
+        [60, 'Smooth (60)']
+      ].map(([n, t]) => {
+        const b = document.createElement('button');
+        b.textContent = t;
+        b.className = n === topRate() ? '' : 'q';
+        b.onclick = () => {
+          save.rate = n;
+          store();
+          drawRate();
+        };
+        return b;
+      })
+    );
 }
 
 /* ---------- small helpers ---------- */
@@ -1000,6 +1064,22 @@ function robed(d) {
 let atKic = false;
 const HOODC = [0x23252b, 0x8b8f96, 0x24477f, 0x8b2e3d, 0x24583f, 0x6b4a2f, 0xe9dcc3, 0xc8742d, 0x7b4a9e, 0xf1b6c4];
 const GOWN = [0x5b3a6e, 0x8b2e3d, 0x24583f, 0x24477f, 0xc8742d, 0xd9b45a, 0xe9dcc3, 0x17181d, 0xc98a9b, 0x4f8f92];
+function redressMe() {
+  const a = rigs[0].root.position.clone(),
+    w = rigs[0].wu;
+  dress(0, wear());
+  rigs[0].root.position.copy(a);
+  if (WUDU.on) rigs[0].wu = w;
+  net.last = '';
+}
+
+// look from the open side of the room, so the hands and the tap can be seen
+function wuduView(T) {
+  fp = false;
+  look.yaw = T.yaw + rigs[0].wu.side * 2.5;
+  look.pitch = 0.3;
+  look.d = 1.6;
+}
 function wearMe() {
   dress(0, wear());
   poseRig(rigs[0], P.x, P.y, P.z, P.yaw, 0, 0);
@@ -1292,7 +1372,7 @@ function drawTalk() {
 }
 
 /* ---------- people: the reciters on the carpet, the sisters upstairs and a few visitors on the drive ---------- */
-const CREW = { rec: 1, peer: 28, walk: 40, all: 48 },
+const CREW = { rec: 1, peer: 28, walk: 40, wud: 48, all: 51 },
   visitors = [];
 const RECITER_SHIRT = [0xf1ede2, 0x9c8f7c, 0x3b4a66, 0xe9e4d6, 0x7d6a52, 0x2f3f6b, 0xb9b4a6, 0x4f3f3a, 0xf4f1ea, 0x5f7d9a];
 function dressReciters() {
@@ -1443,7 +1523,16 @@ const VISIT = [
   { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [9.6, 17.4, 0], r: 2.6 },
   { id: 'shoes', t: 'Go in without shoes', d: 'They come off at the door and wait on the rack.', at: [3, 13, 0.72] },
   { id: 'signs', t: 'Look at a Signs stand', d: 'They stand outside, at the car parks and on every floor.', at: [3.8, 6.6, 0.72] },
-  { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [12.6, -6.4, 0.72] },
+  {
+    id: 'wudu',
+    t: 'Make wudu',
+    get d() {
+      return me.fem ? 'Go up the stairs to the sisters’ ablution room and sit at a tap.' : 'Go past the stairs to the ablution room and sit at a tap.';
+    },
+    get at() {
+      return [12.9, -6.2, me.fem ? 4.22 : 0.72];
+    }
+  },
   { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
   { id: 'sit', t: 'Sit in the prayer hall', d: 'Find a place on the carpet and listen.', at: [-1.5, -6, 0.72] },
   { id: 'guide', t: 'Read the guide to Islam', d: 'A copy stands on the shelf in the hall.', at: [4, -12.6, 0.72] },
@@ -1494,8 +1583,7 @@ function drawVisit() {
 }
 
 /* ---------- shoes and ablution ---------- */
-let barefoot = false,
-  wash = 0; // shoes come off at any doorway and go back on outside
+let barefoot = false; // shoes come off at any doorway and go back on outside
 function shoes(off) {
   barefoot = off;
   const a = rigs[0].root.position.clone();
@@ -1506,20 +1594,10 @@ function shoes(off) {
   hiss(900, 1, 0.12, 0.15);
   toast(off ? 'Shoes off' : 'Shoes on', off ? 'Your shoes are on the rack by the entrance.' : '', off ? 3 : 1.6);
 }
-const tapAt = p => p[0] > 9.3 && p[0] < 12.6 && p[1] > -7.6 && p[1] < -4.8;
 function roomTick(dt) {
   const inside = KIC.indoors(KIC.local(P.x, P.z), barefoot);
   if (inside !== barefoot) shoes(inside);
-  if (wash > 0) {
-    const a = Math.floor(wash * 2.2);
-    wash -= dt;
-    if (Math.floor(wash * 2.2) !== a) hiss(1500 + Math.random() * 900, 0.8, 0.22, 0.4, 'bandpass', 700);
-    if (wash <= 0) {
-      wash = 0;
-      tick('wudu');
-      toast('Your wudu is complete', 'The prayer hall is through the lobby.', 4);
-    }
-  }
+  wuduTick(dt);
 }
 
 /* ---------- greeting people: both speak out loud ---------- */
@@ -1581,7 +1659,7 @@ let acts = [],
 function findActs() {
   acts = [];
   const p = KIC.local(P.x, P.z);
-  if (!wash) {
+  if (!wuduActs(acts)) {
     if (P.sitting) acts.push(['X', 'Stand up', standUp], ...(JUM.on ? [] : [['E', 'Open the Quran', () => openSheet('quran')]]));
     else {
       const far = l => Math.min(1.7, ...(l || []).filter(q => Math.abs(q[2] - P.y) < 1).map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))),
@@ -1607,16 +1685,7 @@ function findActs() {
           openSheet(n);
         })
       );
-      else if (inB && tapAt(p))
-        acts.push([
-          'E',
-          'Make wudu',
-          () => {
-            wash = 7;
-            P.v = 0;
-            audio();
-          }
-        ]);
+      else if (acts.length);
       else if (!khutbah() && greetable(v)) {
         const g = greetable(v);
         acts.push([
@@ -1751,6 +1820,7 @@ const LOOK0 = {
 };
 let me = Object.assign({}, LOOK0, save.look || {});
 const wear = () => {
+  if (WUDU.on && !me.fem) return wuduWear(me);
   const d = { ...me };
   d.robe = atKic ? (d.fem ? 'abaya' : 'thobe') : d.fem && d.gown ? 'gown' : d.hood ? (d.fem ? 'hoodieF' : 'hoodie') : 0;
   if (barefoot) d.shoe = d.skin;
@@ -1828,7 +1898,7 @@ function drawMe() {
 
 /* ---------- friends: up to twelve people in one room ---------- */
 const EMO = [SALAM, REPLY, 'Follow me', 'Wait for me', 'Meet in the lobby', 'Sit here', 'JazakAllahu khairan', 'Alhamdulillah'];
-const poseOf = n => ([0, 2, 4, 5, 7, 9].includes(n) ? n : 0);
+const poseOf = n => ([0, 2, 4, 5, 7, 9, 10].includes(n) ? n : 0);
 async function netStart() {
   if (net.tried || !ON_SITE) return;
   net.tried = 1;
@@ -1876,6 +1946,7 @@ function gotPeer(p) {
     dress(o.i, {
       fem: !!l.f,
       sk: !!l.k,
+      roll: l.k === 2,
       face: l.a ? 1 : 0,
       hs: num(l.h, 0, 3) | 0,
       cut: 0,
@@ -1975,10 +2046,23 @@ function netTick(dt) {
       z: r(P.z),
       y: r(P.y),
       w: r(P.yaw),
+      ...(WUDU.on ? { j: WUDU.on.st } : {}),
       u: myPose(),
       m: net.emo || 0,
       ...(net.say && Date.now() - net.say[0] < 4000 ? { t: net.say } : {}),
-      l: { f: +w.fem, k: +!!w.sk, a: +!!w.face, h: w.hs, s: w.skin, t: w.shirt, g: w.legs, r: w.hair, o: w.shoe, z: w.h, ...(w.robe ? { d: w.robe, e: w.robeC, i: w.scarfC } : {}) }
+      l: {
+        f: +w.fem,
+        k: w.roll ? 2 : +!!w.sk,
+        a: +!!w.face,
+        h: w.hs,
+        s: w.skin,
+        t: w.shirt,
+        g: w.legs,
+        r: w.hair,
+        o: w.shoe,
+        z: w.h,
+        ...(w.robe ? { d: w.robe, e: w.robeC, i: w.scarfC } : {})
+      }
     },
     j = JSON.stringify(k);
   if (j === net.last) return;
@@ -2334,7 +2418,7 @@ function step(dt) {
   netTick(dt);
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y,
     s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
-  if (!playing || wash) f = s = 0;
+  if (!playing) f = s = 0;
   if (P.sitting && (Math.abs(f) + Math.abs(s) > 0.3 || keys.Space)) standUp();
   const l = Math.hypot(f, s),
     want = l > 0.1 ? (keys.ShiftLeft || keys.ShiftRight ? (inB ? 4.5 : 7) : inB ? 2.4 : 3) * Math.min(1, l) : 0;
@@ -2351,7 +2435,7 @@ function step(dt) {
   if (playing) resolve(P, 0.3, P.y);
   const gy = floorAt(P.x, P.z, P.y),
     on = P.y <= gy + 0.02;
-  if (keys.Space && on && playing && !wash) P.vy = 5;
+  if (keys.Space && on && playing) P.vy = 5;
   if (on && P.vy <= 0) {
     P.y = P.y < gy ? Math.min(gy, P.y + dt * 9) : gy;
     P.vy = 0;
@@ -2385,7 +2469,7 @@ function step(dt) {
   if (sayT > 0 && (sayT -= dt) <= 0) ui.say.hidden = true;
   if (toastT > 0 && (toastT -= dt) <= 0) ui.toast.classList.remove('on');
 }
-const myPose = () => (wash ? 7 : P.seat ? 9 : P.sitting ? (JUM.on ? 5 : 4) : P.air > 0.06 ? 2 : 0);
+const myPose = () => (WUDU.on ? 10 : P.seat ? 9 : P.sitting ? (JUM.on ? 5 : 4) : P.air > 0.06 ? 2 : 0);
 let birdT = 3;
 function birds(dt) {
   if ((birdT -= dt) < 0) {
@@ -2409,7 +2493,7 @@ function camera(dt) {
     near.length = 0;
     for (const s of solids) if (s.h > 2 && Math.hypot(s.x - P.x, s.z - P.z) < Math.hypot(s.hw, s.hd) + 22) near.push(s);
   }
-  const ty = P.y + (P.seat ? 1.24 : P.sitting ? 0.95 : wash ? 0.9 : 1.55),
+  const ty = P.y + (WUDU.on ? 0.72 : P.seat ? 1.24 : P.sitting ? 0.95 : 1.55),
     cp = Math.cos(look.pitch),
     dx = -Math.sin(look.yaw) * cp,
     dz = -Math.cos(look.yaw) * cp,
@@ -2530,9 +2614,18 @@ function cullPlants(now) {
     else c.I.visible = d < (Q[q].tree + 125) * c.r;
   }
 }
+for (const k of ['keydown', 'pointerdown', 'pointermove', 'touchmove', 'wheel'])
+  addEventListener(
+    k,
+    () => {
+      PACE.act = performance.now();
+    },
+    { passive: true }
+  );
 function frame() {
+  if (!pace(P.v > 0.1 || P.air > 0 || !!WUDU.on)) return;
   const raw = clock.getDelta(),
-    dt = Math.min(raw, 0.05);
+    dt = Math.min(raw, PACE.hz < 20 ? 0.08 : 0.05);
   if (sheet) {
     hallRecite(dt);
     netTick(dt);
@@ -2544,17 +2637,9 @@ function frame() {
   sky.position.copy(cam.position);
   if (playing) hud(dt);
   cullPlants();
+  paceShadows();
   drawView();
-  if (playing && !save.quality && !document.hidden && fpsD < 3) {
-    fpsA += raw;
-    if (++fpsN === 90) {
-      const f = 90 / fpsA;
-      if (f < 26 && q !== 'Low') setQ(q === 'High' ? 'Medium' : 'Low');
-      else if (f > 57 && q === 'Medium' && !touch) setQ('High');
-      fpsN = fpsA = 0;
-      fpsD++;
-    }
-  }
+  paceQuality(raw);
 }
 
 /* ---------- start ---------- */
@@ -2643,6 +2728,31 @@ async function boot() {
   wetInit();
   wearMe();
   signsInit({ open: openSheet, close: closeSheet });
+  wuduInit({
+    P,
+    scene,
+    rigs,
+    crew: [0, 1, 2].map(k => CREW.wud + k),
+    hide: hideRig,
+    dress: (i, k, f) => dress(i, wuduCrewDress(k, f)),
+    pose: (R, x, y, z, yaw) => poseRig(R, x, y, z, yaw, 0, 0, 10),
+    commit: commitRig,
+    peers: () => [...net.peers.values()].filter(o => o.s?.u === 10).map(o => [rigs[o.i], o.s.j]),
+    sit: sitOn,
+    standUp,
+    redress: redressMe,
+    toast,
+    audio,
+    hiss,
+    fem: () => !!me.fem,
+    quiet: () => khutbah(),
+    say: t => mySay(t),
+    view: wuduView,
+    done: () => {
+      tick('wudu');
+      toast('Your wudu is complete', 'The prayer hall is past the stairs, through the lobby.', 5);
+    }
+  });
   jumBuild(scene);
   JUM.meshes.visible = false;
   jumInit({
@@ -2694,6 +2804,9 @@ boot().catch(e => {
 });
 if (window.TEST)
   window.GAME = {
+    WUDU,
+    pace,
+    PACE,
     net,
     mic,
     talk,

@@ -742,7 +742,9 @@ function flush(scene) {
   for (const [bk, list0] of Object.entries(batches)) {
     const key = bk.split('@')[0],
       list = /^jf/.test(key) ? list0 : list0.map(g => (key.startsWith('mb') && onMecca(g.boundingBox.min.x, g.boundingBox.min.z, 40) ? g : layDown(g)));
-    let n = 0;
+    let n = 0,
+      big = 0;
+    for (const g of list0) if (g.boundingBox) big = Math.max(big, g.boundingBox.min.distanceTo(g.boundingBox.max));
     for (const g of list) n += g.attributes.position.count;
     const P = new Float32Array(n * 3),
       N = new Float32Array(n * 3),
@@ -761,6 +763,7 @@ function flush(scene) {
     b.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     const m = new THREE.Mesh(b, M[key].mat);
     m.receiveShadow = true;
+    m.userData.big = big || 1e3; // the largest single part: parts too small to be seen from far away are left out there (cullFar in game.js)
     m.castShadow = !/^(asphalt|forecourt|paver|paverGrey|slab|lawn|kerb|line|water|pond|mud)$/.test(key);
     scene.add(m);
     delete batches[bk];

@@ -48,6 +48,7 @@ python3 -m http.server 8000
 | `js/people.js` | People and how they move |
 | `js/quran.js`, `js/quran-text.js` | Surah list and the text of the Quran |
 | `js/jummah.js` | Jummah: the worshippers, the imam and the khutbah |
+| `js/wudu.js` | Wudu at the taps: the twelve steps, the figures and the running water |
 | `js/signs.js` | The Signs stands, their cards and the Quran download |
 | `books/quran/` | The Quran as PDF, Arabic with one of nine translations |
 | `js/friends.js`, `voice-worklet.js` | Rooms and voice for friends |

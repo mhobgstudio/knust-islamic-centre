@@ -3340,7 +3340,18 @@ function kicInside(E, b) {
     ablution(y, zEnd, h);
   };
   // ablution room as in the photographs: seats with a lowered step and a tap between them along three walls, a mirror and a rail beside the door
+  // a tap as in the photographs: round plate on the wall, pipe, bent mouth and a small turning handle
+  const tapAt = (f, u, y) => {
+    const c = (r, l, v, w, rx = 0, r2 = r) => f.put('kChrome', new THREE.CylinderGeometry(r, r2, l, 16), u, y + v, w, 0, rx);
+    c(0.034, 0.012, 0.87, 0.026, P / 2);
+    c(0.014, 0.1, 0.87, 0.08, P / 2);
+    S.put('kChrome', new THREE.SphereGeometry(0.0165, 14, 10), ...(([a, b]) => [a, y + 0.868, b])(f.at(u, 0.135)));
+    c(0.0125, 0.062, 0.846, 0.152, -0.55, 0.014);
+    c(0.008, 0.035, 0.895, 0.07);
+    f.put('kChrome', new THREE.BoxGeometry(0.046, 0.008, 0.012), u, y + 0.914, 0.07);
+  };
   const ablution = (y, z1, h) => {
+    const fem = y > 3;
     const z0 = ZQ + 0.12,
       Lx = x1 - x0,
       Lz = z1 - z0,
@@ -3355,10 +3366,31 @@ function kicInside(E, b) {
       for (let i = 0; i <= n; i++) f.box('kWash', a + i * (w + g), a + i * (w + g) + w, y + 0.2, y + 0.5, 0.02, 0.62);
       for (let i = 0; i < n; i++) {
         const u = a + w + i * (w + g) + g / 2;
-        f.box('steel', u - 0.035, u + 0.035, y + 0.92, y + 0.99, 0.02, 0.035);
-        f.box('steel', u - 0.014, u + 0.014, y + 0.94, y + 0.97, 0.035, 0.16);
-        f.box('steel', u - 0.02, u + 0.02, y + 0.87, y + 0.97, 0.13, 0.165);
-        f.box('steel', u - 0.035, u + 0.035, y + 0.985, y + 1.0, 0.07, 0.1);
+        tapAt(f, u, y);
+        const [X, Z] = f.at(u, 0.165),
+          [sx, sz] = f.at(u + g / 2 + w * 0.5, 0.37),
+          [ox, oz] = f.at(u, 0.8),
+          [gx, gz] = f.at(u, 0.37),
+          W = KIC.S.w,
+          A = W(X, Z),
+          B = W(sx, sz),
+          O = W(ox, oz),
+          D = W(gx, gz);
+        KIC.taps.push({
+          x: A[0],
+          z: A[1],
+          y: y + 0.81,
+          sx: B[0],
+          sz: B[1],
+          sy: y + 0.09,
+          top: y + 0.5,
+          fl: y,
+          fy: y + 0.2,
+          ox: O[0],
+          oz: O[1],
+          yaw: Math.atan2(D[0] - B[0], D[1] - B[1]),
+          fem
+        });
       }
     };
     const far = fr(x1, z0, x1, z1),
@@ -3392,6 +3424,8 @@ function kicInside(E, b) {
     S.cyl('kBulb', 0.13, 0.13, 0.04, (x0 + x1) / 2, Math.min(h, y + 3.3) - 0.06, (z0 + z1) / 2, 14);
   };
   kicMirrors.list.length = 0;
+  KIC.taps = [];
+  M.kChrome || solid('kChrome', 0xb3b0ab, { roughness: 0.3, metalness: 0 });
   block(G, F2 - 0.2, "BROTHERS'", ZA);
   block(F2, H, "SISTERS'", ZA);
   {

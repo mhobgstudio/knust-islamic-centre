@@ -1036,7 +1036,7 @@ const VHEAD = `
 uniform highp sampler2D uP; attribute vec3 pF, nF, aB; attribute vec2 aS; varying vec3 vTint;
 mat4 bone(int i){ int r = gl_InstanceID; vec4 a = texelFetch(uP, ivec2(i*3, r), 0), b = texelFetch(uP, ivec2(i*3+1, r), 0), c = texelFetch(uP, ivec2(i*3+2, r), 0); return mat4(a.x,b.x,c.x,0., a.y,b.y,c.y,0., a.z,b.z,c.z,0., a.w,b.w,c.w,1.); }
 mat4 skinM(){ return bone(int(aB.x)) * (1. - aB.z) + bone(int(aB.y)) * aB.z; }`;
-const VPOS = `vec4 fl = texelFetch(uP, ivec2(40, gl_InstanceID), 0); vec3 transformed = mix(position, pF, fl.x); if (fl.y > .5 && int(aS.x + .5) == 2 && aS.y < .5 && transformed.y < .7) { float cx = sign(transformed.x) * .092, k = mix(.66, .82, exp(-pow((transformed.y - .36) / .09, 2.))) * mix(.78, 1., smoothstep(.06, .3, transformed.y)); transformed.x = cx + (transformed.x - cx) * k; transformed.z *= k; } if (int(aS.x + .5) == 4 && aS.y < .5) { vec3 hd = transformed - vec3(0., 1.67, -.01); transformed += normalize(hd) * texelFetch(uP, ivec2(39, gl_InstanceID), 0).z * (.35 + .65 * smoothstep(-.02, .1, hd.y)); } transformed = (skinM() * vec4(transformed, 1.)).xyz; { int v = int(aS.y); if ((v == 1 && fl.y < .5) || (v == 2 && fl.z < .5) || (v == 3 && fl.w < .5)) transformed = vec3(0., -90., 0.); }`;
+const VPOS = `vec4 fl = texelFetch(uP, ivec2(40, gl_InstanceID), 0); vec3 transformed = mix(position, pF, fl.x); if (int(aS.x + .5) == 0 && abs(transformed.x) > .13 && transformed.y > 1.3 && transformed.y < 1.5) { float ax = sign(transformed.x) * .198; transformed.x = ax + (transformed.x - ax) * .7; transformed.z *= .7; transformed.y = min(transformed.y, 1.44); } if (fl.y > .5 && int(aS.x + .5) == 2 && aS.y < .5 && transformed.y < .7) { float cx = sign(transformed.x) * .092, k = mix(.66, .82, exp(-pow((transformed.y - .36) / .09, 2.))) * mix(.78, 1., smoothstep(.06, .3, transformed.y)); transformed.x = cx + (transformed.x - cx) * k; transformed.z *= k; } if (fl.y > .3 && fl.y < .5 && int(aS.x + .5) == 2 && aS.y < .5) { float cx = sign(transformed.x) * .1, k = transformed.y < .3 ? .72 : transformed.y < .36 ? 1.12 : 1.; transformed.x = cx + (transformed.x - cx) * k; transformed.z *= k; } if (int(aS.x + .5) == 4 && aS.y < .5) { vec3 hd = transformed - vec3(0., 1.67, -.01); transformed += normalize(hd) * texelFetch(uP, ivec2(39, gl_InstanceID), 0).z * (.35 + .65 * smoothstep(-.02, .1, hd.y)); } transformed = (skinM() * vec4(transformed, 1.)).xyz; { int v = int(aS.y); if ((v == 1 && fl.y < .5) || (v == 2 && fl.z < .5) || (v == 3 && fl.w < .5)) transformed = vec3(0., -90., 0.); }`;
 function makeRig() {
   const o = p => {
       const g = new THREE.Object3D();
@@ -1077,7 +1077,7 @@ function initCrowd(scene, n) {
       .replace(
         '#include <uv_vertex>',
         `#include <uv_vertex>
-      { vec4 w = texelFetch(uP, ivec2(39, gl_InstanceID), 0), k = texelFetch(uP, ivec2(40, gl_InstanceID), 0); int s = int(aS.x + .5); bool bare = s == 2 && aS.y < .5 && k.y > .5 && position.y < .78; vTint = texelFetch(uP, ivec2(33 + (s == 6 || bare ? 0 : s), gl_InstanceID), 0).rgb; if (s == 6) vMapUv.x += .25 * w.x; if (s == 1 && uv.x < .26) vMapUv.x += .25 * w.y; if (bare) vMapUv.x += .125; }`
+      { vec4 w = texelFetch(uP, ivec2(39, gl_InstanceID), 0), k = texelFetch(uP, ivec2(40, gl_InstanceID), 0); int s = int(aS.x + .5); bool bare = s == 2 && aS.y < .5 && k.y > .3 && position.y < (k.y > .5 ? .78 : .3); vTint = texelFetch(uP, ivec2(33 + (s == 6 || bare ? 0 : s), gl_InstanceID), 0).rgb; if (s == 6) vMapUv.x += .25 * w.x; if (s == 1 && uv.x < .26) vMapUv.x += .25 * w.y; if (bare) vMapUv.x += .125; if (s == 3 && distance(vTint, texelFetch(uP, ivec2(33, gl_InstanceID), 0).rgb) < .004) vMapUv = vec2(1920. / 2048., 616. / 1024.); }`
       )
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = mat3(skinM()) * mix(normal, nF, texelFetch(uP, ivec2(40, gl_InstanceID), 0).x);');
     s.fragmentShader = s.fragmentShader
@@ -1112,7 +1112,7 @@ function dress(i, d) {
       [0, -0.03, 0.05, 0][d.hs || 0],
       0,
       d.fem ? 1 : 0,
-      d.fem && d.sk ? 1 : 0,
+      d.fem && d.sk ? 1 : d.roll ? 0.4 : 0,
       d.hasBag ? 1 : 0,
       d.hs === 3 || (d.hs === undefined && d.fem && d.bun) ? 1 : 0
     ],
@@ -1207,6 +1207,10 @@ function poseRig(R, x, y, z, yaw, ph, v, pose = 0) {
     }
     return;
   }
+  if (pose === 10) {
+    R.root.position.y = y;
+    return wuduPose(R);
+  } // washing at a tap, see wudu.js
   if (pose === 8) {
     // Qiyam: standing still in prayer, right hand over the left on the chest, eyes on the place of prostration
     const b3 = Math.sin(t * 1.3) * 0.006;
