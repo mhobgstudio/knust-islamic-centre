@@ -3652,7 +3652,7 @@ function kicInside(E, b) {
 }
 
 /* ---------- the sisters' clothing: a loose robe, wide sleeves to the wrist and a long head cover, laid over the seated figures joint by joint ---------- */
-const kicRobes = { on: 0, parts: [], max: 48 };
+const kicRobes = { on: 0, parts: [], max: 90 };
 function kicRobeInit(scene) {
   const P2 = Math.PI * 2,
     geo = (rings, seg = 28, fold = 0) => {

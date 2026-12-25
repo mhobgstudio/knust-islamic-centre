@@ -8,7 +8,7 @@
 <meta property="og:title" content="KNUST Islamic Centre">
 <meta property="og:image" content="preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=39b90e94">
+<link rel="stylesheet" href="style.css?v=f354e9d2">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
@@ -53,7 +53,9 @@
   <b>Your visit</b><div class="row" id="visit"></div>
   <div class="row"><button id="bQuran">Open the Quran</button><button id="bSigns">Signs: for visitors</button> <button id="bGift">Take a Quran</button><button id="bMe" class="q">Change your character</button></div>
   <div id="keys"><span><kbd>W A S D</kbd>Walk</span><span><kbd>Mouse</kbd>Look around</span><span><kbd>Shift</kbd>Walk faster</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Use what is near</span><span><kbd>X</kbd>Sit or stand up</span><span><kbd>V</kbd>First person view</span><span><kbd>K</kbd>Jummah or a normal day</span><span><kbd>Enter</kbd>Speak</span><span><kbd>B</kbd>Microphone on or off</span><span><kbd>T</kbd>Skip 3 hours</span><span><kbd>G</kbd>Change the weather</span><span><kbd>O</kbd>Menu</span></div>
+  <b>Prayer</b><div class="row" id="prayers"></div>
   <b>Friends</b><div class="row" id="friends"></div>
+  <b>Easier to use</b><div id="ease" style="display:grid;gap:12px"></div>
   <div class="row"><b>Weather</b><span class="row" id="wx"></span></div>
   <div class="row"><b>Graphics</b><span class="row" id="qual"></span></div>
   <div class="row"><b>Pictures a second</b><span class="row" id="rate"></span><small>Cool keeps phones and laptops from getting hot and saves battery.</small></div>
@@ -62,14 +64,17 @@
 <section class="sheet" id="me" hidden><header><h2>Your character</h2><button data-x>Done</button></header><div id="meopts"></div></section>
 <script src="vendor/three.min.js?v=ccabb6c3"></script>
 <script src="js/place.js?v=0f2ef713"></script>
-<script src="js/scenery.js?v=640aaed3"></script>
+<script src="js/scenery.js?v=28637351"></script>
 <script src="js/signs.js?v=53b7c021"></script>
-<script src="js/centre.js?v=8033012f"></script>
-<script src="js/people.js?v=ba237408"></script>
+<script src="js/centre.js?v=8eafa5a0"></script>
+<script src="js/people.js?v=88992fdb"></script>
 <script src="js/quran.js?v=5ffe6e38"></script>
 <script src="js/jummah.js?v=e1c7d8e2"></script>
 <script src="js/wudu.js?v=2f0d60f4"></script>
+<script src="js/vox.js?v=62fff6c0"></script>
+<script src="js/ease.js?v=b3796292"></script>
+<script src="js/prayer.js?v=d2f44c3a"></script>
 <script src="js/friends.js?v=8f69b48e"></script>
-<script src="js/game.js?v=77e3e1df"></script>
+<script src="js/game.js?v=bf3c47a8"></script>
 </body>
 </html>

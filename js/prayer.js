@@ -1,0 +1,401 @@
+/* Prayer times for Kumasi, the call to prayer, and a prayer shown step by step. Used by both games.
+   Times are worked out from the position of the sun at KNUST (6.6745 N, 1.5716 W; Ghana keeps UTC all year) with the angles of the Muslim World League,
+   18 degrees for Fajr and 17 for Isha, and Asr when a shadow is as long as the object plus its noon shadow. A mosque may set its own times. */
+const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+const PRAY = { on: null, last: -1, real: -1, day: '', times: null };
+function prayerTimes(date) {
+  // hours of the day, UTC
+  const lat = (6.6745 * Math.PI) / 180,
+    lng = -1.5716,
+    D = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12) / 864e5 + 2440587.5 - 2451545,
+    r = Math.PI / 180,
+    g = (357.529 + 0.98560028 * D) * r,
+    q = 280.459 + 0.98564736 * D,
+    L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r,
+    e = (23.439 - 0.00000036 * D) * r;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L)),
+    ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / r / 15;
+  let eq = q / 15 - ra;
+  eq = ((((eq + 12) % 24) + 24) % 24) - 12;
+  const noon = 12 - lng / 15 - eq,
+    at = a => Math.acos((-Math.sin(a * r) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec))) / r / 15,
+    asr = Math.acos((Math.sin(Math.atan(1 / (1 + Math.tan(Math.abs(lat - dec))))) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec))) / r / 15;
+  return { Fajr: noon - at(18), Sunrise: noon - at(0.833), Dhuhr: noon + 1 / 60, Asr: noon + asr, Maghrib: noon + at(0.833), Isha: noon + at(17) };
+}
+const prayClock = h => {
+  const m = Math.round(h * 60),
+    H = Math.floor(m / 60) % 24;
+  return (H % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (H < 12 ? ' am' : ' pm');
+};
+const ADHAN = [
+  ['اللهُ أَكْبَر، اللهُ أَكْبَر', 'Allah is the Greatest, Allah is the Greatest'],
+  ['أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا الله', 'I bear witness that there is no god but Allah'],
+  ['أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ الله', 'I bear witness that Muhammad is the Messenger of Allah'],
+  ['حَيَّ عَلَى الصَّلَاة', 'Come to prayer'],
+  ['حَيَّ عَلَى الْفَلَاح', 'Come to success'],
+  ['اللهُ أَكْبَر، اللهُ أَكْبَر', 'Allah is the Greatest, Allah is the Greatest'],
+  ['لَا إِلٰهَ إِلَّا الله', 'There is no god but Allah']
+];
+
+/* what is said and done; the order of the movements is the hadith in Sahih al-Bukhari 757. Sources stand with each step */
+const PRAY_STEPS = [
+  {
+    t: 'Before you start',
+    d: 'You have made wudu. Your clothes and the place are clean. Face the qibla, here the mihrab, and know in your heart which prayer this is.',
+    r: 'Quran 2:144, Sahih al-Bukhari 1',
+    p: 0,
+    s: 9
+  },
+  {
+    t: 'Begin',
+    d: 'Raise your hands to your shoulders or ears and say it. From now on, only the prayer.',
+    ar: 'اللهُ أَكْبَر',
+    la: 'Allahu akbar',
+    en: 'Allah is the Greatest',
+    r: 'Sahih al-Bukhari 735, 757',
+    p: 'up',
+    s: 7
+  },
+  {
+    t: 'Stand and recite al-Fatiha',
+    d: 'Right hand over the left. Recite the opening surah of the Quran, then a few verses you know.',
+    ar: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
+    la: 'Alhamdu lillahi rabbil alamin',
+    en: 'Praise be to Allah, Lord of the worlds',
+    r: 'Quran 1:2, Sahih al-Bukhari 756',
+    p: 8,
+    s: 16,
+    quran: 1
+  },
+  {
+    t: 'Bow',
+    d: 'Hands on your knees, back level. Stay until you are still.',
+    ar: 'سُبْحَانَ رَبِّيَ الْعَظِيم',
+    la: 'Subhana rabbiyal azim',
+    en: 'Glory to my Lord, the Magnificent',
+    r: 'Sahih Muslim 772',
+    n: 'three times',
+    p: 11,
+    s: 9
+  },
+  {
+    t: 'Rise',
+    d: 'Stand up straight again.',
+    ar: 'سَمِعَ اللهُ لِمَنْ حَمِدَه، رَبَّنَا وَلَكَ الْحَمْد',
+    la: 'Samiallahu liman hamidah. Rabbana wa lakal hamd',
+    en: 'Allah hears the one who praises Him. Our Lord, to You is the praise',
+    r: 'Sahih al-Bukhari 789',
+    p: 0,
+    s: 8
+  },
+  {
+    t: 'Prostrate',
+    d: 'Forehead with nose, both hands, both knees and the toes of both feet on the floor.',
+    ar: 'سُبْحَانَ رَبِّيَ الْأَعْلَى',
+    la: 'Subhana rabbiyal ala',
+    en: 'Glory to my Lord, the Most High',
+    r: 'Sahih Muslim 772, Sahih al-Bukhari 812',
+    n: 'three times',
+    p: 6,
+    s: 10
+  },
+  { t: 'Sit', d: 'Sit up until you are still, and ask for forgiveness.', ar: 'رَبِّ اغْفِرْ لِي', la: 'Rabbighfir li', en: 'My Lord, forgive me', r: 'Sunan Ibn Majah 897', p: 12, s: 7 },
+  {
+    t: 'Prostrate again',
+    d: 'The same as before. That was one rakah.',
+    ar: 'سُبْحَانَ رَبِّيَ الْأَعْلَى',
+    la: 'Subhana rabbiyal ala',
+    en: 'Glory to my Lord, the Most High',
+    r: 'Sahih al-Bukhari 757',
+    n: 'three times',
+    p: 6,
+    s: 9
+  },
+  { t: 'Second rakah: stand and recite', d: 'Stand up and do the same again: al-Fatiha and some verses.', r: 'Sahih al-Bukhari 757', p: 8, s: 9 },
+  { t: 'Bow and rise', d: 'As before.', r: 'Sahih al-Bukhari 757', p: 11, s: 6 },
+  { t: 'Prostrate twice', d: 'As before, with a short sitting between them.', r: 'Sahih al-Bukhari 757', p: 6, s: 8 },
+  {
+    t: 'Sit and bear witness',
+    d: 'The tashahhud. It ends with these words, and the finger of the right hand points.',
+    ar: 'أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُه',
+    la: 'Ashhadu an la ilaha illallah, wa ashhadu anna Muhammadan abduhu wa rasuluh',
+    en: 'I bear witness that there is no god but Allah, and that Muhammad is His servant and Messenger',
+    r: 'Sahih al-Bukhari 831',
+    p: 12,
+    s: 12
+  },
+  {
+    t: 'Blessings on the Prophet',
+    d: 'Ask for blessings on Muhammad and his family, as on Abraham and his family. Then your own prayer.',
+    ar: 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّد',
+    la: 'Allahumma salli ala Muhammad, wa ala ali Muhammad',
+    en: 'O Allah, bless Muhammad and the family of Muhammad',
+    r: 'Sahih al-Bukhari 3370',
+    p: 12,
+    s: 10
+  },
+  {
+    t: 'Finish',
+    d: 'Turn your face to the right and say it, then to the left.',
+    ar: 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ الله',
+    la: 'Assalamu alaikum wa rahmatullah',
+    en: 'Peace be upon you, and the mercy of Allah',
+    r: 'Sunan Abi Dawud 996',
+    p: 'turn',
+    s: 9
+  }
+];
+
+/* two more figures: 11 bowing, 12 sitting on the left foot between the prostrations. Called by poseRig */
+function prayPose(R, y, pose, t) {
+  const b = Math.sin(t * 1.1) * 0.006;
+  R.root.position.y = y;
+  R.hip.position.x = 0;
+  if (pose === 11) {
+    R.hip.position.set(0, 0.92, -0.12);
+    R.hip.rotation.set(0, 0, 0);
+    R.torso.rotation.set(1.46 + b, 0, 0);
+    R.head.rotation.set(0.12, 0, 0);
+    for (const [k, n] of [
+      ['L', 1],
+      ['R', -1]
+    ]) {
+      R['th' + k].rotation.set(0.12, 0, 0.07 * n);
+      R['sh' + k].rotation.set(0.02, 0, 0);
+      R['ua' + k].rotation.set(-0.98, 0, 0.1 * n);
+      R['fa' + k].rotation.set(0.06, 0, 0);
+    }
+    return;
+  }
+  R.hip.position.set(0, 0.3, -0.16);
+  R.hip.rotation.set(0, 0, 0);
+  R.torso.rotation.set(0.06 + b, 0, 0);
+  R.head.rotation.set(0.38, R.turn || 0, 0);
+  for (const [k, n] of [
+    ['L', 1],
+    ['R', -1]
+  ]) {
+    R['th' + k].rotation.set(-1.42, 0, 0.13 * n);
+    R['sh' + k].rotation.set(2.72, 0, 0);
+    R['ua' + k].rotation.set(-0.42, 0, 0.1 * n);
+    R['fa' + k].rotation.set(-0.72, 0, -0.12 * n);
+  }
+}
+function prayCard(c) {
+  const o = PRAY.on;
+  let u = PRAY.ui;
+  if (!o) {
+    if (u) u.hidden = true;
+    return;
+  }
+  if (!u) {
+    u = PRAY.ui = document.createElement('div');
+    u.id = 'pray';
+    u.setAttribute('role', 'status');
+    u.style.cssText =
+      'position:absolute;left:16px;top:calc(84px + env(safe-area-inset-top));width:min(340px,60vw);box-sizing:border-box;background:rgba(8,40,26,.92);color:#fff;border-radius:12px;padding:12px 16px;text-shadow:none;z-index:3;pointer-events:none;font-size:15px;line-height:1.4';
+    document.querySelector('#hud').append(u);
+  }
+  const s = PRAY_STEPS[o.st],
+    mk = (t, x, k) => {
+      const n = document.createElement(t);
+      n.textContent = x;
+      if (k) n.style.cssText = k;
+      return n;
+    },
+    l = [
+      mk('div', 'Prayer of two rakahs, step ' + (o.st + 1) + ' of ' + PRAY_STEPS.length, 'font-size:13px;color:#ffd97a'),
+      mk('b', s.t, 'display:block;font-size:20px;margin:1px 0 3px')
+    ];
+  if (s.ar) {
+    const a = mk('p', s.ar, 'margin:4px 0 2px;font-size:23px;line-height:1.8;text-align:right');
+    a.lang = 'ar';
+    a.dir = 'rtl';
+    l.push(a, mk('div', s.la + (s.n ? ', ' + s.n : ''), 'font-weight:750;color:#ffd97a'), mk('div', s.en, 'margin-bottom:5px'));
+  }
+  l.push(mk('div', s.d), mk('div', s.r, 'font-size:12.5px;opacity:.8;margin-top:4px'));
+  if (o.st === PRAY_STEPS.length - 1) l.push(mk('div', 'Small details differ between the schools. An imam can show you.', 'font-size:12.5px;margin-top:4px'));
+  u.replaceChildren(...l);
+  u.hidden = false;
+}
+function prayBegin(c) {
+  const P = c.P;
+  PRAY.on = { st: 0, t: 0 };
+  P.v = 0;
+  P.sitting = false;
+  P.yaw = c.qibla();
+  c.look.yaw = P.yaw + Math.PI * 0.72;
+  c.look.d = 3.6;
+  c.look.pitch = 0.22;
+  prayStep(c, 0);
+}
+function prayStep(c, k) {
+  const o = PRAY.on;
+  if (!o) return;
+  if (k >= PRAY_STEPS.length) return prayEnd(c, 1);
+  o.st = Math.max(0, k);
+  o.t = 0;
+  const s = PRAY_STEPS[o.st];
+  if (PRAY.au) {
+    PRAY.au.pause();
+    PRAY.au = null;
+  }
+  if (s.quran && c.save.sound) {
+    PRAY.au = new Audio(c.fatiha);
+    PRAY.au.volume = 0.7;
+    PRAY.au.play().catch(() => {});
+    s.s = 48;
+  }
+  prayCard(c);
+}
+function prayEnd(c, done) {
+  PRAY.on = null;
+  if (PRAY.au) {
+    PRAY.au.pause();
+    PRAY.au = null;
+  }
+  prayCard(c);
+  c.look.d = 5;
+  if (done) {
+    c.save.prayed = 1;
+    c.store();
+    c.toast('That is the prayer', 'Two rakahs, as in Fajr. Dhuhr, Asr and Isha have four, Maghrib has three.', 7);
+  }
+}
+function prayActs(c, acts) {
+  // true while the lesson runs
+  if (PRAY.on) {
+    acts.push(['E', 'Next step', () => prayStep(c, PRAY.on.st + 1)], ['X', 'Stop', () => prayEnd(c)]);
+    if (PRAY.on.st) acts.push(['Q', 'Step back', () => prayStep(c, PRAY.on.st - 1)]);
+    return true;
+  }
+  if (c.canPray()) acts.push(['L', 'Learn how to pray', () => prayBegin(c)]);
+  return false;
+}
+function prayFigure(c, R) {
+  // the player's own figure while the lesson runs; returns the pose number
+  const o = PRAY.on,
+    s = PRAY_STEPS[o.st];
+  R.turn = 0;
+  return typeof s.p === 'number' ? s.p : s.p === 'turn' ? 12 : 0;
+}
+function prayAfter(c, R) {
+  const o = PRAY.on,
+    s = PRAY_STEPS[o.st];
+  if (s.p === 'up') {
+    const k = Math.min(1, o.t / 1.2) * (o.t > 4.5 ? Math.max(0, 1 - (o.t - 4.5)) : 1);
+    for (const [q, n] of [
+      ['L', 1],
+      ['R', -1]
+    ]) {
+      R['ua' + q].rotation.set(-0.55 * k, 0, 0.75 * n * k);
+      R['fa' + q].rotation.set(-2.35 * k, 0, 0);
+    }
+  }
+  if (s.p === 'turn') R.head.rotation.set(0.1, o.t < 1 ? 0 : o.t < 4.2 ? -1.05 : 1.05, 0);
+  if (s.p === 12 && /witness/.test(s.t)) R.faR.rotation.x = -0.8;
+}
+function prayTick(c, dt) {
+  const o = PRAY.on;
+  if (o) {
+    const P = c.P;
+    if (P.v > 0.8 || P.car || c.hush()) prayEnd(c);
+    else {
+      o.t += dt;
+      P.yaw = c.qibla();
+      if (o.t > PRAY_STEPS[o.st].s) prayStep(c, o.st + 1);
+    }
+  }
+  if (!c.playing()) return;
+  const d = new Date(),
+    k = d.toISOString().slice(0, 10);
+  if (k !== PRAY.day) {
+    PRAY.day = k;
+    PRAY.times = prayerTimes(d);
+    PRAY.real = -1;
+  }
+  const now = d.getUTCHours() + d.getUTCMinutes() / 60,
+    h = c.hour(),
+    upto = v => PRAYERS.reduce((n, p, i) => (v >= PRAY.times[p] ? i : n), -1),
+    a = upto(now),
+    b = upto(h);
+  if (PRAY.real < 0) PRAY.real = a + 10;
+  else if (PRAY.real !== a + 10) {
+    PRAY.real = a + 10;
+    if (a >= 0) return call(c, PRAYERS[a], 1);
+  }
+  if (PRAY.last !== b) {
+    const first = PRAY.last === -1 && !PRAY.seen;
+    PRAY.seen = 1;
+    PRAY.last = b;
+    if (!first && b >= 0 && c.kicFar() < 170 && !c.hush()) call(c, PRAYERS[b], 0);
+  }
+}
+function call(c, name, real) {
+  // the words of the call one after the other; the recording too, where there is one
+  c.toast('It is time for ' + name, real ? 'Now, in Kumasi.' : 'By the clock of the game.', 6);
+  if (c.kicFar() > 170 || PRAY.on) return;
+  const l = [...ADHAN];
+  if (name === 'Fajr') l.splice(5, 0, ['الصَّلَاةُ خَيْرٌ مِنَ النَّوْم', 'Prayer is better than sleep']);
+  let u = document.querySelector('#adhan');
+  if (!u) {
+    u = document.createElement('div');
+    u.id = 'adhan';
+    u.setAttribute('role', 'status');
+    u.style.cssText =
+      'position:absolute;left:50%;top:30%;transform:translateX(-50%);width:min(560px,90vw);text-align:center;background:rgba(8,40,26,.82);border-radius:14px;padding:12px 20px;text-shadow:none;color:#fff;pointer-events:none';
+    document.querySelector('#hud').append(u);
+  }
+  PRAY.voice ||= new Audio('snd/adhan.mp3');
+  if (c.save.sound) {
+    PRAY.voice.currentTime = 0;
+    PRAY.voice.volume = 0.7;
+    PRAY.voice.play().catch(() => {});
+  } // silent until there is a recording under that name
+  let i = 0;
+  clearInterval(PRAY.calls);
+  const next = () => {
+    if (i >= l.length || !c.playing()) {
+      u.hidden = true;
+      clearInterval(PRAY.calls);
+      return;
+    }
+    const a = document.createElement('p'),
+      e = document.createElement('p');
+    a.lang = 'ar';
+    a.dir = 'rtl';
+    a.style.cssText = 'margin:0;font-size:30px;line-height:1.7';
+    e.style.cssText = 'margin:0;font-size:17px';
+    [a.textContent, e.textContent] = l[i++];
+    u.replaceChildren(a, e);
+    u.hidden = false;
+  };
+  next();
+  PRAY.calls = setInterval(next, 4200);
+}
+function prayOpen(c) {
+  const d = new Date(),
+    t = prayerTimes(d),
+    now = d.getUTCHours() + d.getUTCMinutes() / 60;
+  let n = PRAYERS.find(p => t[p] > now),
+    left = n ? t[n] - now : 24 - now + prayerTimes(new Date(+d + 864e5)).Fajr;
+  n ||= 'Fajr';
+  const m = Math.round(left * 60);
+  c.close();
+  c.talk(
+    'Prayer times in Kumasi, ' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
+    PRAYERS.map(p => p + ' ' + prayClock(t[p])).join(', ') +
+      '. Sunrise ' +
+      prayClock(t.Sunrise) +
+      '. Next is ' +
+      n +
+      ', in ' +
+      (m > 59 ? Math.floor(m / 60) + ' h ' : '') +
+      (m % 60) +
+      ' min. Worked out from the sun (Muslim World League angles). The mosque’s own notice comes first.',
+    [
+      ['Learn how to pray', () => c.lesson()],
+      ['Close', null]
+    ]
+  );
+}

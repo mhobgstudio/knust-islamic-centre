@@ -1134,6 +1134,29 @@ function gait(k, ph, run) {
     a = w[i % 24] * (1 - t) + w[j] * t;
   return run <= 0 ? a : a * (1 - run) + (r[i % 24] * (1 - t) + r[j] * t) * run;
 }
+const sjE = new THREE.Euler();
+const sjQ = new THREE.Quaternion();
+function sajda(R, k, n) {
+  // arms in the prostration: palms on the floor beside the head, elbows raised and away from the sides
+  const u = R['ua' + k],
+    dn = sY.set(0, -1, 0);
+  sjQ.setFromEuler(sjE.set(R.hip.rotation.x + R.torso.rotation.x, 0, 0)).invert();
+  u.quaternion.setFromUnitVectors(
+    dn,
+    sD
+      .set(0.62 * n, 0.5, 0.45)
+      .normalize()
+      .applyQuaternion(sjQ)
+  );
+  R['fa' + k].quaternion.setFromUnitVectors(
+    dn,
+    sD
+      .set(-0.12 * n, -0.92, 0.42)
+      .normalize()
+      .applyQuaternion(sjQ)
+      .applyQuaternion(sQ.copy(u.quaternion).invert())
+  );
+}
 function poseRig(R, x, y, z, yaw, ph, v, pose = 0) {
   R.pose = pose;
   const run = Math.min(1, Math.max(0, (v - 2) / 1.6)),
@@ -1202,11 +1225,13 @@ function poseRig(R, x, y, z, yaw, ph, v, pose = 0) {
     ]) {
       R['th' + k].rotation.set(q ? -1.06 : -1.95, 0, (q ? 0.08 : 0.2) * n);
       R['sh' + k].rotation.set(q ? 1.8 : 2.28, 0, 0);
-      R['ua' + k].rotation.set(q ? 2.9 : -1.0, 0, (q ? 0.55 : 0.1) * n);
-      R['fa' + k].rotation.set(q ? 0.1 : -0.5, 0, -0.25 * n);
+      R['ua' + k].rotation.set(-1.0, 0, 0.1 * n);
+      R['fa' + k].rotation.set(-0.5, 0, -0.25 * n);
+      if (q) sajda(R, k, n);
     }
     return;
   }
+  if (pose === 11 || pose === 12) return prayPose(R, y, pose, t); // bowing and sitting in prayer, see prayer.js
   if (pose === 10) {
     R.root.position.y = y;
     return wuduPose(R);

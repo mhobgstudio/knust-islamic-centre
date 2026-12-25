@@ -1,0 +1,342 @@
+/* Made easier for everybody: larger text, captions for everything that is said, a game controller, progress on another device, and counts that show
+   which devices struggle. easeInit(c) gets what it needs from the game; both games use it. */
+const EASE = { cap: null, capT: 0, pad: {}, sync: { t: 0, last: '' } };
+const EASE_URL = () =>
+  /(^|\.)knust-open-world\.pages\.dev$|^mhobgstudio\.github\.io$|^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+    ? (window.FRIENDS_URL || 'wss://knust-friends.mhobgstudio.workers.dev').replace(/^ws/, 'http')
+    : '';
+async function easeAsk(what, body) {
+  // one question to the game's small server; null when there is none or it does not answer
+  const u = EASE_URL();
+  if (!u) return null;
+  const c = new AbortController(),
+    t = setTimeout(() => c.abort(), 9000);
+  try {
+    const r = await fetch(u + '/' + what, { method: 'POST', body: JSON.stringify(body), signal: c.signal });
+    return !r.ok ? null : /audio/.test(r.headers.get('Content-Type')) ? await r.arrayBuffer() : await r.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+function easeText(c) {
+  document.body.dataset.text = c.save.text || 0;
+}
+function caption(who, text) {
+  // the words of whoever speaks, at the bottom of the screen
+  const c = EASE.c;
+  if (!c?.save.captions || !text) return;
+  let e = EASE.cap;
+  if (!e) {
+    e = EASE.cap = document.createElement('div');
+    e.id = 'caps';
+    e.setAttribute('role', 'status');
+    document.body.append(e);
+  }
+  e.replaceChildren();
+  if (who) {
+    const b = document.createElement('b');
+    b.textContent = who + ': ';
+    e.append(b);
+  }
+  e.append(text);
+  e.hidden = false;
+  clearTimeout(EASE.capT);
+  EASE.capT = setTimeout(
+    () => {
+      e.hidden = true;
+    },
+    2200 + text.length * 65
+  );
+}
+
+/* ---------- controller: left stick moves, right stick looks ---------- */
+function easePad(dt) {
+  const c = EASE.c,
+    p = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.mapping === 'standard'),
+    S = EASE.pad;
+  if (!p) {
+    if (S.on) {
+      S.on = 0;
+      c.stick.x = c.stick.y = 0;
+    }
+    return;
+  }
+  const ax = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84),
+    [lx, ly, rx, ry] = p.axes.map(ax),
+    b = p.buttons.map(q => q.pressed),
+    was = S.b || [],
+    hit = i => b[i] && !was[i];
+  if (!S.on && !b.some(Boolean) && !lx && !ly && !rx && !ry) return;
+  if (!S.on) {
+    S.on = 1;
+    c.toast('Controller connected', 'A jumps or brakes, X is the first choice on screen, Y gets in and out, Start opens the menu.', 6);
+  }
+  S.b = b;
+  if (lx || ly || rx || ry || b.some(Boolean)) dispatchEvent(new Event('wheel')); // counts as playing, so the pictures do not slow down
+  const btn = [
+    ...document.querySelectorAll('.sheet:not([hidden]) button, .sheet:not([hidden]) select, .sheet:not([hidden]) a, #dlg:not([hidden]) button, #title:not([hidden]) button')
+  ].filter(e => e.offsetParent && !e.disabled);
+  if (btn.length) {
+    // a menu, a talk or the title is open: the cross moves through it, A chooses, B goes back
+    c.stick.x = c.stick.y = 0;
+    const i = btn.indexOf(document.activeElement);
+    if (hit(13) || hit(15)) btn[(i + 1) % btn.length].focus();
+    if (hit(12) || hit(14)) btn[(i + btn.length - 1) % btn.length].focus();
+    if (hit(0)) i < 0 ? btn[0].focus() : btn[i].click();
+    if (hit(1)) document.querySelector('.sheet:not([hidden]) [data-x]')?.click();
+    if (ry) {
+      const s = document.querySelector('.sheet:not([hidden])');
+      if (s) s.scrollTop += ry * 900 * dt;
+    }
+    return;
+  }
+  if (!c.playing()) return;
+  const car = !!c.P.car;
+  c.stick.x = lx;
+  c.stick.y = car ? p.buttons[6].value - p.buttons[7].value || ly : ly;
+  if (rx || ry) c.turn(rx * 620 * dt, ry * 520 * dt);
+  c.keys.Space = b[0] ? 1 : 0;
+  c.keys.ShiftLeft = (car ? b[5] : b[7] || b[10]) ? 1 : 0;
+  const act = k => {
+    const a = c.acts().find(a => k.includes(a[0]));
+    if (a) a[2]();
+    return !!a;
+  };
+  if (hit(2)) act('E') || act('XFGI');
+  if (hit(3)) act('F');
+  if (hit(1)) act('X');
+  if (hit(4)) c.view();
+  if (hit(8)) c.open('map');
+  if (hit(9)) c.open('menu');
+  if (hit(11) && car) c.horn();
+  if (hit(12)) act('I');
+  if (hit(15)) c.chat?.();
+}
+
+/* ---------- progress on another device: kept under a code that only the player knows ---------- */
+const easeData = c => {
+  const { cloud, ...d } = c.save;
+  return { ...d, app: c.app || 'campus' };
+};
+async function easePush(c, soon) {
+  const code = c.save.cloud,
+    S = EASE.sync;
+  if (!code || !EASE_URL()) return;
+  const d = easeData(c),
+    s = JSON.stringify({ ...d, time: 0 });
+  if (s === S.last || (!soon && Date.now() - S.t < 9e4)) return;
+  S.t = Date.now();
+  const r = await easeAsk('save', { code, data: { ...d, savedAt: Date.now() } });
+  if (r?.code) S.last = s;
+}
+async function easePull(c, code) {
+  const r = await easeAsk('save', { code });
+  if (!r?.data) return r ? 'There is no progress under that code. Check the letters.' : 'The server did not answer. Try again in a minute.';
+  if ((r.data.app || 'campus') !== (c.app || 'campus')) return 'That code belongs to the other game.';
+  for (const k of Object.keys(c.save)) delete c.save[k];
+  Object.assign(c.save, r.data, { cloud: r.code });
+  c.store();
+  return '';
+}
+function easeMenu(c) {
+  const box = document.querySelector('#ease');
+  if (!box) return;
+  const el = (t, k, x) => {
+    const e = document.createElement(t);
+    if (k) e.className = k;
+    if (x !== undefined) e.textContent = x;
+    return e;
+  };
+  const row = (name, l, note) => {
+    const r = el('div', 'row'),
+      s = el('span', 'row');
+    s.append(
+      ...l.map(([t, on, f]) => {
+        const b = el('button', on ? '' : 'q', t);
+        b.setAttribute('aria-pressed', !!on);
+        b.onclick = () => {
+          f();
+          c.store();
+          easeText(c);
+          easeMenu(c);
+        };
+        return b;
+      })
+    );
+    r.append(el('b', '', name), s);
+    if (note) r.append(el('small', '', note));
+    return r;
+  };
+  const out = [
+    row(
+      'Text size',
+      ['Normal', 'Large', 'Largest'].map((t, i) => [
+        t,
+        (c.save.text || 0) === i,
+        () => {
+          c.save.text = i;
+        }
+      ])
+    ),
+    row(
+      'Captions',
+      [
+        [
+          'On',
+          c.save.captions,
+          () => {
+            c.save.captions = 1;
+          }
+        ],
+        [
+          'Off',
+          !c.save.captions,
+          () => {
+            c.save.captions = 0;
+          }
+        ]
+      ],
+      'Shows the words of everybody who speaks near you.'
+    )
+  ];
+  if (EASE_URL()) {
+    const d = el('div', 'row'),
+      say = el('small'),
+      i = el('input');
+    i.placeholder = 'Code from your other device';
+    i.maxLength = 14;
+    i.autocomplete = 'off';
+    i.setAttribute('aria-label', 'Code from your other device');
+    i.onkeydown = e => e.stopPropagation();
+    say.setAttribute('role', 'status');
+    d.append(el('b', '', 'Play on another device'));
+    if (c.save.cloud) {
+      const k = el('span', 'code', c.save.cloud.replace(/(.{5})/, '$1 '));
+      k.style.cssText = 'font-weight:850;font-size:21px;letter-spacing:.08em;user-select:text;-webkit-user-select:text';
+      const s = el('button', '', 'Save now'),
+        f = el('button', 'q', 'Stop using this code');
+      s.onclick = async () => {
+        EASE.sync.last = '';
+        await easePush(c, 1);
+        say.textContent = EASE.sync.last ? 'Saved.' : 'The server did not answer. Try again in a minute.';
+      };
+      f.onclick = () => {
+        delete c.save.cloud;
+        c.store();
+        easeMenu(c);
+      };
+      d.append(k, s, f);
+      say.textContent = 'Type this code in the Menu of your other device. Keep it to yourself: whoever has it can open your progress.';
+    } else {
+      const m = el('button', '', 'Get my code');
+      m.onclick = async () => {
+        m.disabled = true;
+        const r = await easeAsk('save', { make: 1, data: easeData(c) });
+        if (r?.code) {
+          c.save.cloud = r.code;
+          c.store();
+          easeMenu(c);
+        } else {
+          m.disabled = false;
+          say.textContent = 'The server did not answer. Try again in a minute.';
+        }
+      };
+      d.append(m);
+      say.textContent = 'No name or email is needed. Your progress is kept under a secret code.';
+    }
+    const g = el('button', 'q', 'Open');
+    g.onclick = async () => {
+      if (!i.value.trim()) return i.focus();
+      g.disabled = true;
+      const e = await easePull(c, i.value);
+      if (e) {
+        say.textContent = e;
+        g.disabled = false;
+      } else location.reload();
+    };
+    d.append(i, g, say);
+    out.push(d);
+    out.push(
+      row(
+        'Help improve the game',
+        [
+          [
+            'On',
+            !c.save.noStats,
+            () => {
+              c.save.noStats = 0;
+            }
+          ],
+          [
+            'Off',
+            c.save.noStats,
+            () => {
+              c.save.noStats = 1;
+            }
+          ]
+        ],
+        'Sends the speed of the game and error messages, without your name.'
+      )
+    );
+    if (c.ai)
+      out.push(
+        el('small', '', 'What you type to students that has no prepared answer is answered by an AI program at Cloudflare. Do not type private things. The answers can be wrong.')
+      );
+  }
+  box.replaceChildren(...out);
+}
+
+/* ---------- counts ---------- */
+function easeCount(c) {
+  if (window.TEST && !window.TEST_STATS) return;
+  let errs = 0;
+  const dev = () => (c.touch ? 'phone' : 'computer'),
+    load = Math.round(performance.now() / 1000),
+    err = m => {
+      if (c.save.noStats || errs++ > 2 || !m) return;
+      easeAsk('stat', { dev: dev(), q: c.q(), err: String(m).slice(0, 120) });
+    };
+  addEventListener('error', e => {
+    if (e.message && e.filename) err(e.message + ' ' + e.filename.split('/').pop() + ':' + e.lineno);
+  });
+  addEventListener('unhandledrejection', e => {
+    const r = e.reason;
+    if (r instanceof Error && !/Abort|NotAllowed|interrupted/i.test(r.name + r.message)) err(r.message);
+  });
+  let n = 0,
+    t0 = 0,
+    sent = 0;
+  EASE.frame = () => {
+    if (!c.playing() || document.hidden || sent > 3) {
+      n = 0;
+      t0 = 0;
+      return;
+    }
+    const t = performance.now();
+    if (!t0) {
+      t0 = t;
+      n = 0;
+      return;
+    }
+    n++;
+    if (t - t0 > 60e3) {
+      sent++;
+      if (!c.save.noStats) easeAsk('stat', { dev: dev(), q: c.q(), fps: Math.round((n / (t - t0)) * 1000), load: sent === 1 ? load : 0 });
+      n = 0;
+      t0 = 0;
+    }
+  };
+}
+function easeInit(c) {
+  EASE.c = c;
+  easeText(c);
+  easeCount(c);
+  setInterval(() => {
+    if (c.playing()) easePush(c);
+  }, 3e4);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) easePush(c, 1);
+  });
+}

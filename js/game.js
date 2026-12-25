@@ -881,6 +881,7 @@ document.addEventListener('visibilitychange', () => {
     for (const a of hallSound.a) a.pause();
   }
 });
+let ttsCap = null;
 
 /* ---------- weather ---------- */
 const WXN = { auto: 'Changing', clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', harmattan: 'Harmattan' };
@@ -1189,10 +1190,24 @@ function deviceVoices() {
   if (!speech.m.length) speech.m = l;
   return true;
 }
-function sayAloud(text, fem, i, vol = 1) {
-  // resolves when the words have been spoken, or at once when the device has no voice; false if it said nothing
+function sayAloud(text, fem, i, vol = 1, who = WHO(i)) {
+  // resolves when the words have been spoken; false if nothing was said. Own recorded voice first, then the device, then claude.ai
   text = plainWords(text);
-  if (!text || !save.sound || vol < 0.05 || khutbah()) return Promise.resolve(false);
+  if (!text || vol < 0.05 || khutbah()) return Promise.resolve(false);
+  caption(whoName(who, i), text);
+  if (!save.sound) return Promise.resolve(false);
+  const run = speech.run;
+  speech.busy++;
+  return voxSay(AC, master, who, text.startsWith('Looking for the photo spots?') ? SAY.photo : text, vol, fileUrl, () => run === speech.run && !khutbah())
+    .finally(() => speech.busy--)
+    .then(ok => (ok || run !== speech.run ? ok : deviceSay(text, fem, i, vol)))
+    .then(ok => {
+      if (!ok && ttsCap && AC && run === speech.run && vol > 0.5)
+        ttsCap.speak(text, { voice: (fem ? ['airy', 'glassy'] : ['rounded', 'buttery'])[i % 2], language: 'en' }).catch(() => {});
+      return ok;
+    });
+}
+function deviceSay(text, fem, i, vol) {
   try {
     if (!deviceVoices()) return Promise.resolve(false);
   } catch (e) {
@@ -1212,7 +1227,7 @@ function sayAloud(text, fem, i, vol = 1) {
     speech.busy++;
     u.voice = l[Math.floor(h2(i, 5) * l.length)];
     u.lang = u.voice.lang;
-    u.pitch = (fem ? 1.08 : 0.72) + h2(i, 6) * 0.3;
+    u.pitch = (fem ? 1 : 0.86) + h2(i, 6) * 0.14;
     u.rate = 0.92 + h2(i, 7) * 0.2;
     u.volume = Math.min(1, vol);
     u.onend = () => end(true);
@@ -1222,6 +1237,7 @@ function sayAloud(text, fem, i, vol = 1) {
 }
 function quiet() {
   speech.run++;
+  voxQuiet();
   try {
     speechSynthesis.cancel();
   } catch (e) {}
@@ -1508,7 +1524,6 @@ function peopleTick(dt) {
 }
 const SALAM = 'Assalamu alaikum wa rahmatullahi wa barakatuh',
   REPLY = 'Wa alaikumus salam wa rahmatullahi wa barakatuh';
-let salaamN = 0;
 const SALAAM = [
   'Is this your first time in a mosque? You are welcome. There is a stand in the lobby for visitors.',
   'The library is down in the basement.',
@@ -1605,6 +1620,7 @@ const greetable = v =>
   v && !v.talk
     ? {
         v,
+        o: v,
         i: v.i,
         x: v.x,
         z: v.z,
@@ -1613,12 +1629,12 @@ const greetable = v =>
           return P.y;
         }
       }
-    : (k => (k < 0 ? null : { i: CREW.rec + k, x: reciters[k].x, z: reciters[k].z, y: reciters[k].y, h: 0.62 }))(
+    : (k => (k < 0 ? null : { o: reciters[k], i: CREW.rec + k, x: reciters[k].x, z: reciters[k].z, y: reciters[k].y, h: 0.62 }))(
         JUM.on ? -1 : reciters.findIndex(q => Math.abs(q.y - P.y) < 1 && Math.hypot(q.x - P.x, q.z - P.z) < 1.9)
       );
 function greetBack(g, line) {
   const l = JUM.on ? SALAAM : SALAAM.concat('The brothers are reciting inside. Go and sit with them.'),
-    t = line || REPLY + '. ' + l[salaamN++ % l.length],
+    t = line || REPLY + '. ' + l[(g.i + ((g.o.met = (g.o.met || 0) + 1) % 2) * 3) % l.length],
     b = { x: g.x, z: g.z, h: g.h, Y: () => g.y + hillH(g.x, g.z) };
   bubble(b, t, 3 + t.length * 0.05);
   sayAloud(t, femOf(g.i), g.i);
@@ -1659,7 +1675,8 @@ let acts = [],
 function findActs() {
   acts = [];
   const p = KIC.local(P.x, P.z);
-  if (!wuduActs(acts)) {
+  if (PRAY.on) prayActs(CORE, acts);
+  else if (!wuduActs(acts)) {
     if (P.sitting) acts.push(['X', 'Stand up', standUp], ...(JUM.on ? [] : [['E', 'Open the Quran', () => openSheet('quran')]]));
     else {
       const far = l => Math.min(1.7, ...(l || []).filter(q => Math.abs(q[2] - P.y) < 1).map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))),
@@ -1730,6 +1747,7 @@ function findActs() {
               ]
         );
       if (inB || Math.abs(P.vy) < 0.1) seatActs(acts);
+      prayActs(CORE, acts);
     }
   }
   const k = acts.map(a => a[1]).join('|');
@@ -1819,6 +1837,9 @@ const LOOK0 = {
   h: 1
 };
 let me = Object.assign({}, LOOK0, save.look || {});
+const fileUrl = async f => f,
+  WHO = i => (i === 900 ? (me.fem ? 'meF' : 'meM') : i >= 700 ? (femOf(i - 700) ? 'pF' : 'pM') + ((i - 700) % 4) : i >= CREW.walk ? 'v' + (i - CREW.walk) : 'r' + (i - CREW.rec)); // whose recordings
+const whoName = (w, i) => (w.startsWith('me') ? 'You' : /^p[FM]/.test(w) ? nickOf([...net.peers.values()].find(o => o.i === i - 700)?.s?.n) : femOf(i) ? 'A sister' : 'A brother');
 const wear = () => {
   if (WUDU.on && !me.fem) return wuduWear(me);
   const d = { ...me };
@@ -1898,7 +1919,7 @@ function drawMe() {
 
 /* ---------- friends: up to twelve people in one room ---------- */
 const EMO = [SALAM, REPLY, 'Follow me', 'Wait for me', 'Meet in the lobby', 'Sit here', 'JazakAllahu khairan', 'Alhamdulillah'];
-const poseOf = n => ([0, 2, 4, 5, 7, 9, 10].includes(n) ? n : 0);
+const poseOf = n => ([0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(n) ? n : 0);
 async function netStart() {
   if (net.tried || !ON_SITE) return;
   net.tried = 1;
@@ -2322,6 +2343,8 @@ function openSheet(n) {
   if (n === 'menu') {
     drawVisit();
     drawExtras();
+    easeMenu(CORE);
+    drawPrayers();
   }
   if (n === 'me') drawMe();
   $('#' + n + ' [data-x]').focus({ preventScroll: true });
@@ -2368,6 +2391,62 @@ function drawExtras() {
     })
   );
   drawFriends();
+}
+
+/* ---------- prayer times, the lesson, and what makes the game easier: shared with the campus game ---------- */
+const CORE = {
+  app: 'centre',
+  P,
+  look,
+  save,
+  store,
+  toast,
+  keys,
+  stick,
+  touch,
+  turn,
+  chime,
+  resolve,
+  q: () => q,
+  hour: () => hour,
+  acts: () => acts,
+  dlg: () => null,
+  playing: () => playing,
+  view: toggleView,
+  horn() {},
+  open: n => (sheet ? closeSheet() : openSheet(n === 'map' ? 'menu' : n)),
+  close: closeSheet,
+  chat: () => chatOpen(true),
+  hush: () => khutbah(),
+  qibla: () => KIC.S.rot + Math.PI,
+  fatiha: 'snd/quran/ar/001.mp3',
+  kicFar: () => Math.hypot(P.x - KIC.S.x, P.z - KIC.S.z),
+  canPray: () => {
+    const p = KIC.local(P.x, P.z);
+    return !!inB && !P.sitting && !JUM.on && P.y > KIC.B + 0.5 && p[1] < 13 && !KIC.wet(p);
+  },
+  lesson() {
+    closeSheet();
+    if (JUM.want || JUM.on) jumToggle(false);
+    if (!this.canPray()) {
+      const [x, z] = KIC.S.w(-1, -4);
+      warp(x, z, this.qibla(), KIC.G);
+    }
+    prayBegin(this);
+  }
+}; // the lesson needs a quiet hall, so it switches to a normal day
+function drawPrayers() {
+  const p = el('p'),
+    b = el('button', '', 'Learn how to pray');
+  p.style.margin = 0;
+  b.onclick = () => CORE.lesson();
+  prayOpen({
+    close() {},
+    talk: (h, t) => {
+      p.textContent = h + ': ' + t;
+    }
+  });
+  $('#prayers').replaceChildren(p, b);
 }
 
 /* ---------- one step of the world ---------- */
@@ -2455,6 +2534,7 @@ function step(dt) {
   seatHold();
   const hide = !playing || fp || look.cd < 0.62;
   poseRig(rigs[0], P.x, hide ? -40 : P.y, P.z, P.yaw, P.ph, P.v, myPose());
+  if (PRAY.on) prayAfter(CORE, rigs[0]);
   if (hide) crowd.vis[0] = 0;
   else commitRig(0);
   flushCrowd();
@@ -2465,11 +2545,12 @@ function step(dt) {
     roomTick(dt);
     visitTick();
     birds(dt);
+    prayTick(CORE, dt);
   }
   if (sayT > 0 && (sayT -= dt) <= 0) ui.say.hidden = true;
   if (toastT > 0 && (toastT -= dt) <= 0) ui.toast.classList.remove('on');
 }
-const myPose = () => (WUDU.on ? 10 : P.seat ? 9 : P.sitting ? (JUM.on ? 5 : 4) : P.air > 0.06 ? 2 : 0);
+const myPose = () => (WUDU.on ? 10 : PRAY.on ? prayFigure(CORE, rigs[0]) : P.seat ? 9 : P.sitting ? (JUM.on ? 5 : 4) : P.air > 0.06 ? 2 : 0);
 let birdT = 3;
 function birds(dt) {
   if ((birdT -= dt) < 0) {
@@ -2493,7 +2574,7 @@ function camera(dt) {
     near.length = 0;
     for (const s of solids) if (s.h > 2 && Math.hypot(s.x - P.x, s.z - P.z) < Math.hypot(s.hw, s.hd) + 22) near.push(s);
   }
-  const ty = P.y + (WUDU.on ? 0.72 : P.seat ? 1.24 : P.sitting ? 0.95 : 1.55),
+  const ty = P.y + (WUDU.on ? 0.72 : PRAY.on ? 1 : P.seat ? 1.24 : P.sitting ? 0.95 : 1.55),
     cp = Math.cos(look.pitch),
     dx = -Math.sin(look.yaw) * cp,
     dz = -Math.cos(look.yaw) * cp,
@@ -2623,9 +2704,11 @@ for (const k of ['keydown', 'pointerdown', 'pointermove', 'touchmove', 'wheel'])
     { passive: true }
   );
 function frame() {
-  if (!pace(P.v > 0.1 || P.air > 0 || !!WUDU.on)) return;
+  if (!pace(P.v > 0.1 || P.air > 0 || !!WUDU.on || !!PRAY.on)) return;
   const raw = clock.getDelta(),
     dt = Math.min(raw, PACE.hz < 20 ? 0.08 : 0.05);
+  EASE.frame?.();
+  easePad(dt);
   if (sheet) {
     hallRecite(dt);
     netTick(dt);
@@ -2728,6 +2811,7 @@ async function boot() {
   wetInit();
   wearMe();
   signsInit({ open: openSheet, close: closeSheet });
+  easeInit(CORE);
   wuduInit({
     P,
     scene,
@@ -2804,6 +2888,7 @@ boot().catch(e => {
 });
 if (window.TEST)
   window.GAME = {
+    CORE,
     WUDU,
     pace,
     PACE,
