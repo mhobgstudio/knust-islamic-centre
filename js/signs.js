@@ -447,14 +447,20 @@ function giftInit() {
 
 /* what a player can do beside a stand; p: place in the centre's own frame, y: height of the feet */
 function signsActs(acts, p, y, open) {
-  if (!(KIC.signs || []).some(s => Math.abs(y - s[2]) < 1 && Math.hypot(p[0] - s[0] - s[3] * 0.4, p[1] - s[1] - s[4] * 0.4) < 1.8)) return false;
+  const w = KIC.S.w(p[0], p[1]);
+  if (
+    !(KIC.signs || []).some(s => Math.abs(y - s[2]) < 1 && Math.hypot(p[0] - s[0] - s[3] * 0.4, p[1] - s[1] - s[4] * 0.4) < 1.8) &&
+    !(KIC.far || []).some(s => Math.abs(y - s[2]) < 1 && Math.hypot(w[0] - s[0], w[1] - s[1]) < 1.8)
+  )
+    return false;
   acts.push(['E', 'Read the signs', () => open('signs')], ['Q', 'Take a Quran', () => open('gift')]);
   return true;
 }
 
 /* a stand: a tall printed board on two feet, with a small table of Qurans beside it. f: the way it faces (0 front, 1 south, -1 north); both: printed on the back too */
 function signsStand(S, bx, G, x, z, f = 0, both = false) {
-  (KIC.signs ||= []).push([x, z, G, f, f ? 0 : 1]);
+  if (S === KIC.S) (KIC.signs ||= []).push([x, z, G, f, f ? 0 : 1]);
+  else (KIC.far ||= []).push([...S.w(x + f * 0.4, z + (f ? 0 : 0.4)), G]);
   const k = paintSign('kSigns', 420, 960, (g, w, h) => {
     const l = g.createLinearGradient(0, 0, 0, h);
     l.addColorStop(0, '#081028');

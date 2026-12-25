@@ -6,7 +6,7 @@ A 3D walk through the Islamic Centre (central mosque) of KNUST in Kumasi, Ghana.
 
 You arrive on the drive and are free to go anywhere: the forecourt, the lobby, the prayer hall, the sisters' floor, the ablution rooms with their mirrors, the basement library and conference room, and the grounds. When you arrive it is Friday: the hall is full and the imam gives the khutbah. A button changes to a normal day, when reciters sit on the carpet and their voices carry outside. Nine small things to do lead you round the building. You can sit down, open the Quran in Arabic and English with recitation, and read the guide that stands on the shelf.
 
-Visitors who are new to Islam can start at a Signs stand. There are five: in the lobby, beside the entrance, at both car parks and on the drive. Each has ten cards, each with a verse of the Quran, what people have found out since, a note on how the verse is read, and a question.
+Visitors who are new to Islam can start at a Signs stand. There are eleven: beside the entrance, at both car parks, on the drive and at the road, on the paths behind the building, in the lobby, by the stairs, in the basement and on the sisters' floor. Each has ten cards, each with a verse of the Quran, what people have found out since, a note on how the verse is read, and a question.
 
 Beside every stand is a table of free Qurans. Choose a language and download the whole Quran in Arabic with that translation: English, French, Spanish, Portuguese, Indonesian, Urdu, Hindi, Bengali or Chinese.
 

@@ -1238,7 +1238,7 @@ const SALAAM = [
 const VISIT = [
   { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [9.6, 17.4, 0], r: 2.6 },
   { id: 'shoes', t: 'Go in without shoes', d: 'They come off at the door and wait on the rack.', at: [3, 13, 0.72] },
-  { id: 'signs', t: 'Look at a Signs stand', d: 'They stand by the way in, at the car parks and in the lobby.', at: [3.8, 6.6, 0.72] },
+  { id: 'signs', t: 'Look at a Signs stand', d: 'They stand outside, at the car parks and on every floor.', at: [3.8, 6.6, 0.72] },
   { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [12.6, -6.4, 0.72] },
   { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
   { id: 'sit', t: 'Sit in the prayer hall', d: 'Find a place on the carpet and listen.', at: [-1.5, -6, 0.72] },

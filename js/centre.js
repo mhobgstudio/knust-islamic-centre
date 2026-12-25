@@ -2590,6 +2590,12 @@ function kicGrounds(S, { bx, step, floor, fr, solidY, slope }) {
   signsStand(S, bx, 0.06, -12.9, F + 12.4, 1, true);
   signsStand(S, bx, 0.06, 15.0, F + 12.4, -1, true);
   signsStand(S, bx, 0.1, 6.2, F + 33, 0, true);
+  signsStand(S, bx, 0.06, -4.4, F + 35, 0, true); // where the drive meets the road
+  signsStand(S, bx, KIC.low, 17.2, -8.4, 1, true);
+  signsStand(S, bx, KIC.low, -19.9, -7, 1, true); // the paths behind the building, south and north
+  signsStand(S, bx, B, 4.0, -3, -1);
+  signsStand(S, bx, G, 5.75, -1.2, 1);
+  signsStand(S, bx, KIC.F2, 13.95, 2.6, -1); // basement hall, the way from the lobby to the stairs, landing of the sisters' floor
   for (let i = 0; i < 8; i++) {
     const x = i ? XS + 27 + (i % 3) * 1.4 : XS + 6.6 + 1.2,
       z = i ? 16 - i * 5 : -8,
