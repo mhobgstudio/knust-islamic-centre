@@ -163,3 +163,6 @@ body.touch #talk.open #log{max-height:62px}
 #gift>div{max-width:620px;margin:0 auto;padding:22px;display:grid;gap:14px}#gift p{margin:0;font-size:17px;line-height:1.5}#gift label{font-weight:800;font-size:17px}#gift select{width:100%;min-height:52px;font-size:19px;padding:0 12px;border-radius:10px;border:0;background:#fbf6e9;color:#14261c}#gGet{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 18px;border-radius:10px;background:#ffd23c;color:#1d1a08;font-weight:800;font-size:18px;text-align:center;text-decoration:none}#gGet:focus-visible,#gift select:focus-visible{outline:3px solid #fff;outline-offset:2px}#gift #gWho{font-size:15px;margin-top:-6px}#gSay{min-height:1.5em;font-weight:700}
 /* the layer that holds the buttons lets a finger through, so a swipe reaches the view */
 #touch{pointer-events:none}#stick,#tb button{pointer-events:auto}
+
+/* words over somebody's head */
+.bub{position:fixed;left:0;top:0;max-width:230px;padding:6px 11px;border-radius:12px;background:rgba(255,255,255,.94);color:#1a1f24;font-size:13px;line-height:1.35;text-shadow:none;pointer-events:none;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.25)}

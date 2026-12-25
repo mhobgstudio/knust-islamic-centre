@@ -5,7 +5,34 @@
    The English is a computer voice, the surah in k3 is a real recitation. */
 const JUM_TALKS = [
   // seconds, title, [start, part (0: the imam sits down for a moment), Arabic, English, source]
-  [89.8, 'Friday khutbahs from many countries', [[0, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'A recording']]],
+  [
+    89.8,
+    'Friday khutbahs from many countries',
+    [
+      // the country of each imam as the recording's own video shows it; the last number is the flag in tex/imam_flags.webp (from flag-icons, MIT)
+      [0, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'South Korea', 0],
+      [1.57, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'India', 1],
+      [4.6, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Albania', 2],
+      [9.63, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'New Zealand', 3],
+      [12.73, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Saudi Arabia', 4],
+      [14.87, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Mali', 5],
+      [20.2, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Tunisia', 6],
+      [25.13, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Nigeria', 7],
+      [27.83, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Germany', 8],
+      [33.5, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Kuwait', 9],
+      [39.17, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Russia', 10],
+      [43.93, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'United States', 11],
+      [47.4, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Colombia', 12],
+      [52, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Somalia', 13],
+      [56.8, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Egypt', 14],
+      [60.7, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Ethiopia', 15],
+      [64.23, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'England', 16],
+      [68.5, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Brazil', 17],
+      [72.47, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Japan', 18],
+      [76.3, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Morocco', 19],
+      [82.13, 1, 'خطبة الجمعة', 'Friday khutbahs from many countries', 'Bosnia and Herzegovina', 20]
+    ]
+  ],
   [141.5, 'The Last Sermon of the Prophet ﷺ', [[0, 1, 'خطبة الوداع', 'The Last Sermon of the Prophet ﷺ, in English', 'A recording']]],
   [
     172.6,
@@ -869,6 +896,7 @@ function jumToggle(on = !JUM.on, own = true) {
           6
         ));
   } else {
+    if (JUM.bisht) JUM.bisht.G0.visible = false;
     for (const s of JUM.near) if (s) jumShow(s, true);
     JUM.near = [];
     e.setHour(JUM.back);
@@ -1043,8 +1071,217 @@ function jumSound(dt) {
         box.children[i].textContent = f;
         box.children[i].hidden = !f;
       }));
+  if (show) {
+    let f = box.querySelector('.flag');
+    if (!f) {
+      f = document.createElement('div');
+      f.className = 'flag';
+      f.style.cssText = 'width:72px;height:54px;margin:2px auto 7px;border-radius:5px;background-size:700% 300%;box-shadow:0 0 0 1px rgba(255,255,255,.35)';
+      box.append(f);
+      box.style.display = 'grid';
+      f.style.order = -1;
+      JUM.env.url('tex/imam_flags.webp').then(u => {
+        f.style.backgroundImage = 'url(' + u + ')';
+      });
+    }
+    f.hidden = c[5] === undefined;
+    box.style.display = f.hidden ? '' : 'grid';
+    f.style.display = f.hidden ? 'none' : '';
+    if (!f.hidden) {
+      f.style.backgroundPosition = ((c[5] % 7) / 6) * 100 + '% ' + (Math.floor(c[5] / 7) / 2) * 100 + '%';
+      f.setAttribute('role', 'img');
+      f.setAttribute('aria-label', 'Flag of ' + c[4]);
+      box.children[2].style.justifySelf = 'center';
+    }
+  } else box.style.display = '';
 }
 const jumCue = () => JUM_TALKS[JUM.k][2].findLast(c => c[0] <= JUM.t + 0.05);
+
+/* the imam's bisht: an open black cloak over the thobe, wide gold embroidery down both edges, round the neck and at the cuffs. It follows the bones of his figure. */
+function jumBisht(R, sit) {
+  if (!JUM.bisht) {
+    const P2 = Math.PI * 2,
+      gold = document.createElement('canvas');
+    gold.width = 64;
+    gold.height = 128;
+    {
+      const g = gold.getContext('2d');
+      g.fillStyle = '#b98a2c';
+      g.fillRect(0, 0, 64, 128);
+      g.strokeStyle = '#ffe08a';
+      g.lineWidth = 3;
+      for (const x of [4, 60]) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x, 128);
+        g.stroke();
+      }
+      for (let y = 0; y < 128; y += 32) {
+        g.beginPath();
+        g.moveTo(32, y);
+        g.lineTo(50, y + 16);
+        g.lineTo(32, y + 32);
+        g.lineTo(14, y + 16);
+        g.closePath();
+        g.stroke();
+        g.fillStyle = '#f7d06c';
+        g.beginPath();
+        g.arc(32, y + 16, 5, 0, P2);
+        g.fill();
+        g.fillStyle = '#7d5714';
+        for (const x of [12, 52]) {
+          g.beginPath();
+          g.arc(x, y, 3, 0, P2);
+          g.fill();
+        }
+      }
+      g.strokeStyle = 'rgba(90,60,12,.5)';
+      g.lineWidth = 1;
+      for (let y = 0; y < 128; y += 4) {
+        g.beginPath();
+        g.moveTo(8, y);
+        g.lineTo(56, y);
+        g.stroke();
+      }
+    }
+    const tx = new THREE.CanvasTexture(gold);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    tx.anisotropy = 4;
+    const black = new THREE.MeshStandardMaterial({ color: 0x0d0d10, roughness: 0.82, side: THREE.DoubleSide }),
+      au = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.42, metalness: 0.35, emissive: 0x3a2806, side: THREE.DoubleSide });
+    const sheet = (rows, C, at) => {
+      const p = [],
+        u = [],
+        ix = [];
+      rows.forEach((r, j) => {
+        for (let i = 0; i <= C; i++) {
+          const q = at(r, i / C);
+          p.push(q[0], q[1], q[2]);
+          u.push(q[3], q[4]);
+        }
+      });
+      for (let j = 0; j < rows.length - 1; j++)
+        for (let i = 0; i < C; i++) {
+          const a = j * (C + 1) + i,
+            c = a + C + 1;
+          ix.push(a, c, a + 1, a + 1, c, c + 1);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      return g;
+    };
+    const on = (r, a, o = 0) => {
+      const c = Math.cos(a);
+      return [Math.sin(a) * (r[1] + o), r[0], c * ((c > 0 ? r[2] : r[3]) + o)];
+    }; // rows: height, half width, front, back, half angle of the opening
+    const top = [
+        [0.625, 0.078, 0.08, 0.095, 0.95],
+        [0.6, 0.1, 0.096, 0.115, 0.8],
+        [0.565, 0.158, 0.13, 0.14, 0.62],
+        [0.525, 0.212, 0.16, 0.168, 0.5],
+        [0.47, 0.232, 0.19, 0.182, 0.44],
+        [0.38, 0.232, 0.2, 0.18, 0.41],
+        [0.25, 0.23, 0.196, 0.178, 0.4],
+        [0.1, 0.232, 0.196, 0.185, 0.4],
+        [-0.06, 0.252, 0.206, 0.205, 0.39]
+      ],
+      low = [
+        [-0.06, 0.252, 0.206, 0.205, 0.39],
+        [-0.25, 0.275, 0.222, 0.228, 0.39],
+        [-0.5, 0.3, 0.24, 0.25, 0.39],
+        [-0.75, 0.318, 0.255, 0.268, 0.39],
+        [-0.86, 0.325, 0.26, 0.275, 0.39]
+      ],
+      G0 = new THREE.Group(),
+      L = [];
+    const put = (g, m, bone, k) => {
+        const q = new THREE.Mesh(g, m);
+        q.matrixAutoUpdate = false;
+        q.frustumCulled = false;
+        q.castShadow = true;
+        G0.add(q);
+        L.push([q, bone, k]);
+      },
+      W = 0.068;
+    for (const [rows, k] of [
+      [top, 0],
+      [low, 1]
+    ]) {
+      put(
+        sheet(rows, 40, (r, t) => [...on(r, r[4] + t * (P2 - 2 * r[4])), t, 0]),
+        black,
+        'torso',
+        k
+      );
+      for (const s of [1, -1])
+        put(
+          sheet(rows, 5, (r, t) => [...on(r, s * (r[4] - 0.012 + (t * W) / (r[1] * 0.55 + r[2] * 0.45)), 0.007), t, r[0] / W / 2]),
+          au,
+          'torso',
+          k
+        );
+    }
+    put(
+      sheet(top.slice(0, 2), 30, (r, t) => [...on(r, r[4] + t * (P2 - 2 * r[4]), 0.007), r[0] > 0.61 ? 0 : 1, t * 5]),
+      au,
+      'torso',
+      0
+    ); // round the neck
+    const tube = (rows, m, bone) =>
+      put(
+        sheet(rows, 20, (r, t) => [Math.sin(t * P2) * r[1], r[0], Math.cos(t * P2) * r[1], m === au ? (r[0] - rows[0][0]) / (rows[rows.length - 1][0] - rows[0][0]) : 0, t * 6]),
+        m,
+        bone,
+        0
+      );
+    for (const s of ['L', 'R']) {
+      tube(
+        [
+          [0.062, 0.012],
+          [0.05, 0.06],
+          [0.02, 0.092],
+          [-0.05, 0.103],
+          [-0.18, 0.106],
+          [-0.31, 0.108]
+        ],
+        black,
+        'ua' + s
+      );
+      tube(
+        [
+          [0.055, 0.07],
+          [0.02, 0.102],
+          [-0.08, 0.112],
+          [-0.17, 0.126],
+          [-0.225, 0.136]
+        ],
+        black,
+        'fa' + s
+      );
+      tube(
+        [
+          [-0.168, 0.131],
+          [-0.226, 0.141]
+        ],
+        au,
+        'fa' + s
+      );
+    }
+    crowd.mesh.parent.add(G0);
+    JUM.bisht = { G0, L };
+  }
+  const { G0, L } = JUM.bisht;
+  G0.visible = R.root.position.y > -20;
+  for (const [m, b, k] of L) {
+    m.visible = !(k && sit);
+    m.matrix.copy(R[b].matrixWorld);
+    m.matrixWorldNeedsUpdate = true;
+  }
+}
 function jumImam() {
   const e = JUM.env,
     R = rigs[e.rec],
@@ -1059,7 +1296,8 @@ function jumImam() {
     R.uaL.rotation.set(-0.6, 0, 0.1);
     R.uaR.rotation.set(-0.6, 0, -0.1);
     R.head.rotation.set(0.12, Math.sin(t * 0.31) * 0.2, 0);
-    return commitRig(e.rec);
+    commitRig(e.rec);
+    return jumBisht(R, true);
   }
   // he stands inside the pulpit, its front hiding his legs
   const [x, z] = S.w(M0.x + 0.6, M0.z + 0.42),
@@ -1082,6 +1320,7 @@ function jumImam() {
     R.faR.rotation.set(-0.95 - Math.sin(t * 2.3) * 0.16 * say - say * 0.25, 0, 0.1);
   }
   commitRig(e.rec);
+  jumBisht(R, false);
 }
 function jumTick(dt) {
   const e = JUM.env;

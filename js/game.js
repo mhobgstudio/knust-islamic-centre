@@ -319,6 +319,19 @@ function solidsBy(x, z) {
   }
   return SGRID.m.get(Math.floor(x / 40) * 4096 + Math.floor(z / 40)) || NONE;
 }
+const CGRID = { n: 0, m: new Map() };
+function circlesBy(x, z) {
+  for (; CGRID.n < circles.length; CGRID.n++) {
+    const c = circles[CGRID.n],
+      R = c.r + 3;
+    for (let i = Math.floor((c.x - R) / 20); i <= Math.floor((c.x + R) / 20); i++)
+      for (let j = Math.floor((c.z - R) / 20); j <= Math.floor((c.z + R) / 20); j++) {
+        const k = i * 1000 + j;
+        (CGRID.m.get(k) || CGRID.m.set(k, []).get(k)).push(c);
+      }
+  }
+  return CGRID.m.get(Math.floor(x / 20) * 1000 + Math.floor(z / 20)) || NONE;
+}
 function resolve(o, r, y = 0) {
   let hit = 0;
   for (let k = 0; k < 2; k++) {
@@ -331,7 +344,7 @@ function resolve(o, r, y = 0) {
         hit = Math.max(hit, Math.hypot(...p));
       }
     }
-    for (const c of circles) {
+    for (const c of circlesBy(o.x, o.z)) {
       if (c.soft) continue;
       const dx = o.x - c.x,
         dz = o.z - c.z,
@@ -368,6 +381,7 @@ const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, v: 0, ph: 0, car: null };
 const look = { yaw: 0, pitch: 0.16, d: 5, cd: 5 };
 const keys = {};
 const stick = { x: 0, y: 0 };
+let inPano = null;
 let hour = save.time;
 let night = 0;
 let T = 0;
@@ -400,6 +414,10 @@ function beep(f, d = 0.15, type = 'sine', v = 0.12, f2) {
   o.stop(t + d);
 }
 const chime = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'triangle', 0.14), i * 90));
+function surfaceY(x, z) {
+  const s = surface(x, z);
+  return s === 1 ? 0.15 : s === 2 ? 0.1 : 0.05;
+}
 {
   const s = $('#stick'),
     k = s.firstElementChild;
@@ -444,6 +462,9 @@ const hideRig = i => {
     crowd.vis[i] = 0;
   }
 };
+
+/* ---------- conversation panel ---------- */
+let dlg = null;
 
 /* ---------- sound ---------- */
 let nb;
@@ -871,6 +892,42 @@ function setWeather(k) {
   toast('Weather: ' + WXN[k]);
   drawExtras();
 }
+const bubbles = [];
+function bubble(n, text, secs = 4.5) {
+  if (Math.hypot(n.x - P.x, n.z - P.z) > 16 || !playing || dlg || sheet) return;
+  let b = bubbles.find(q => q.n === n) || bubbles.find(q => q.t <= 0);
+  if (!b) {
+    if (bubbles.length > 2) return;
+    b = { e: el('div', 'bub') };
+    document.body.append(b.e);
+    bubbles.push(b);
+  }
+  b.n = n;
+  b.t = secs;
+  b.e.textContent = text;
+}
+function drawBubbles(dt) {
+  for (const b of bubbles) {
+    if (b.t <= 0) {
+      b.e.hidden = true;
+      continue;
+    }
+    b.t -= dt;
+    const n = b.n;
+    if (dlg || sheet || inPano || Math.hypot(n.x - P.x, n.z - P.z) > 18) {
+      b.e.hidden = true;
+      continue;
+    }
+    tmpB.set(n.X ?? n.x, (n.Y ? n.Y() : surfaceY(n.x, n.z)) + 2.05 * n.h, n.Z ?? n.z).project(cam);
+    if (tmpB.z > 1 || Math.abs(tmpB.x) > 1.05) {
+      b.e.hidden = true;
+      continue;
+    }
+    b.e.hidden = false;
+    b.e.style.transform = `translate(-50%,-100%) translate(${(((tmpB.x + 1) * innerWidth) / 2).toFixed(0)}px,${(((1 - tmpB.y) * innerHeight) / 2).toFixed(0)}px)`;
+  }
+}
+const tmpB = new V3();
 
 /* ---------- character creator ---------- */
 const SK2 = [0x3d261a, 0x4a2f20, 0x5a3a28, 0x6b4630, 0x7a5138, 0x94674a, 0xb98a68, 0xd9b08f];
@@ -964,6 +1021,104 @@ const num = (v, a, b, d = 0) => (typeof v === 'number' && isFinite(v) ? clamp(v,
 const col = v => num(v, 0, 0xffffff, 0x888888) | 0;
 const nickOf = n => (typeof n === 'string' && n.trim() ? n.replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 14) || 'Student' : 'Student');
 
+/* ---------- speaking out loud: the player, friends and everybody else have a voice of their own from the device, with the words over their heads. Nobody else speaks while the imam gives the khutbah. ---------- */
+const khutbah = () => JUM.on && !!JUM.env && jumHear() > 0.15;
+function hushed() {
+  if (!khutbah()) return false;
+  toast('The imam is giving the khutbah', 'Everyone else is quiet now. You can speak on a normal day (K) or away from the Islamic Centre.', 4);
+  return true;
+}
+const speech = { f: null, m: null, busy: 0, run: 0 };
+const meB = {
+  me: 1,
+  h: 1,
+  get x() {
+    return P.x;
+  },
+  get z() {
+    return P.z;
+  },
+  Y: () => P.y + hillH(P.x, P.z)
+};
+const peerB = o =>
+  (o.bub ||= {
+    h: 1,
+    get x() {
+      return o.x;
+    },
+    get z() {
+      return o.z;
+    },
+    Y: () => (o.y || 0) + hillH(o.x, o.z)
+  });
+const plainWords = t =>
+  t
+    .replace(/^[^()]*\(([^)]*)\)\s+/, '$1. ')
+    .replace(/\s*Yɛbɛhyia bio\.?/g, '')
+    .replace(/ɛ/g, 'e')
+    .replace(/Ɛ/g, 'E')
+    .replace(/ɔ/g, 'o')
+    .replace(/["“”]/g, '')
+    .trim();
+function deviceVoices() {
+  // the device's English voices, women and men apart where their names tell
+  const l = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  if (!l.length) return false;
+  if (speech.n === l.length) return true;
+  speech.n = l.length;
+  const W =
+      /female|woman|aria|\bava|jenny|michelle|zira|hazel|susan|samantha|karen|moira|tessa|fiona|victoria|\bkate|serena|allison|joanna|salli|natasha|clara|libby|maisie|sonia|neerja|catherine|linda|heera|emma|google us english/i,
+    M =
+      /\bmale|\bguy|\beric|david|\bmark|george|daniel|\balex|\bfred|\btom\b|oliver|james|ravi|\bsean|ryan|christopher|brian|andrew|roger|steffan|william|liam|thomas|prabhat|arthur|aaron|gordon|rishi/i;
+  speech.f = l.filter(v => W.test(v.name));
+  speech.m = l.filter(v => M.test(v.name) && !/female/i.test(v.name));
+  if (!speech.f.length) speech.f = l;
+  if (!speech.m.length) speech.m = l;
+  return true;
+}
+function sayAloud(text, fem, i, vol = 1) {
+  // resolves when the words have been spoken, or at once when the device has no voice; false if it said nothing
+  text = plainWords(text);
+  if (!text || !save.sound || vol < 0.05 || khutbah()) return Promise.resolve(false);
+  try {
+    if (!deviceVoices()) return Promise.resolve(false);
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+  return new Promise(ok => {
+    const l = fem ? speech.f : speech.m,
+      u = new SpeechSynthesisUtterance(text),
+      end = v => {
+        clearTimeout(tm);
+        if (u.on) speech.busy--;
+        u.on = 0;
+        ok(v);
+      },
+      tm = setTimeout(() => end(true), 2500 + text.length * 110);
+    u.on = 1;
+    speech.busy++;
+    u.voice = l[Math.floor(h2(i, 5) * l.length)];
+    u.lang = u.voice.lang;
+    u.pitch = (fem ? 1.08 : 0.72) + h2(i, 6) * 0.3;
+    u.rate = 0.92 + h2(i, 7) * 0.2;
+    u.volume = Math.min(1, vol);
+    u.onend = () => end(true);
+    u.onerror = () => end(false);
+    speechSynthesis.speak(u);
+  });
+}
+function quiet() {
+  speech.run++;
+  try {
+    speechSynthesis.cancel();
+  } catch (e) {}
+}
+const mySay = (t, over) => {
+  if (over) bubble(meB, t, 2.5 + t.length * 0.05);
+  return sayAloud(t, me.fem, 900, 1);
+};
+const femOf = i => !!rigs[i]?.d?.fem;
+
 /* ---------- talking: typed messages everywhere, voice on the website ---------- */
 const mic = new Mic();
 const talk = { open: false, busy: false };
@@ -984,7 +1139,7 @@ function chatLine(name, text) {
   l.scrollTop = l.scrollHeight;
 }
 function chatOpen(on) {
-  if (on && !canTalk()) return;
+  if (on && (!playing || hushed())) return;
   talk.open = on;
   const i = $('#chatIn');
   $('#talk').classList.toggle('open', on);
@@ -1002,11 +1157,24 @@ function chatOpen(on) {
 }
 function chatSend(t) {
   t = chatText(t);
-  if (!t || !canTalk()) return;
-  net.say = [Date.now(), t];
-  net.last = '';
-  net.t = 0;
+  if (!t || !playing || hushed()) return;
+  if (canTalk()) {
+    net.say = [Date.now(), t];
+    net.last = '';
+    net.t = 0;
+  }
   chatLine('You', t);
+  audio();
+  quiet();
+  const run = speech.run;
+  mySay(t, 1).then(v =>
+    setTimeout(
+      () => {
+        if (run === speech.run && playing && !khutbah()) answerTo(t);
+      },
+      v ? 250 : 1300
+    )
+  );
 }
 const canTalk = () => net.on && playing && (!!net.site || net.peers.size > 0);
 async function micSet(on) {
@@ -1015,7 +1183,7 @@ async function micSet(on) {
     mic.off();
     return drawTalk();
   }
-  if (!net.site || !canTalk()) return;
+  if (!net.site || !canTalk() || hushed()) return;
   if (!save.sound) return toast('Sound is off', 'Turn sound on in the Menu to talk.', 4);
   talk.busy = true;
   try {
@@ -1041,7 +1209,7 @@ async function micSet(on) {
 }
 function hearPeer(id, b) {
   const o = net.peers.get(id);
-  if (!o || o.mute || !save.sound || b.byteLength < 8) return;
+  if (!o || o.mute || !save.sound || b.byteLength < 8 || khutbah()) return;
   if (!AC) audio();
   if (!AC) return;
   if (AC.state === 'suspended') AC.resume().catch(() => {});
@@ -1067,10 +1235,11 @@ function hearPeer(id, b) {
 let talkS = '';
 function drawTalk() {
   // the row under the messages; also called a few times a second
-  const on = canTalk(),
+  const on = playing,
+    hush = khutbah(),
     t = performance.now(),
     sp = [...net.peers.values()].filter(o => t - o.spoke < 600).map(o => nickOf(o.s?.n)),
-    k = [on, net.site, mic.live, mic.loud > 0.006, sp.join(), talk.open].join('|');
+    k = [on, hush, canTalk(), net.site, mic.live, mic.loud > 0.006, sp.join(), talk.open].join('|');
   if (k === talkS) return;
   talkS = k;
   $('#talk').hidden = !on;
@@ -1079,8 +1248,10 @@ function drawTalk() {
     if (mic.live && !net.room?.code) mic.off();
     return;
   }
+  if (mic.live && !canTalk()) mic.off();
+  $('#bChat').firstChild.textContent = hush ? 'Quiet during the khutbah ' : 'Speak ';
   const m = $('#bMic');
-  m.hidden = !net.site;
+  m.hidden = !net.site || !canTalk() || hush;
   m.setAttribute('aria-pressed', mic.live);
   m.firstChild.textContent = mic.live ? 'Microphone on ' : 'Microphone off ';
   m.classList.toggle('loud', mic.live && mic.loud > 0.006);
@@ -1318,6 +1489,59 @@ function roomTick(dt) {
   }
 }
 
+/* ---------- greeting people: both speak out loud ---------- */
+const greetable = v =>
+  v && !v.talk
+    ? {
+        v,
+        i: v.i,
+        x: v.x,
+        z: v.z,
+        h: 1,
+        get y() {
+          return P.y;
+        }
+      }
+    : (k => (k < 0 ? null : { i: CREW.rec + k, x: reciters[k].x, z: reciters[k].z, y: reciters[k].y, h: 0.62 }))(
+        JUM.on ? -1 : reciters.findIndex(q => Math.abs(q.y - P.y) < 1 && Math.hypot(q.x - P.x, q.z - P.z) < 1.9)
+      );
+function greetBack(g, line) {
+  const l = JUM.on ? SALAAM : SALAAM.concat('The brothers are reciting inside. Go and sit with them.'),
+    t = line || REPLY + '. ' + l[salaamN++ % l.length],
+    b = { x: g.x, z: g.z, h: g.h, Y: () => g.y + hillH(g.x, g.z) };
+  bubble(b, t, 3 + t.length * 0.05);
+  sayAloud(t, femOf(g.i), g.i);
+}
+function answerTo(t) {
+  // the nearest person answers what the player says freely; the words are matched, not understood
+  const g = greetable(visitors.find(v => crowd.vis[v.i] && Math.hypot(v.x - P.x, v.z - P.z) < 5));
+  if (!g) return;
+  const w = t.toLowerCase(),
+    is = x => x.test(w);
+  greetBack(
+    g,
+    is(/salam|salaam/)
+      ? ''
+      : is(/library|book/)
+        ? 'The library is down in the basement.'
+        : is(/shoe/)
+          ? 'Your shoes are safe on the rack by the entrance.'
+          : is(/wudu|ablution|wash|toilet/)
+            ? 'The ablution rooms are past the stairs, on every floor.'
+            : is(/sister|women|ladies/)
+              ? 'The sisters pray upstairs, behind the glass.'
+              : is(/thank|jazak/)
+                ? 'You are welcome.'
+                : is(/how are you|how far/)
+                  ? 'I am well, alhamdulillah. And you?'
+                  : is(/office|imam|gmsa/)
+                    ? 'The offices are down in the basement, side by side.'
+                    : is(/bye|see you/)
+                      ? 'Assalamu alaikum. See you again.'
+                      : 'You are welcome here. Ask at the stand in the lobby if you need anything.'
+  );
+}
+
 /* ---------- what the player can do here ---------- */
 let acts = [],
   actKey = '';
@@ -1360,16 +1584,28 @@ function findActs() {
             audio();
           }
         ]);
-      else if (v && !v.talk)
+      else if (!khutbah() && greetable(v)) {
+        const g = greetable(v);
         acts.push([
           'E',
           'Say salam',
           () => {
-            v.talk = 5;
-            const l = SALAAM.concat(JUM.on ? 'The khutbah has started. Go in quietly and take a free place.' : 'The brothers are reciting inside. Go and sit with them.');
-            say('You: ' + SALAM + '.\n\n' + REPLY + '. ' + l[salaamN++ % l.length]);
+            if (hushed()) return;
+            g.v && (g.v.talk = 6);
+            audio();
+            quiet();
+            const run = speech.run;
+            mySay(SALAM, 1).then(k =>
+              setTimeout(
+                () => {
+                  if (run === speech.run && !khutbah()) greetBack(g);
+                },
+                k ? 300 : 1500
+              )
+            );
           }
         ]);
+      }
       if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
         acts.push(
           JUM.on
@@ -1647,7 +1883,11 @@ function gotPeer(p) {
   } else if (!s.m) o.mt = 0;
   if (Array.isArray(s.t) && s.t[0] !== o.tt) {
     const t = chatText(s.t[1]);
-    if (o.tt !== undefined && t && !o.mute) chatLine(nickOf(s.n), t);
+    if (o.tt !== undefined && t && !o.mute) {
+      chatLine(nickOf(s.n), t);
+      sayAloud(t, femOf(o.i), 700 + o.i);
+      bubble(peerB(o), t, 5);
+    }
     o.tt = s.t[0];
   } else if (!s.t) o.tt ??= 0;
 }
@@ -1808,6 +2048,18 @@ $('#bMic').onclick = () => {
   cv.focus();
 };
 setInterval(drawTalk, 250);
+setInterval(() => {
+  if (!khutbah()) return;
+  if (speech.busy) quiet();
+  if (mic.live) {
+    mic.off();
+    hushed();
+  }
+  if (talk.open) {
+    chatOpen(false);
+    hushed();
+  }
+}, 300);
 $('#chatIn').onkeydown = e => {
   e.stopPropagation();
   if (e.key === 'Enter' && !e.isComposing) {
@@ -1850,7 +2102,7 @@ addEventListener('keydown', e => {
     setWeather(k[(k.indexOf(wx.set) + 1) % k.length]);
   }
   if (e.code === 'KeyB') micSet(!mic.live);
-  if (e.code === 'Enter' && canTalk()) {
+  if (e.code === 'Enter') {
     e.preventDefault();
     chatOpen(true);
   }
@@ -2067,6 +2319,7 @@ function step(dt) {
   else commitRig(0);
   flushCrowd();
   if (playing) {
+    drawBubbles(dt);
     kicClothes();
     jumTick(dt);
     roomTick(dt);

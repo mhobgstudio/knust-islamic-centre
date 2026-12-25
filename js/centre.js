@@ -3453,9 +3453,14 @@ function kicInside(E, b) {
     D(E1, 1.2, 0.9);
     D(E1, 3.35, 0.9);
     D(E1, 9, 1.6);
-    plate("IMAM'S OFFICE", 4.8 - 2.02, y + 1.75, cz0 - 0.105, 0);
-    plate('GMSA OFFICE', 4.8 - 2.55, y + 1.75, cz0 - 0.105, 0);
-    door(4.05, cz0 - 0.55, P / 2, y);
+    for (const [t, u, hx] of [
+      ["IMAM'S OFFICE", 1.2, 4.05],
+      ['GMSA OFFICE', 3.35, 1.9]
+    ]) {
+      plate(t, 4.8 - u, y + 2.32, cz0 - 0.02, 0, 0.8);
+      for (const e of [-1, 1]) plate(t, hx + e * 0.032, y + 1.6, cz0 - 0.55, (e * P) / 2, 0.6);
+    }
+    /* each name above its own door and on the door itself */ door(4.05, cz0 - 0.55, P / 2, y);
     door(1.9, cz0 - 0.55, P / 2, y);
     wl(2.4, ze, 2.4, cz0 - 0.1);
     wl(0, ze, 0, cz0 - 0.1);
@@ -3472,7 +3477,7 @@ function kicInside(E, b) {
     ]);
     for (const u of [0.35, 2.35, 6, 8]) W1.win(u, u + 1.5, y + 0.75, y + 2.4, 0.06, { tr: [0.3] });
     D(W1, 4.95, 0.9);
-    plate("MUEZZIN'S OFFICE", 0.48, y + 1.75, cz1 - 0.012, P);
+    plate("MUEZZIN'S OFFICE", -0.25, y + 2.32, cz1 - 0.1, P, 0.8);
     door(-0.7, cz1 + 0.55, P / 2, y);
     wl(-1.05, cz1 + 0.1, -1.05, zN, [[2.6, 3.8, 0, 2.2]]);
     const N1 = wl(-5.2, ze, -5.2, cz1, [[5.4, 6.9, 0, 2.15]]);

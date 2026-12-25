@@ -825,7 +825,7 @@ function siteG(x, z, rot = 0) {
       shapes.push({ cls: 3, x: X, z: Z, w, d, r });
     },
     ground(key, w, d, lx, lz, y = 0.05, ry = 0, cls = 2) {
-      const g = boxGeo(key, w, 0.1, d, 5);
+      const g = boxGeo(key, w, 0.1, d);
       S.put(key, g, lx, y - 0.05, lz, ry);
       const [X, Z] = S.w(lx, lz);
       shapes.push({ cls, x: X, z: Z, w, d, r: rot + ry });
@@ -883,10 +883,10 @@ function sampleRoads() {
   }
 }
 function ribbon(key, pts, o1, o2, y, uv, keep) {
-  const P = [],
+  let P = [],
     N = [],
-    U = [];
-  let v = 0;
+    U = [],
+    v = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i],
       b = pts[i + 1],
@@ -954,12 +954,12 @@ function ribbon(key, pts, o1, o2, y, uv, keep) {
     push(key, g);
   }
 }
-function kerbSide(pts, o, s, top, keep, out) {
-  // upright face of a kerb, down to just below the turf
-  const P = [],
+function kerbSide(pts, o, s, top, keep, out, key = 'kerb') {
+  // upright face of a kerb or of the asphalt's edge, down to just below the turf
+  let P = [],
     N = [],
-    U = [];
-  let v = 0;
+    U = [],
+    v = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i],
       b = pts[i + 1],
@@ -997,7 +997,7 @@ function kerbSide(pts, o, s, top, keep, out) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-  push('kerb', g);
+  push(key, g);
 }
 
 /* ---------- North side fronts, from the tour and photo-map panoramas ---------- */
@@ -1040,7 +1040,7 @@ function paintMap(g, pal, k) {
     g.stroke();
   };
   g.strokeStyle = pal[2];
-  for (const s of roadsS) line(s.road, s.road.w + (s.road.lane || s.road.hw || s.road.one ? 0.7 : 5.6));
+  for (const s of roadsS) line(s.road, s.road.w + (s.road.foot ? 0 : s.road.lane || s.road.hw || s.road.one ? 0.7 : 5.6));
   const rest = shapes.filter(s => !s.road),
     dr = s => {
       g.fillStyle = pal[s.cls];
@@ -1066,7 +1066,7 @@ function paintMap(g, pal, k) {
     .sort((a, b) => b.w * b.d - a.w * a.d)
     .forEach(dr);
   g.strokeStyle = pal[1];
-  for (const s of roadsS) line(s.road, s.road.w);
+  for (const s of roadsS) if (!s.road.foot) line(s.road, s.road.w);
   rest.filter(s => s.cx !== undefined && s.cls !== 5).forEach(dr);
   rest.filter(s => s.cls === 3).forEach(dr);
   g.restore();
@@ -1336,7 +1336,80 @@ function buildPlants(scene, ph = {}) {
     ['palm', 't_palm', 3.9, 13.2, 1.3, 0.4]
   ])
     if (ph[f]) K[k] = { ...photoTree(ph[f], W, H, c), r };
-  const put = { shade: [], round: [], mast: [], shrub: [], palm: [] };
+  if (ph.t_mast) K.mast.lm.color.setRGB(0.72, 0.98, 0.66);
+  // tall street trees as on the campus photos: a bare trunk with a white-painted foot under a dense dark crown put together from the photographed foliage
+  if (ph.t_big)
+    for (const [k, seed] of [
+      ['tall', 11],
+      ['tall2', 47]
+    ]) {
+      const R = rng(seed),
+        src = ph.t_big.image,
+        iw = src.width,
+        ih = src.height,
+        bits = Array.from({ length: 9 }, () =>
+          canvas(170, 130, g => {
+            g.drawImage(src, iw * (0.24 + R() * 0.16), ih * (0.1 + R() * 0.14), iw * 0.36, ih * 0.4, 0, 0, 170, 130);
+            g.globalCompositeOperation = 'destination-in';
+            g.translate(85, 65);
+            g.scale(1, 0.76);
+            const q = g.createRadialGradient(0, 0, 30, 0, 0, 84);
+            q.addColorStop(0, '#000');
+            q.addColorStop(0.55, 'rgba(0,0,0,.95)');
+            q.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = q;
+            g.beginPath();
+            for (let i = 0; i <= 26; i++) g.lineTo(Math.cos((i / 26) * 6.283) * (60 + R() * 26), Math.sin((i / 26) * 6.283) * (60 + R() * 26));
+            g.fill();
+          })
+        ),
+        t = new THREE.CanvasTexture(
+          canvas(512, 420, (g, w, h) => {
+            const C = [[0.5, 0.5, 0.5, 0.5]];
+            for (let i = 0; i < 6; i++) {
+              const a = i * 1.05 + R();
+              C.push([0.5 + Math.cos(a) * 0.26, 0.47 + Math.sin(a) * 0.2, 0.3, 0.32]);
+            }
+            g.lineCap = 'round';
+            g.strokeStyle = '#3b3126';
+            for (const [x, y] of C) {
+              g.lineWidth = 9;
+              g.beginPath();
+              g.moveTo(w / 2, h);
+              g.quadraticCurveTo(w / 2, h * 0.75, x * w, y * h);
+              g.stroke();
+            }
+            for (let n = 0; n < 130; n++) {
+              const c = C[n % 7],
+                a = R() * 6.283,
+                q = Math.sqrt(R()) * 0.5,
+                x = (c[0] + Math.cos(a) * q * c[2]) * w * 0.78 + w * 0.11,
+                y = (c[1] + Math.sin(a) * q * c[3] * 1.2) * h * 0.74 + h * 0.15,
+                S = w * (0.2 + R() * 0.13),
+                f = R() < 0.5 ? -1 : 1;
+              g.save();
+              g.translate(x, y);
+              g.rotate((R() - 0.5) * 0.9);
+              g.scale(f, 1);
+              const L = y / h;
+              g.filter = `brightness(${(1.3 - L * 0.75 + R() * 0.2).toFixed(2)})`;
+              g.drawImage(bits[n % 9], -S / 2, -S * 0.38, S, S * 0.76);
+              g.restore();
+            }
+          })
+        );
+      const q = photoTree(t, 15.4, 12, 1.1);
+      q.l.translate(0, 2.7, 0);
+      K[k] = {
+        ...q,
+        w: mergeRaw([limb(0.3, 0.24, [0, 1.35, 0], [0, 4.6, 0], 8), limb(0.17, 0.1, [0, 4, 0], [1.5, 6.4, 0.5], 5), limb(0.17, 0.1, [0, 4, 0], [-1.3, 6.4, -0.6], 5)]),
+        wm: bark,
+        x: limb(0.35, 0.3, [0, 0, 0], [0, 1.4, 0], 8),
+        xm: new THREE.MeshLambertMaterial({ color: 0xf0ede4, emissive: 0x55534c }),
+        r: 0.35
+      };
+    }
+  const put = { shade: [], round: [], mast: [], shrub: [], palm: [], ...(K.tall && { tall: [], tall2: [] }) };
   const add = (k, x, z, s = 1, force) => {
     const [lx, lz] = KIC.local(x, z);
     if ((Math.abs(lx) < 7.5 && lz > 12 && lz < 64) || (lx > -21 && lx < 21 && lz > -32 && lz < 34)) if (!force) return;
@@ -1474,6 +1547,7 @@ function maskGround() {
 // Walkable buildings. A shell (outside walls with real door openings) is always present;
 // its rooms, corridors, stairs and furniture are made when you come near and removed when you leave.
 const places3D = [];
+const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 class Emit {
   // collects boxes in a building's own frame: x along the front, z towards the front
   constructor() {
