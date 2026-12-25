@@ -1837,7 +1837,7 @@ async function netStart() {
   net.room.onVoice(hearPeer);
   net.room.onConnection(c => {
     net.on = c;
-    if (!c && ['out', 'other'].includes(net.room.why)) toast('You left the room', WHY[net.room.why], 7);
+    if (!c && ['out', 'blocked', 'other'].includes(net.room.why)) toast('You left the room', WHY[net.room.why], 7);
     drawFriends();
   });
   net.room.onPeers(({ peers, left }) => {
@@ -2000,7 +2000,7 @@ function drawFriends() {
         : !net.on
           ? 'Connecting…'
           : ps.length
-            ? ps.length + (ps.length > 1 ? ' friends are' : ' friend is') + ' here with you.' + (net.room.own ? ' You made this room, so you can remove people.' : '')
+            ? ps.length + (ps.length > 1 ? ' friends are' : ' friend is') + ' here with you.' + (net.room.own ? ' You made this room, so you can remove or block people.' : '')
             : 'Nobody else is here yet. Send the link or the code to your friends.'
   );
   st.style.margin = 0;
@@ -2073,22 +2073,27 @@ function drawFriends() {
       },
       1
     );
-    if (code && net.room.own) {
-      const k = but(
-        'Remove ' + n,
-        () => {
-          if (k.dataset.sure) return net.room.kick(id);
-          k.dataset.sure = 1;
-          k.textContent = 'Press again to remove ' + n;
-          setTimeout(() => {
-            delete k.dataset.sure;
-            k.textContent = 'Remove ' + n;
-          }, 4000);
-        },
-        1
-      );
-    }
+    if (code && net.room.own)
+      for (const [t, what] of [
+        ['Remove ', 'kick'],
+        ['Block ', 'block']
+      ]) {
+        const k = but(
+          t + n,
+          () => {
+            if (k.dataset.sure) return net.room.order(what, id);
+            k.dataset.sure = 1;
+            k.textContent = 'Press again to ' + what.replace('kick', 'remove') + ' ' + n;
+            setTimeout(() => {
+              delete k.dataset.sure;
+              k.textContent = t + n;
+            }, 4000);
+          },
+          1
+        );
+      }
   }
+  if (code && net.room.own) for (const q1 of net.room.blocked) but('Unblock ' + nickOf(q1.n), () => net.room.order('unblock', q1.id), 1);
   if (net.on) EMO.forEach((t, i) => but(t, () => sendEmo(i), 1));
   f.replaceChildren(...row);
 }

@@ -41,19 +41,21 @@ const makeCode = () => {
 };
 const WHY = {
   full: 'That room is full. It holds 12 players. ',
-  out: 'The person who made the room removed you. ',
+  out: 'The person who made the room removed you. You can join again with the code. ',
+  blocked: "The person who made the room blocked you. You can't join this room. ",
   other: 'You opened the game in another tab or window, so this one left the room. '
 };
 class SiteRoom {
   constructor() {
     addEventListener('pagehide', () => this.#ws?.close(1000));
   } // closing the page takes the player out at once
-  kick(peer) {
-    if (this.own && this.#ws?.readyState === 1) this.#ws.send(JSON.stringify(['kick', peer]));
-  }
+  order(what, id) {
+    if (this.own && this.#ws?.readyState === 1) this.#ws.send(JSON.stringify([what, id]));
+  } // kick, block or unblock, for the one who made the room
   code = '';
   why = '';
   own = false;
+  blocked = [];
   #ws = null;
   #tries = 0;
   #timer = 0;
@@ -83,6 +85,7 @@ class SiteRoom {
     this.code = code;
     this.why = '';
     this.own = false;
+    this.blocked = [];
     this.#tries = 0;
     this.#open();
   }
@@ -132,6 +135,10 @@ class SiteRoom {
         return;
       }
       if ('own' in m) this.own = !!m.own;
+      if (Array.isArray(m.blocked)) {
+        this.blocked = m.blocked;
+        this.#conn(true);
+      }
       const peers = (m.peers || []).map(p => ({ peer: p.peer, kind: 'viewer', presence: { k: p.k } })),
         left = (m.left || []).map(peer => ({ peer }));
       for (const p of peers) this.#peers.add(p.peer);
@@ -141,7 +148,7 @@ class SiteRoom {
     w.onclose = e => {
       if (w !== this.#ws) return;
       this.#ws = null;
-      const end = { 4001: 'full', 4003: 'other', 4005: 'out' }[e.code];
+      const end = { 4001: 'full', 4003: 'other', 4005: 'out', 4006: 'blocked' }[e.code];
       if (end) {
         this.why = end;
         this.code = '';
