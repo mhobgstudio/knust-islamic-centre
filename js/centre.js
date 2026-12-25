@@ -77,6 +77,7 @@ function kicPit(S) {
   const K = KIC;
   Object.assign(PIT, { on: 1, x: S.x, z: S.z, c: Math.cos(S.rot), s: Math.sin(S.rot), x0: K.XN - 16, x1: K.XS + 26, z0: K.ZE - 42, z1: 12.4, R2: 3400, f: K.bank });
 }
+KIC.wet = ([x, z]) => x > KIC.WX0 - 0.3 && z > KIC.ZS - 0.3 && z < KIC.ZA + 0.1;
 const kicFr = (S, ax, az, bx, bz) => {
   // a wall frame: u metres along A to B, v up, w outwards (to the left of the way from A to B seen from above is behind; +w is the side the wall is thick towards)
   const L = Math.hypot(bx - ax, bz - az),

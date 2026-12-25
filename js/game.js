@@ -1222,7 +1222,7 @@ function findActs() {
             say('Assalamu alaikum. — ' + SALAAM[v.i % SALAAM.length]);
           }
         ]);
-      if (inB && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
+      if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
         acts.push([
           'X',
           'Sit and recite',
