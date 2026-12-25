@@ -6,7 +6,9 @@ A 3D walk through the Islamic Centre (central mosque) of KNUST in Kumasi, Ghana.
 
 You arrive on the drive and are free to go anywhere: the forecourt, the lobby, the prayer hall, the sisters' floor, the ablution rooms with their mirrors, the basement library and conference room, and the grounds. When you arrive it is Friday: the hall is full and the imam gives the khutbah. A button changes to a normal day, when reciters sit on the carpet and their voices carry outside. Nine small things to do lead you round the building. You can sit down, open the Quran in Arabic and English with recitation, and read the guide that stands on the shelf.
 
-Visitors who are new to Islam can start at the Signs stand in the lobby: ten cards, each with a verse of the Quran, what people have found out since, a note on how the verse is read, and a question.
+Visitors who are new to Islam can start at a Signs stand. There are five: in the lobby, beside the entrance, at both car parks and on the drive. Each has ten cards, each with a verse of the Quran, what people have found out since, a note on how the verse is read, and a question.
+
+Beside every stand is a table of free Qurans. Choose a language and download the whole Quran in Arabic with that translation: English, French, Spanish, Portuguese, Indonesian, Urdu, Hindi, Bengali or Chinese.
 
 Up to twelve friends can meet in a room. Open the Menu, choose Make a room and send the link. You see each other walk and sit, and you can type or talk.
 
@@ -46,7 +48,8 @@ python3 -m http.server 8000
 | `js/people.js` | People and how they move |
 | `js/quran.js`, `js/quran-text.js` | Surah list and the text of the Quran |
 | `js/jummah.js` | Jummah: the worshippers, the imam and the khutbah |
-| `js/signs.js` | The Signs stand and its cards |
+| `js/signs.js` | The Signs stands, their cards and the Quran download |
+| `books/quran/` | The Quran as PDF, Arabic with one of nine translations |
 | `js/friends.js`, `voice-worklet.js` | Rooms and voice for friends |
 | `js/game.js` | Sky, weather, sound, readers, the visit and the controls |
 
@@ -55,6 +58,7 @@ GitHub Pages serves the `main` branch as it is, so every push to `main` puts the
 ## Credits
 
 - Quran text (Uthmani) and Saheeh International translation: [quran-json](https://github.com/risan/quran-json) 3.1.2, CC BY 4.0, unchanged
+- Free Quran PDFs in `books/quran/` (Arabic with one translation each): Arabic text and most translations from [Tanzil](https://tanzil.net), Arabic text under CC BY 3.0, translations for non-commercial use only; Chinese by Ma Jian from [QuranEnc](https://quranenc.com). Other translators: Saheeh International (English), Muhammad Hamidullah (French), Julio Cortés (Spanish), Samir El-Hayek (Portuguese), Indonesian Ministry of Religious Affairs, Fateh Muhammad Jalandhry (Urdu), Muhammad Farooq Khan and Muhammad Ahmed (Hindi), Muhiuddin Khan (Bengali). Damaged verses in the source files were corrected; verses marked * come from another translator, named in the PDF. Free to share, not for sale
 - Arabic type: Amiri Quran, SIL Open Font License. Other type: Archivo, SIL Open Font License
 - *A Brief Illustrated Guide to Understanding Islam*, second edition, by I. A. Ibrahim. Copyright 1997, 1996 I. A. Abu-Harb. Shown whole and unchanged, as the book permits. Website: www.islam-guide.com
 - 3D drawing: [three.js](https://threejs.org), MIT licence

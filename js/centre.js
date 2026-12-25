@@ -813,9 +813,10 @@ function islamicCentre() {
     fr = (ax, az, bx, bz) => kicFr(S, ax, az, bx, bz),
     t = 0.3;
   {
-    const [X, Z] = S.w(-1.4, -0.7);
+    const [X, Z] = S.w(-1.4, -0.7),
+      [U, V] = S.w(-1.4, 2.6);
     shapes.push({ cls: 3, x: X, z: Z, w: 24.4, d: 29.5, r });
-    FLATS.push({ x: X, z: Z, w: 48, d: 56, r });
+    FLATS.push({ x: U, z: V, w: 48, d: 62.6, r });
   }
   // ---- the bank: grass laid to the shape of the ground, paving at the back, walls that hold the soil
   {
@@ -2506,7 +2507,7 @@ function kicGrounds(S, { bx, step, floor, fr, solidY, slope }) {
   S.mid(K.M); // the forecourt lies in front of the porch
   // forecourt: brown block paving with cream bay lines, kerbs, bins, notice board, lawn trees and shrubs
   S.ground('paver', 30, 16, 0, F + 9.6, 0.06);
-  S.ground('paver', 9, 20, 0, F + 27, 0.058);
+  for (let i = 0; i < 10; i++) for (const e of [-1, 1]) S.ground('paver', 4.5, 2, e * 2.25, F + 18 + i * 2, 0.058 + Math.min(i, 4) * 0.02);
   {
     const [X, Z] = S.w(0, F + 17);
     shapes.push({ cls: 2, x: X, z: Z, w: 9, d: 34, r });
@@ -2554,6 +2555,11 @@ function kicGrounds(S, { bx, step, floor, fr, solidY, slope }) {
     for (const s of [-0.24, 0.24]) S.put('kBlack', new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateZ(P / 2), x + s, 0.1, F + 3.4);
   }
   S.mid(0);
+  // Signs stands with free Qurans: beside the way in, at both car parks and at the start of the drive
+  signsStand(S, bx, 0, -6.4, F + 2.3, 0, true);
+  signsStand(S, bx, 0.06, -12.9, F + 12.4, 1, true);
+  signsStand(S, bx, 0.06, 15.0, F + 12.4, -1, true);
+  signsStand(S, bx, 0.1, 6.2, F + 33, 0, true);
   for (let i = 0; i < 8; i++) {
     const x = i ? XS + 27 + (i % 3) * 1.4 : XS + 6.6 + 1.2,
       z = i ? 16 - i * 5 : -8,

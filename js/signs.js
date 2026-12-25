@@ -346,6 +346,7 @@ function signsInit(env) {
     go(e.code === 'ArrowLeft' ? -1 : 1);
     e.preventDefault();
   });
+  giftInit();
   $('#sLinks').replaceChildren(
     ...SIGN_LINKS.map(([t, u]) => {
       const a = document.createElement('a');
@@ -358,9 +359,102 @@ function signsInit(env) {
   );
 }
 
-/* the stand itself: a tall printed board on two feet */
-function signsStand(S, bx, G, x, z) {
-  KIC.signs = [x, z, G];
+/* ---------- the Quran as a free book: Arabic with the visitor's language under each verse ---------- */
+const GIFT_AT = 'https://mhobgstudio.github.io/knust-islamic-centre/';
+const GIFTS = [
+  // code, name, name in English, file, translator, size in MB
+  ['en', 'English', 'English', 'quran-arabic-english.pdf', 'Saheeh International', 9],
+  ['fr', 'Français', 'French', 'quran-arabic-french.pdf', 'Muhammad Hamidullah', 9],
+  ['es', 'Español', 'Spanish', 'quran-arabic-spanish.pdf', 'Julio Cortés', 9],
+  ['pt', 'Português', 'Portuguese', 'quran-arabic-portuguese.pdf', 'Samir El-Hayek', 9],
+  ['id', 'Bahasa Indonesia', 'Indonesian', 'quran-arabic-indonesian.pdf', 'Indonesian Ministry of Religious Affairs', 9],
+  ['ur', 'اردو', 'Urdu', 'quran-arabic-urdu.pdf', 'Fateh Muhammad Jalandhry', 17],
+  ['hi', 'हिन्दी', 'Hindi', 'quran-arabic-hindi.pdf', 'Muhammad Farooq Khan and Muhammad Ahmed', 13],
+  ['bn', 'বাংলা', 'Bengali', 'quran-arabic-bengali.pdf', 'Muhiuddin Khan', 12],
+  ['zh', '中文', 'Chinese', 'quran-arabic-chinese.pdf', 'Ma Jian', 10]
+];
+const gift = { l: 'en', busy: false };
+const giftUrl = g => (location.hostname === 'mhobgstudio.github.io' || typeof VISIT !== 'undefined' ? '' : GIFT_AT) + 'books/quran/' + g[3];
+function giftDraw() {
+  const $ = q => document.querySelector(q),
+    g = GIFTS.find(g => g[0] === gift.l),
+    a = $('#gGet');
+  $('#gLang').value = gift.l;
+  a.href = giftUrl(g);
+  a.download = g[3];
+  a.textContent = 'Download in Arabic and ' + g[2];
+  $('#gWho').textContent = 'PDF, ' + g[5] + ' MB. Translation: ' + g[4] + '.';
+}
+async function giftGet(e) {
+  // on another address the browser would only open the file, so fetch it first and then save it
+  const g = GIFTS.find(g => g[0] === gift.l),
+    say = t => (document.querySelector('#gSay').textContent = t);
+  if (e.currentTarget.href.startsWith(location.origin)) return say('Your Quran is downloading. Look in your downloads.');
+  if (!/(^|\.)knust-open-world\.pages\.dev$|^localhost$|^127\./.test(location.hostname)) return say('The Quran opens in a new tab. Save it from there.');
+  e.preventDefault();
+  if (gift.busy) return;
+  gift.busy = true;
+  say('Getting your Quran.');
+  try {
+    const r = await fetch(giftUrl(g));
+    if (!r.ok) throw 0;
+    const all = +r.headers.get('content-length') || g[5] * 1048576,
+      rd = r.body.getReader(),
+      parts = [];
+    let n = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value);
+      n += value.length;
+      say('Getting your Quran: ' + Math.min(99, Math.floor((n / all) * 100)) + '%');
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(parts, { type: 'application/pdf' }));
+    a.download = g[3];
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    say('Saved in your downloads as ' + g[3] + '.');
+  } catch {
+    say('The download stopped. Check your connection and try again.');
+  }
+  gift.busy = false;
+}
+function giftInit() {
+  const $ = q => document.querySelector(q),
+    my = (navigator.languages || [navigator.language || 'en']).map(l => l.slice(0, 2).toLowerCase()).find(l => GIFTS.some(g => g[0] === l));
+  if (my) gift.l = my;
+  $('#gLang').replaceChildren(
+    ...GIFTS.map(g => {
+      const o = document.createElement('option');
+      o.value = g[0];
+      o.textContent = g[1] === g[2] ? g[1] : g[1] + ' (' + g[2] + ')';
+      return o;
+    })
+  );
+  $('#gLang').onchange = e => {
+    gift.l = e.target.value;
+    $('#gSay').textContent = '';
+    giftDraw();
+  };
+  $('#gGet').onclick = giftGet;
+  $('#sGift').onclick = $('#bGift').onclick = () => signs.env.open('gift');
+  $('#gSigns').onclick = () => signs.env.open('signs');
+  giftDraw();
+}
+
+/* what a player can do beside a stand; p: place in the centre's own frame, y: height of the feet */
+function signsActs(acts, p, y, open) {
+  if (!(KIC.signs || []).some(s => Math.abs(y - s[2]) < 1 && Math.hypot(p[0] - s[0] - s[3] * 0.4, p[1] - s[1] - s[4] * 0.4) < 1.8)) return false;
+  acts.push(['E', 'Read the signs', () => open('signs')], ['Q', 'Take a Quran', () => open('gift')]);
+  return true;
+}
+
+/* a stand: a tall printed board on two feet, with a small table of Qurans beside it. f: the way it faces (0 front, 1 south, -1 north); both: printed on the back too */
+function signsStand(S, bx, G, x, z, f = 0, both = false) {
+  (KIC.signs ||= []).push([x, z, G, f, f ? 0 : 1]);
   const k = paintSign('kSigns', 420, 960, (g, w, h) => {
     const l = g.createLinearGradient(0, 0, 0, h);
     l.addColorStop(0, '#081028');
@@ -389,10 +483,33 @@ function signsStand(S, bx, G, x, z) {
     g.fillText('Quran 41:53', w / 2, 690);
     g.fillStyle = '#fff';
     g.font = '800 30px Archivo,Arial';
-    g.fillText('First time in a mosque?', w / 2, 812);
-    g.fillText('You are welcome here.', w / 2, 854);
+    g.fillText('First time in a mosque?', w / 2, 786);
+    g.fillText('You are welcome here.', w / 2, 828);
+    g.fillStyle = '#ffd23c';
+    g.fillText('Take a free Quran.', w / 2, 890);
   });
-  bx('kFrame', x - 0.45, x + 0.45, G + 0.1, G + 2.12, z - 0.02, z + 0.02, true);
-  S.put(k, new THREE.PlaneGeometry(0.86, 1.966), x, G + 1.11, z + 0.024);
-  for (const e of [-1, 1]) bx('kFrame', x + e * 0.36 - 0.03, x + e * 0.36 + 0.03, G, G + 0.1, z - 0.2, z + 0.24);
+  const at = (u, d) => (f ? [x + f * d, z - f * u] : [x + u, z + d]),
+    box = (m, u0, u1, y0, y1, d0, d1, hard) => {
+      const a = at(u0, d0),
+        b = at(u1, d1);
+      bx(m, Math.min(a[0], b[0]), Math.max(a[0], b[0]), G + y0, G + y1, Math.min(a[1], b[1]), Math.max(a[1], b[1]), hard);
+    };
+  box('kFrame', -0.45, 0.45, 0.1, 2.12, -0.02, 0.02, true);
+  for (const e of [-1, 1]) box('kFrame', e * 0.36 - 0.03, e * 0.36 + 0.03, 0, 0.1, -0.2, 0.24);
+  for (const e of both ? [1, -1] : [1]) {
+    const q = at(0, 0.024 * e);
+    S.put(k, new THREE.PlaneGeometry(0.86, 1.966), q[0], G + 1.11, q[1], (f * Math.PI) / 2 + (e < 0 ? Math.PI : 0));
+  }
+  box('kWood', 0.52, 1.16, 0.72, 0.76, -0.2, 0.24, true);
+  for (const u of [0.55, 1.09]) for (const d of [-0.17, 0.17]) box('kWood', u, u + 0.04, 0, 0.72, d, d + 0.04);
+  for (const [u, n, m] of [
+    [0.57, 5, 'green'],
+    [0.87, 3, 'kDoorR']
+  ])
+    for (let i = 0; i < n; i++) {
+      const o = (((i * 7) % 3) - 1) * 0.008,
+        y = 0.76 + i * 0.045;
+      box(m, u + o, u + 0.22 + o, y, y + 0.042, -0.13, 0.18);
+      box('white', u + o + 0.008, u + 0.224 + o, y + 0.007, y + 0.035, -0.124, 0.174);
+    }
 }

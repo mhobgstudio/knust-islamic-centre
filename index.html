@@ -8,7 +8,7 @@
 <meta property="og:title" content="KNUST Islamic Centre">
 <meta property="og:image" content="preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=145e6041">
+<link rel="stylesheet" href="style.css?v=d13d1959">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
@@ -37,7 +37,13 @@
   <blockquote><p id="sAr" lang="ar" dir="rtl"></p><p id="sEn"></p><cite id="sRef"></cite></blockquote>
   <b id="sNowT"></b><p id="sNow"></p><b id="sNoteT"></b><p id="sNote"></p><p id="sAsk"></p>
   <div class="row"><button id="sPrev" class="q">Back</button><button id="sNext">Next</button><span id="sCount" role="status"></span></div>
-  <div id="sMore" hidden><div class="row"><button id="sQuran">Open the Quran</button><button id="sGuide">Read the short guide</button><button id="sListen" class="q">Go and listen</button><button id="sAgain" class="q">Start again</button></div><div id="sLinks"></div></div>
+  <div id="sMore" hidden><div class="row"><button id="sQuran">Open the Quran</button><button id="sGift">Take a Quran</button><button id="sGuide">Read the short guide</button><button id="sListen" class="q">Go and listen</button><button id="sAgain" class="q">Start again</button></div><div id="sLinks"></div></div>
+</div></section>
+<section class="sheet" id="gift" hidden><header><h2>Take a Quran</h2><button data-x>Close</button></header><div>
+  <p>The whole Quran in Arabic, with the meaning in your language under each verse. It is free to keep and to share.</p>
+  <label for="gLang">Choose your language</label><select id="gLang"></select>
+  <a id="gGet" class="btn" target="_blank" rel="noopener"></a><p id="gWho"></p><p id="gSay" role="status"></p>
+  <p>New to it? Read surah 1 first, then 112, 19 (Mary) and 55.</p><div class="row"><button id="gSigns" class="q">Read the signs</button></div>
 </div></section>
 <section class="sheet" id="guide" hidden><header><h2>A Brief Illustrated Guide to Understanding Islam</h2><button data-x>Close</button></header><div>
   <div class="qbar"><button id="gPrev">Previous page</button><button id="gNext">Next page</button><button id="gToc" class="q">Contents</button><label>Page <select id="gPage"></select></label></div>
@@ -45,7 +51,7 @@
 </div></section>
 <section class="sheet" id="menu" hidden><header><h2>Menu</h2><button data-x>Resume</button></header><div>
   <b>Your visit</b><div class="row" id="visit"></div>
-  <div class="row"><button id="bQuran">Open the Quran</button><button id="bSigns">Signs: for visitors</button><button id="bMe" class="q">Change your character</button></div>
+  <div class="row"><button id="bQuran">Open the Quran</button><button id="bSigns">Signs: for visitors</button> <button id="bGift">Take a Quran</button><button id="bMe" class="q">Change your character</button></div>
   <div id="keys"><span><kbd>W A S D</kbd>Walk</span><span><kbd>Mouse</kbd>Look around</span><span><kbd>Shift</kbd>Walk faster</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Use what is near</span><span><kbd>X</kbd>Sit or stand up</span><span><kbd>V</kbd>First person view</span><span><kbd>K</kbd>Jummah or a normal day</span><span><kbd>Enter</kbd>Chat with friends</span><span><kbd>B</kbd>Microphone on or off</span><span><kbd>T</kbd>Skip 3 hours</span><span><kbd>G</kbd>Change the weather</span><span><kbd>O</kbd>Menu</span></div>
   <b>Friends</b><div class="row" id="friends"></div>
   <div class="row"><b>Weather</b><span class="row" id="wx"></span></div>
@@ -56,12 +62,12 @@
 <script src="vendor/three.min.js?v=ccabb6c3"></script>
 <script src="js/place.js?v=0f2ef713"></script>
 <script src="js/scenery.js?v=91ebfa0c"></script>
-<script src="js/signs.js?v=79262ac7"></script>
-<script src="js/centre.js?v=7eb987e3"></script>
+<script src="js/signs.js?v=472d3521"></script>
+<script src="js/centre.js?v=0945a4e3"></script>
 <script src="js/people.js?v=4770bb12"></script>
 <script src="js/quran.js?v=5ffe6e38"></script>
-<script src="js/jummah.js?v=109b4af4"></script>
+<script src="js/jummah.js?v=745f233a"></script>
 <script src="js/friends.js?v=d5e74ced"></script>
-<script src="js/game.js?v=9812a916"></script>
+<script src="js/game.js?v=a2d34af4"></script>
 </body>
 </html>

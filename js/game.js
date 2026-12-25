@@ -1238,7 +1238,7 @@ const SALAAM = [
 const VISIT = [
   { id: 'board', t: 'Read the board outside', d: 'It shows what is on each floor.', at: [9.6, 17.4, 0], r: 2.6 },
   { id: 'shoes', t: 'Take off your shoes', d: 'The racks are in the lobby.', at: [9.4, 12.6, 0.72] },
-  { id: 'signs', t: 'Look at the Signs stand', d: 'It stands in the lobby, left of the way in.', at: [3.8, 6.6, 0.72] },
+  { id: 'signs', t: 'Look at a Signs stand', d: 'They stand by the way in, at the car parks and in the lobby.', at: [3.8, 6.6, 0.72] },
   { id: 'wudu', t: 'Make wudu', d: 'Go past the stairs to the ablution room and use a tap.', at: [12.6, -6.4, 0.72] },
   { id: 'mihrab', t: 'Stand before the mihrab', d: 'Cross the carpet to the far end of the prayer hall.', at: [-2.7, -13.6, 0.72], r: 2.4 },
   { id: 'sit', t: 'Sit in the prayer hall', d: 'Find a place on the carpet and listen.', at: [-1.5, -6, 0.72] },
@@ -1359,15 +1359,12 @@ function findActs() {
               ]
             : ['E', 'Open the Quran', () => openSheet('quran')]
         );
-      else if (KIC.signs && Math.abs(P.y - KIC.signs[2]) < 1 && Math.hypot(p[0] - KIC.signs[0], p[1] - KIC.signs[1] - 0.4) < 1.7)
-        acts.push([
-          'E',
-          'Read the signs',
-          () => {
-            tick('signs');
-            openSheet('signs');
-          }
-        ]);
+      else if (
+        signsActs(acts, p, P.y, n => {
+          tick('signs');
+          openSheet(n);
+        })
+      );
       else if (inB && tapAt(p))
         acts.push([
           'E',

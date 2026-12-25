@@ -668,6 +668,7 @@ function jumSeats() {
           zz = z + (r() - 0.5) * 0.1;
         if (aisle && x > aisle[0] && x < aisle[1]) continue;
         if (E.sol.some(s => x > s[0] - 0.4 && x < s[1] + 0.4 && zz > s[2] - 0.3 && zz < s[3] + 0.52 && s[4] < y + 1 && s[5] > y + 0.1)) continue;
+        if ((K.signs || []).some(q => Math.abs(q[2] - y) < 1 && Math.hypot(q[0] + q[3] * 0.7 - x, q[1] + q[4] * 0.7 - zz) < 1.1)) continue;
         if (books.some(q => Math.abs(q[2] - y) < 1 && Math.hypot(q[0] - x, q[1] - zz) < 0.5)) continue;
         const [X, Z] = S.w(x, zz);
         l.push({ x: X, z: Z, y, yaw: S.rot + Math.PI + (r() - 0.5) * 0.22, fem, lx: x, lz: zz });
