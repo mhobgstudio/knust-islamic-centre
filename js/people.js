@@ -1207,6 +1207,29 @@ function poseRig(R, x, y, z, yaw, ph, v, pose = 0) {
     }
     return;
   }
+  if (pose === 8) {
+    // Qiyam: standing still in prayer, right hand over the left on the chest, eyes on the place of prostration
+    const b3 = Math.sin(t * 1.3) * 0.006;
+    R.root.position.y = y;
+    R.hip.position.set(0, 0.92, 0);
+    R.hip.rotation.set(0, 0, 0);
+    R.torso.rotation.set(0.02 + b3, 0, 0);
+    R.head.rotation.set(0.44, 0, 0);
+    for (const [k, n] of [
+      ['L', 1],
+      ['R', -1]
+    ]) {
+      const u = R['ua' + k];
+      R['th' + k].rotation.set(-0.02, 0, 0.06 * n);
+      R['sh' + k].rotation.set(0.03, 0, 0);
+      u.rotation.set(n > 0 ? -0.12 : -0.2, 0, 0.2 * n);
+      sD.set(-0.21 * n, n > 0 ? 0.06 : 0.09, n > 0 ? 0.11 : 0.15)
+        .normalize()
+        .applyQuaternion(sQ.copy(u.quaternion).invert());
+      R['fa' + k].quaternion.setFromUnitVectors(sY.set(0, -1, 0), sD);
+    }
+    return;
+  }
   for (const k of ['L', 'R']) R['sh' + k].rotation.set(R['sh' + k].rotation.x, 0, 0);
   if (pose === 1) {
     R.hip.rotation.set(0, 0, 0);
@@ -1236,6 +1259,7 @@ const sY = new THREE.Vector3();
 const sZ = new THREE.Vector3();
 const sD = new THREE.Vector3();
 const sS = new THREE.Vector3();
+const sQ = new THREE.Quaternion();
 function seatLeg(th, sh, d, s) {
   // point the thigh along d and the shin along s (both in the hips' frame), bending only at the knee
   sD.set(...d).normalize();

@@ -686,7 +686,7 @@ function jumSeats() {
     shirt = [0x40607f, 0xf4f1ea, 0x7d6a52, 0x7c3a34, 0x47664f, 0x4a4f58, 0xb89a5e, 0x4c3f58, 0x9fb7c9, 0x24262c, 0xe9e4d6],
     cap = [0xf6f3ea, 0xf6f3ea, 0x17120f, 0xb08a4a, 0x7a2b22, 0x24503a];
   const of = l => l[Math.floor(r() * l.length)];
-  for (const s of all) {
+  const wear = s => {
     const skin = of(SKIN),
       k = r();
     if (s.fem) {
@@ -697,13 +697,70 @@ function jumSeats() {
       const c = of(thobe);
       s.look = { top: c, legs: c, skin, head: of(cap), h: 0.95 + r() * 0.08, robe: 'thobe' };
     } else s.look = { top: of(shirt), legs: of([0x24262c, 0x33405a, 0x4a4238, 0x6a6458]), skin, head: r() < 0.4 ? of(cap) : 0x17120f, h: 0.95 + r() * 0.08, robe: 0 };
-  }
+  };
+  all.forEach(wear);
   JUM.free = [];
   JUM.seats = all.filter(s => {
     if (r() > 0.07) return true;
     JUM.free.push(s);
     return false;
   });
+  // Mohammed, 25 Dec: a few people also pray in the corridors. Short rows on their own mats along the outer side, a way through left free beside them
+  const hard = s =>
+    solids.some(b => {
+      if (b.y0 > s.y + 1 || b.h < s.y + 0.1) return false;
+      const dx = s.x - b.x,
+        dz = s.z - b.z;
+      return Math.abs(dx * b.c - dz * b.s) < b.hw + 0.34 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.5;
+    });
+  const cor = [
+    ...area(-12.75, -11.95, -6.3, -1.1, y, 1.3),
+    ...area(8.9, 10.4, -5.6, -0.5, y, 1.3),
+    ...area(-12.75, -11.95, -6.3, -1.1, K.F2 + 0.014, 1.3, null, true),
+    ...area(12.4, 13.9, -3.2, 0.8, K.F2 + 0.014, 1.3, null, true)
+  ].filter(s => !hard(s) && !(s.y < 2 && s.lx > -12.4 && s.lx < 0 && s.lz < -2) && r() > 0.2);
+  for (const s of cor) {
+    s.cor = 1;
+    wear(s);
+    (r() > 0.1 ? JUM.seats : JUM.free).push(s);
+  }
+}
+function jumMats(g) {
+  // a mat of one's own for everyone in the corridors: border, field and a pointed arch towards the qibla
+  const l = [...JUM.seats, ...JUM.free].filter(s => s.cor),
+    c = new THREE.Color(),
+    arch = new THREE.Shape();
+  arch.moveTo(-0.2, -0.42);
+  arch.lineTo(0.2, -0.42);
+  arch.lineTo(0.2, 0.16);
+  arch.quadraticCurveTo(0.18, 0.32, 0, 0.42);
+  arch.quadraticCurveTo(-0.18, 0.32, -0.2, 0.16);
+  arch.closePath();
+  const parts = [
+      [new THREE.BoxGeometry(0.66, 0.01, 1.16), 0, 0],
+      [new THREE.PlaneGeometry(0.56, 1.04).rotateX(-Math.PI / 2), 0.006, 1],
+      [new THREE.ShapeGeometry(arch, 6).rotateX(-Math.PI / 2).rotateY(Math.PI), 0.007, 2]
+    ],
+    C = [
+      [0x7a2b22, 0xb98a4a, 0x7a2b22],
+      [0x1f4a3a, 0xcdbb8a, 0x2c6a52],
+      [0x27365c, 0xb7a06a, 0x3a4f80],
+      [0x5a2540, 0xc9a58a, 0x7c3a58]
+    ];
+  for (const [q, h, k] of parts) {
+    const m = new THREE.InstancedMesh(q, new THREE.MeshStandardMaterial({ roughness: 1 }), l.length);
+    l.forEach((s, i) => {
+      jumO.position.set(s.x + Math.sin(s.yaw) * 0.22, s.y + h, s.z + Math.cos(s.yaw) * 0.22);
+      jumO.rotation.y = KIC.S.rot + Math.PI;
+      jumO.scale.setScalar(1);
+      jumO.updateMatrix();
+      m.setMatrixAt(i, jumO.matrix);
+      m.setColorAt(i, c.set(C[(i * 5 + (i >> 2)) % 4][k]));
+    });
+    m.receiveShadow = true;
+    m.computeBoundingSphere();
+    g.add(m);
+  }
 }
 function jumBuild(scene) {
   jumSeats();
@@ -712,9 +769,10 @@ function jumBuild(scene) {
     up = JUM.seats.filter(s => s.fem),
     g = new THREE.Group();
   g.add(jumMesh(low.filter(s => s.lz < 0)), jumMesh(low.filter(s => s.lz > 0)), jumMesh(up, true));
+  jumMats(g);
   // straw mats under the rows outside the carpeted hall
   const rows = new Map();
-  for (const s of [...low, ...JUM.free].filter(s => !s.fem && s.lz > 0)) {
+  for (const s of [...low, ...JUM.free].filter(s => !s.fem && !s.cor && s.lz > 0)) {
     const k = Math.round((s.lz - 1.35) / 0.6),
       a = rows.get(k) || rows.set(k, []).get(k);
     a.push(s);
@@ -834,6 +892,7 @@ function jumUi() {
 }
 function jumInit(env) {
   JUM.env = env;
+  JUM.el = jumPlayer();
   JUM.want = true;
   /* every new start begins with Jummah */ document.querySelector('#bJum').onclick = () => {
     env.audio();
@@ -858,8 +917,69 @@ const jumHear = () => {
 };
 
 /* ---------- the khutbah: sound, title and the imam ---------- */
+const jumFile = k => JUM.env.url('snd/khutbah/k' + (k + 1) + '.mp3');
+const jumKept = {};
+function jumLoad(k) {
+  return (jumKept[k] ||= jumFile(k)
+    .then(u => fetch(u))
+    .then(r => {
+      if (!r.ok) throw r.status;
+      return r.blob();
+    })
+    .then(b => URL.createObjectURL(b))
+    .catch(() => {
+      delete jumKept[k];
+      return jumFile(k);
+    }));
+}
+function jumPlayer() {
+  // one player for all recordings: a browser that lets the first one sound also lets the others
+  const a = new Audio();
+  a.preload = 'auto';
+  a.tok = 0;
+  a.onerror = () => {
+    if (JUM.a && !a.hold) jumFail(a);
+  };
+  const go = () => {
+    for (const t of ['pointerup', 'keydown']) removeEventListener(t, go, true);
+    if (JUM.a) return;
+    a.src = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+    a.play().catch(() => {});
+  };
+  for (const t of ['pointerup', 'keydown']) addEventListener(t, go, true);
+  return a;
+}
+function jumPut(a, plain, again = 0) {
+  const k = JUM.k,
+    tok = ++a.tok;
+  a.hold = 1;
+  a.bad = a.shut = 0;
+  a.plain = plain;
+  a.again = again;
+  JUM.stuck = 0;
+  (plain ? jumFile(k) : jumLoad(k))
+    .then(u => {
+      if (tok === a.tok) a.src = u;
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (tok === a.tok) a.hold = 0;
+    });
+  return a;
+}
+function jumFail(a) {
+  if (!a.again) return jumPut(a, !a.plain, 1);
+  a.tok++;
+  a.hold = 0;
+  a.bad = 1;
+  JUM.miss = (JUM.miss || 0) + 1;
+  if (JUM.miss < 4) JUM.t = JUM_TALKS[JUM.k][0] + JUM_GAP;
+}
 function jumSound(dt) {
   // also runs while a menu is open
+  const now = performance.now();
+  if (dt) dt = Math.min(1, (now - (JUM.clock || now)) / 1000);
+  JUM.clock = now; // the real clock: game time runs slower on a slow computer and made the pauses long
   const e = JUM.env;
   let a = JUM.a;
   if (!JUM.on) {
@@ -874,35 +994,41 @@ function jumSound(dt) {
     JUM.t = 0;
   }
   const len = JUM_TALKS[JUM.k][0],
-    want = e.sound() && JUM.t < len && !a?.ended;
-  if (want && !a) {
-    const n = (a = JUM.a = new Audio());
-    n.preload = 'auto';
-    n.hold = 1;
-    e.url('snd/khutbah/k' + (JUM.k + 1) + '.mp3')
-      .then(u => {
-        n.src = u;
-        n.hold = 0;
-      })
-      .catch(() => {});
-    n.onerror = () => (n.bad = 1);
-  }
-  if (a) {
+    over = a && !a.hold && a.ended,
+    want = e.sound() && JUM.t < len && !over;
+  if (want && !a) a = JUM.a = jumPut(JUM.el, !jumKept[JUM.k]);
+  if (a && !a.bad) {
     a.volume = jumHear() * (e.reading() ? 0.12 : 0.95);
     if (!want) {
-      if (!a.paused) a.pause();
+      if (!a.paused && !a.hold) a.pause();
     } else if (a.paused && !a.hold) {
+      const tok = a.tok,
+        free = () => {
+          if (tok === a.tok) a.hold = 0;
+        };
       a.hold = 1;
       a.play().then(
-        () => (a.hold = 0),
-        () => setTimeout(() => (a.hold = 0), 1500)
+        () => {
+          a.shut = 0;
+          free();
+        },
+        x => {
+          if (tok === a.tok) a.shut = x?.name === 'NotAllowedError';
+          setTimeout(free, 1000);
+        }
       );
     }
   }
-  if (a?.ended && JUM.t < len) JUM.t = len;
+  if (over && JUM.t < len) JUM.t = len;
   else if (want && !a.bad) {
-    if (!a.paused && !a.hold) JUM.t = Math.min(a.currentTime, len - 0.01);
-  } else JUM.t += dt; // the recording is the clock; with the sound off time runs on by itself
+    // the recording is the clock; with the sound off time runs on by itself
+    if (!a.paused && !a.hold && a.currentTime > 0.05 && a.currentTime !== JUM.last) {
+      JUM.t = Math.min(a.currentTime, len - 0.01);
+      JUM.stuck = JUM.miss = 0;
+      if (JUM.t > 4) jumLoad((JUM.k + 1) % JUM_TALKS.length);
+    } else if (!a.shut && (JUM.stuck = (JUM.stuck || 0) + dt) > 8) jumFail(a);
+    JUM.last = a.currentTime;
+  } else JUM.t += dt;
   const c = jumCue(),
     show = jumHear() > 0.15 && JUM.t < len && !!c,
     id = show ? c : null;
