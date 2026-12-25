@@ -736,9 +736,42 @@ addEventListener('keydown', e => {
   if (e.code === 'ArrowRight') openGuide(guide.n + 1);
   if (e.code === 'ArrowLeft') openGuide(guide.n - 1);
 });
+function sitOn(s) {
+  P.seat = { x: s.x, z: s.z, y: s.top - 0.41, yaw: s.yaw, out: [P.x, P.z, P.y] };
+  P.sitting = true;
+  P.v = P.vy = P.air = 0;
+  look.yaw = s.yaw;
+  seatHold();
+}
+function seatHold() {
+  const s = P.seat;
+  if (!s) return;
+  P.x = s.x;
+  P.z = s.z;
+  P.y = s.y;
+  P.yaw = s.yaw;
+  P.v = P.vy = P.air = 0;
+}
+function leaveSeat() {
+  const s = P.seat;
+  if (!s) return;
+  P.seat = null;
+  [P.x, P.z, P.y] = s.out;
+}
+function seatActs(acts) {
+  // a free seat within reach goes before sitting down on the prayer mats
+  if (P.sitting || P.v > 1.2 || Math.abs(P.vy) > 0.1 || P.swim) return;
+  const s = seatNear(P.x, P.z, P.y, solidsBy, circlesBy);
+  if (!s) return;
+  const i = acts.findIndex(a => a[0] === 'X'),
+    a = ['X', s.desk ? 'Sit on the desk' : 'Sit down', () => sitOn(s)];
+  if (i < 0) acts.push(a);
+  else acts[i] = a;
+}
 function standUp() {
   if (!P.sitting) return;
   P.sitting = false;
+  leaveSeat();
   if (sheet !== 'quran') quranStop();
 }
 
@@ -1627,6 +1660,7 @@ function findActs() {
                 }
               ]
         );
+      if (inB || Math.abs(P.vy) < 0.1) seatActs(acts);
     }
   }
   const k = acts.map(a => a[1]).join('|');
@@ -1794,7 +1828,7 @@ function drawMe() {
 
 /* ---------- friends: up to twelve people in one room ---------- */
 const EMO = [SALAM, REPLY, 'Follow me', 'Wait for me', 'Meet in the lobby', 'Sit here', 'JazakAllahu khairan', 'Alhamdulillah'];
-const poseOf = n => ([0, 2, 4, 5, 7].includes(n) ? n : 0);
+const poseOf = n => ([0, 2, 4, 5, 7, 9].includes(n) ? n : 0);
 async function netStart() {
   if (net.tried || !ON_SITE) return;
   net.tried = 1;
@@ -2313,6 +2347,7 @@ function step(dt) {
     stepS = Math.floor(P.ph / Math.PI);
     footstep();
   }
+  seatHold();
   const hide = !playing || fp || look.cd < 0.62;
   poseRig(rigs[0], P.x, hide ? -40 : P.y, P.z, P.yaw, P.ph, P.v, myPose());
   if (hide) crowd.vis[0] = 0;
@@ -2329,7 +2364,7 @@ function step(dt) {
   if (sayT > 0 && (sayT -= dt) <= 0) ui.say.hidden = true;
   if (toastT > 0 && (toastT -= dt) <= 0) ui.toast.classList.remove('on');
 }
-const myPose = () => (wash ? 7 : P.sitting ? (JUM.on ? 5 : 4) : P.air > 0.06 ? 2 : 0);
+const myPose = () => (wash ? 7 : P.seat ? 9 : P.sitting ? (JUM.on ? 5 : 4) : P.air > 0.06 ? 2 : 0);
 let birdT = 3;
 function birds(dt) {
   if ((birdT -= dt) < 0) {
@@ -2353,7 +2388,7 @@ function camera(dt) {
     near.length = 0;
     for (const s of solids) if (s.h > 2 && Math.hypot(s.x - P.x, s.z - P.z) < Math.hypot(s.hw, s.hd) + 22) near.push(s);
   }
-  const ty = P.y + (P.sitting ? 0.95 : wash ? 0.9 : 1.55),
+  const ty = P.y + (P.seat ? 1.24 : P.sitting ? 0.95 : wash ? 0.9 : 1.55),
     cp = Math.cos(look.pitch),
     dx = -Math.sin(look.yaw) * cp,
     dz = -Math.cos(look.yaw) * cp,

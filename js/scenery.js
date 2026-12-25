@@ -762,6 +762,34 @@ const pitMask = v =>
   PIT.on
     ? `{vec2 pq=${v}-vec2(${PIT.x.toFixed(3)},${PIT.z.toFixed(3)});pq=vec2(pq.x*${PIT.c.toFixed(6)}-pq.y*${PIT.s.toFixed(6)},pq.x*${PIT.s.toFixed(6)}+pq.y*${PIT.c.toFixed(6)});if(pq.x>${(PIT.x0 + 0.3).toFixed(3)}&&pq.x<${(PIT.x1 - 0.3).toFixed(3)}&&pq.y>${(PIT.z0 + 0.3).toFixed(3)}&&pq.y<${(PIT.z1 - 0.3).toFixed(3)})discard;}`
     : '';
+
+/* everything outside that could be a seat or a backrest, by place; seatNear in interiors.js decides which of it can be sat on */
+const SEATG = {};
+const SC = 8;
+function seatBox(o) {
+  const R = o.R || Math.hypot(o.w, o.d) / 2;
+  for (let i = Math.floor((o.x - R) / SC); i <= Math.floor((o.x + R) / SC); i++)
+    for (let j = Math.floor((o.z - R) / SC); j <= Math.floor((o.z + R) / SC); j++) (SEATG[i + '_' + j] ||= []).push(o);
+}
+function seatGeo(key, g, X, y, Z, r) {
+  const q = g.parameters;
+  if (!q) return;
+  if (g.type === 'BoxGeometry') {
+    if (q.height > 0.02 && Math.max(q.width, q.depth) >= 0.3) {
+      const b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox),
+        cx = (b.min.x + b.max.x) / 2,
+        cz = (b.min.z + b.max.z) / 2,
+        c = Math.cos(r),
+        s = Math.sin(r);
+      seatBox({ k: key, x: X + cx * c + cz * s, z: Z - cx * s + cz * c, r, w: b.max.x - b.min.x, d: b.max.z - b.min.z, y0: y + b.min.y, y1: y + b.max.y });
+    }
+  } else if (g.type === 'CylinderGeometry' && q.radiusTop >= 0.14 && q.radiusTop < 4)
+    seatBox(
+      q.radiusTop < 0.6
+        ? { k: key, x: X, z: Z, r, w: q.radiusTop * 1.8, d: q.radiusTop * 1.8, y0: y - q.height / 2, y1: y + q.height / 2, round: 1 }
+        : { k: key, x: X, z: Z, R: q.radiusTop, y0: y - q.height / 2, y1: y + q.height / 2 }
+    );
+}
 function tread(x, z, hw, hd, r, top, arc) {
   const t = arc ? { x, z, r: hw, top, f: arc[0], a: arc[1] } : { x, z, hw, hd, c: Math.cos(r), s: Math.sin(r), top },
     R = arc ? hw : Math.hypot(hw, hd);
@@ -802,6 +830,7 @@ function siteG(x, z, rot = 0) {
       _q.setFromEuler(_e.set(rx, ry, rz));
       _q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot));
       push(key, geo, new THREE.Matrix4().compose(new THREE.Vector3(X, y, Z), _q, _s));
+      if (Math.abs(rx) < 0.35 && !rz) seatGeo(key, geo, X, y, Z, rot + ry);
     },
     // box standing on height y0
     box(key, w, h, d, lx, y0, lz, ry = 0, hard = false) {
@@ -1640,6 +1669,7 @@ class Emit {
       w,
       d
     );
+    if (Math.max(w, d) >= 0.3) (this.bx ||= []).push([x, z, w, d, y, y1, k]);
     if (hard) this.sol.push([x0, x1, z0, z1, y, y1]);
   }
   slab(k, x0, x1, z0, z1, y, t = 0.2) {
@@ -1719,6 +1749,144 @@ class Emit {
   }
 }
 
+/* ---------- sitting: every chair, bench, sofa, bed, step of a stand or stool can be used, and a desk where no chair is near ---------- */
+function looseBoxes(l) {
+  const o = [],
+    m = new THREE.Matrix4(),
+    v = new THREE.Vector3();
+  for (const e of l || []) {
+    if (!e.isMesh || !e.geometry) continue;
+    const g = e.geometry;
+    g.boundingBox || g.computeBoundingBox();
+    e.updateMatrix();
+    for (let i = 0; i < (e.isInstancedMesh ? e.count : 1); i++) {
+      if (e.isInstancedMesh) {
+        e.getMatrixAt(i, m);
+        m.premultiply(e.matrix);
+      } else m.copy(e.matrix);
+      const b = new THREE.Box3();
+      for (let c = 0; c < 8; c++)
+        b.expandByPoint(
+          v
+            .set(c & 1 ? g.boundingBox.max.x : g.boundingBox.min.x, c & 2 ? g.boundingBox.max.y : g.boundingBox.min.y, c & 4 ? g.boundingBox.max.z : g.boundingBox.min.z)
+            .applyMatrix4(m)
+        );
+      const w = b.max.x - b.min.x,
+        d = b.max.z - b.min.z;
+      if (w > 0.27 && d > 0.27 && w < 3 && d < 3) o.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, w, d, b.min.y, b.max.y, 'loose']);
+    }
+  }
+  return o;
+}
+const NOSEAT = /leaf|hedge|grass|water|bush|glass|plant|soil|crop|flower|lamp|glow|food|car|tyre|roof|roadT|mushaf|book|bin$/i;
+const seatTaken = (x, z, y) =>
+  rigs.some((R, i) => i && R && crowd.vis[i] && Math.hypot(R.root.position.x - x, R.root.position.z - z) < 0.42 && Math.abs(R.root.position.y - y) < 1.1);
+function seatNear(px, pz, py, solidsBy, circlesBy) {
+  const near = new Set(),
+    chairs = [],
+    reach = 2.4,
+    chairsOnly = b => /islamic|mosque/i.test(b.o?.name || b.name || '');
+  for (const b of active) {
+    const [a, c] = loc(b, px, pz);
+    if (Math.abs(a) > b.w / 2 + 2 || Math.abs(c) > b.d / 2 + 2) continue;
+    const L = b.S.lift || 0,
+      only = chairsOnly(b);
+    for (const h of b.E.ch || [])
+      if (Math.abs(h[0] - a) < 1.3 && Math.abs(h[2] - c) < 1.3 && Math.abs(h[1] + L - py) < 0.7) {
+        const [x, z] = b.S.w(h[0], h[2]);
+        chairs.push({ x, z, top: h[1] + L + 0.485, yaw: b.S.rot + h[3] });
+      }
+    for (const q of b.E.bx)
+      if (Math.abs(q[0] - a) < q[2] / 2 + reach && Math.abs(q[1] - c) < q[3] / 2 + reach && q[5] + L > py - 0.2 && q[4] + L < py + 2) {
+        const [x, z] = b.S.w(q[0], q[1]);
+        near.add({ k: q[6], x, z, r: b.S.rot, w: q[2], d: q[3], y0: q[4] + L, y1: q[5] + L, no: only });
+      }
+  }
+  for (let i = Math.floor((px - reach) / SC); i <= Math.floor((px + reach) / SC); i++)
+    for (let j = Math.floor((pz - reach) / SC); j <= Math.floor((pz + reach) / SC); j++)
+      for (const o of SEATG[i + '_' + j] || []) if (o.y1 > py - 0.2 && o.y0 < py + 2 && Math.hypot(o.x - px, o.z - pz) < (o.R || Math.hypot(o.w, o.d) / 2) + reach) near.add(o);
+  const inside = (o, x, z, e = 0) => {
+    const dx = x - o.x,
+      dz = z - o.z;
+    if (o.R) return Math.hypot(dx, dz) < o.R + e;
+    const c = Math.cos(o.r),
+      s = Math.sin(o.r);
+    return Math.abs(dx * c - dz * s) < o.w / 2 + e && Math.abs(dx * s + dz * c) < o.d / 2 + e;
+  };
+  const wall = (x, z, top) =>
+    solidsBy(x, z).some(s => {
+      if (s.h < top + 0.7 || (s.y0 || 0) > top + 0.5) return false;
+      const dx = x - s.x,
+        dz = z - s.z;
+      return Math.abs(dx * s.c - dz * s.s) < s.hw && Math.abs(dx * s.s + dz * s.c) < s.hd;
+    });
+  let best = null;
+  const offer = (score, t) => {
+    if ((!best || score > best.score) && !seatTaken(t.x, t.z, t.top - 0.5)) best = { ...t, score };
+  };
+  for (const h of chairs) {
+    const d = Math.hypot(h.x - px, h.z - pz);
+    if (d < 1.3) offer(6 - d * 2, h);
+  }
+  for (const o of near) {
+    const desk = o.y1 - py > 0.66;
+    if (o.no || NOSEAT.test(o.k) || o.y1 - py > 0.86 || (!o.R && (Math.min(o.w, o.d) < 0.28 || Math.min(o.w, o.d) > 2.6))) continue;
+    const c = o.R ? 1 : Math.cos(o.r),
+      s = o.R ? 0 : Math.sin(o.r),
+      dx = px - o.x,
+      dz = pz - o.z,
+      u = dx * c - dz * s,
+      v = dx * s + dz * c,
+      W = o.w / 2,
+      D = o.d / 2,
+      sides = [];
+    if (o.R) {
+      const l = Math.hypot(u, v) || 1;
+      if (l < o.R + 1.2) sides.push([u / l, v / l, o.R, 0]);
+    } else {
+      if (D >= 0.17 && W <= D * 1.4 + 0.1) sides.push([1, 0, W, D], [-1, 0, W, D]);
+      if (W >= 0.17 && D <= W * 1.4 + 0.1) sides.push([0, 1, D, W], [0, -1, D, W]);
+    }
+    for (const [i, j, H, l] of sides) {
+      const e = Math.max(0, l - 0.26),
+        t = o.R ? 0 : Math.max(-e, Math.min(e, i ? v : u)),
+        hip = o.R && !o.ring ? H - 0.3 : o.ring ? H - 0.32 : Math.max(H - 0.4, 0.17 - H),
+        at = q => {
+          const a = i * q + (i ? 0 : t),
+            b = j * q + (i ? t : 0);
+          return [o.x + a * c + b * s, o.z - a * s + b * c];
+        },
+        [x, z] = at(hip),
+        far = Math.hypot(x - px, z - pz);
+      if (far > 1.5) continue;
+      const [fx, fz] = at(H + 0.32),
+        top = o.y1,
+        base = floorAt(fx, fz, top - 0.3),
+        h = top - base;
+      if (h < 0.27 || h > (desk ? 0.84 : 0.66) || Math.abs(base - py) > 0.7) continue;
+      let bad = wall(...at(H + 0.12), top) || wall(x, z, top) || circlesBy(x, z).some(q => !q.soft && Math.hypot(q.x - x, q.z - z) < q.r + 0.1),
+        back = 0;
+      const B = [at(hip - 0.24), at(-H + 0.03), at(-H - 0.08)],
+        F = at(H + 0.12);
+      for (const q of near)
+        if (q !== o && !bad) {
+          if (inside(q, x, z) && q.y1 > top + 0.12 && q.y0 < top + 0.78) bad = 1;
+          else if (inside(q, ...F) && q.y1 > top + 0.75 && q.y0 < top + 0.5) bad = 1;
+          else if (q.y1 > top + 0.15 && q.y0 < top + 0.5 && B.some(p => inside(q, ...p, 0.02))) back = 1;
+        }
+      if (!bad)
+        offer((desk ? -3 : 1) + back * 1.5 + ((fx - x) * (px - x) + (fz - z) * (pz - z)) / (Math.hypot(fx - x, fz - z) * (far || 1)) - far * 1.5, {
+          x,
+          z,
+          top,
+          yaw: Math.atan2(fx - x, fz - z),
+          desk
+        });
+    }
+  }
+  return best;
+}
+
 /* ---------- making and removing interiors, walking on floors ---------- */
 let iScene;
 const active = new Set();
@@ -1740,7 +1908,7 @@ function openUp(b) {
     const r = b.gen((E = new Emit()), b);
     if (r) E = r;
   }
-  b.E = { sol: E.sol, fl: E.fl, cam: E.cam, ring: E.ring };
+  b.E = { sol: E.sol, fl: E.fl, cam: E.cam, ring: E.ring, ch: E.ch, bx: (E.bx || []).concat(looseBoxes(E.extra)) };
   if (!b.group) {
     b.group = E.group();
     b.group.position.set(b.S.x, b.S.lift || 0, b.S.z);

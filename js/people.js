@@ -1231,16 +1231,17 @@ function poseRig(R, x, y, z, yaw, ph, v, pose = 0) {
     return;
   }
   for (const k of ['L', 'R']) R['sh' + k].rotation.set(R['sh' + k].rotation.x, 0, 0);
-  if (pose === 1) {
+  if (pose === 1 || pose === 9) {
     R.hip.rotation.set(0, 0, 0);
     for (const k of ['L', 'R']) {
       R['th' + k].rotation.set(-1.5, 0, 0);
       R['sh' + k].rotation.x = 1.4;
-      R['ua' + k].rotation.set(-1.1, 0, 0);
-      R['fa' + k].rotation.x = -0.4;
+      R['ua' + k].rotation.set(pose === 9 ? -0.42 : -1.1, 0, 0);
+      R['fa' + k].rotation.x = pose === 9 ? -0.95 : -0.4;
     }
     R.hip.position.y = 0.5;
-  } else {
+  } // 1: hands on the wheel, 9: hands on the knees
+  else {
     R.hip.position.y = 0.92;
     for (const [k, q, n] of [
       ['L', '', 1],
