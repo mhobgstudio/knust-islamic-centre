@@ -1780,18 +1780,11 @@ async function micSet(on) {
     await mic.on(AC, b => {
       if (net.on && net.peers.size) net.room.voice(b);
     });
+    mic.lost = () => toast('The microphone stopped', 'It was unplugged or taken by another app. Press B to turn it on again.', 6);
     if (!canTalk()) mic.off();
-    else toast('Microphone on', 'Your friends in the room can hear you.', 3);
+    else toast('Microphone on', net.peers.size ? 'Your friends in the room can hear you.' : 'Friends hear you as soon as they are in the room.', 3);
   } catch (e) {
-    toast(
-      'The microphone did not start',
-      e?.name === 'NotAllowedError'
-        ? 'Allow the microphone for this site in your browser, then try again.'
-        : e?.name === 'NotFoundError'
-          ? 'No microphone was found on this device.'
-          : 'Close other apps that use it, then try again.',
-      6
-    );
+    toast('The microphone did not start', micWhy(e), 6);
   }
   talk.busy = false;
   drawTalk();
@@ -1802,33 +1795,202 @@ function hearPeer(id, b) {
   if (!AC) audio();
   if (!AC) return;
   if (AC.state === 'suspended') AC.resume().catch(() => {});
-  const x = unpackVoice(b),
-    a = AC.createBuffer(1, x.length, 16000),
-    s = AC.createBufferSource();
-  a.copyToChannel(x, 0);
-  s.buffer = a;
-  if (!o.gain) {
-    o.gain = AC.createGain();
-    o.gain.gain.value = 1.3;
-    o.gain.connect(AC.destination);
-  }
-  const now = AC.currentTime;
-  if (!(o.next > now)) o.next = now + 0.15;
-  if (o.next > now + 1.2) return;
-  s.connect(o.gain);
-  s.start(o.next);
-  o.next += a.duration;
-  o.spoke = performance.now();
-  o.heard = (o.heard || 0) + 1;
+  playVoice(AC, o, b);
+}
+const speaking = () => {
+  const t = performance.now();
+  for (const o of net.peers.values()) if (t - o.spoke < 700) return true;
+  return false;
+};
+let duck = 0.5;
+const gameLoud = on => (duck += ((!on ? 0 : speaking() ? 0.17 : 0.5) - duck) * 0.15);
+
+/* what stands beside the microphone button */
+function voiceNote(sp) {
+  if (sp.length) return sp.join(', ') + (sp.length > 1 ? ' are speaking' : ' is speaking');
+  if (!mic.live) return '';
+  if (!net.on) return 'Connecting again. Your microphone stays on.';
+  if (performance.now() - mic.heardAt > 6000) return 'No sound comes from your microphone. Check it in the Menu, Friends.';
+  if (!net.peers.size) return 'Nobody else is in the room yet';
+  const deaf = [...net.peers.values()].filter(o => o.s?.d).map(o => nickOf(o.s.n));
+  return deaf.length ? deaf.join(', ') + ' can’t hear you now: ' + (deaf.length > 1 ? 'their' : 'the') + ' sound is off there, or the khutbah is on' : '';
+}
+
+/* the microphone card in the menu: which microphone, a level, and a test that plays back what friends would hear */
+let micBox = null;
+function micCard() {
+  if (micBox) return micBox;
+  const E = (t, c, x) => {
+      const n = document.createElement(t);
+      if (c) n.className = c;
+      if (x) n.textContent = x;
+      return n;
+    },
+    sel = E('select'),
+    bar = E('div', 'level'),
+    fill = E('i'),
+    go = E('button', '', 'Test my microphone'),
+    say = E('small', '', 'Speak for four seconds, then hear yourself as your friends hear you.');
+  bar.append(fill);
+  bar.setAttribute('aria-hidden', 'true');
+  say.setAttribute('role', 'status');
+  sel.setAttribute('aria-label', 'Which microphone');
+  sel.onkeydown = e => e.stopPropagation();
+  const list = async () => {
+    let l = [];
+    try {
+      l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.label && d.deviceId && !/^(default|communications)$/.test(d.deviceId));
+    } catch (e) {}
+    sel.replaceChildren(
+      ...[['', 'Usual microphone'], ...l.map(d => [d.deviceId, d.label])].map(([v, t]) => {
+        const o = E('option', '', t);
+        o.value = v;
+        return o;
+      })
+    );
+    sel.value = l.some(d => d.deviceId === Mic.device) ? Mic.device : '';
+    sel.hidden = l.length < 2;
+  };
+  sel.onchange = () => {
+    Mic.pick(sel.value);
+    mic.again().catch(() => {});
+  };
+  go.onclick = async () => {
+    audio();
+    if (!AC) {
+      say.textContent = 'Sound is off. Turn it on in the Settings part of this menu.';
+      return;
+    }
+    go.disabled = true;
+    const m = new Mic(),
+      got = [];
+    let best = 0;
+    try {
+      await m.on(AC, b => got.push(b));
+    } catch (e) {
+      say.textContent = micWhy(e);
+      go.disabled = false;
+      return;
+    }
+    list();
+    say.textContent = 'Speak now.';
+    await new Promise(ok => {
+      const t = setInterval(() => {
+        best = Math.max(best, m.loud);
+        fill.style.width = Math.min(100, Math.sqrt(m.loud / 0.2) * 100) + '%';
+      }, 60);
+      setTimeout(() => {
+        clearInterval(t);
+        ok();
+      }, 4000);
+    });
+    m.off();
+    fill.style.width = 0;
+    if (!got.length)
+      say.textContent =
+        best > 0.0004
+          ? 'It works, but it is very quiet. Go closer, or choose another microphone.'
+          : 'No sound came. Check that the microphone is not muted, or choose another one.';
+    else {
+      say.textContent = 'This is how your friends hear you.';
+      const o = {};
+      for (const b of got) playVoice(AC, o, b);
+      await new Promise(ok => setTimeout(ok, Math.max(0, o.next - AC.currentTime) * 1000 + 200));
+      say.textContent = 'If you heard yourself, your microphone works.';
+    }
+    go.disabled = false;
+  };
+  list();
+  micBox = menuCard('Microphone', [go, sel, bar, say]);
+  return micBox;
+}
+const micWhy = e =>
+  e?.name === 'NotAllowedError'
+    ? 'Allow the microphone for this site in your browser, then try again.'
+    : e?.name === 'NotFoundError'
+      ? 'No microphone was found on this device.'
+      : 'Close other apps that use it, then try again.';
+
+/* Gather: one player calls everybody in the room. The others go there after five seconds, or stay if they say so. In the presence: h = [number of the call]. */
+function gatherCall() {
+  if (!net.on || !net.peers.size) return toast('Nobody else is in the room yet', '', 3);
+  const left = 15 - (Date.now() - (net.call || 0)) / 1000;
+  if (left > 0) return toast('You have just called everybody', 'Try again in ' + Math.ceil(left) + ' seconds.', 3);
+  net.call = Date.now();
+  net.last = '';
+  net.t = 0;
+  closeSheet();
+  chime();
+  toast('Everybody is called', (net.peers.size > 1 ? net.peers.size + ' friends come' : '1 friend comes') + ' to you in a few seconds, unless they choose to stay.', 5);
+}
+const gatherSay = () => (net.call && Date.now() - net.call < 9000 ? { h: net.call } : {});
+function gatherHeard(o) {
+  const h = o.s?.h;
+  if (!h || h === o.call) return;
+  o.call = h;
+  if (!playing) return;
+  const n = nickOf(o.s.n),
+    run = (net.gather = {});
+  let s = 5;
+  closeSheet();
+  chime();
+  const go = () => {
+      if (net.gather !== run) return;
+      net.gather = null;
+      if (![...net.peers.values()].includes(o)) return;
+      const a = o.yaw + Math.PI * (0.75 + (parseInt(MY_KEY.slice(0, 6), 36) % 7) / 12);
+      if (!WUDU.on) {
+        warp(o.x + Math.sin(a) * 1.5, o.z + Math.cos(a) * 1.5, a + Math.PI, Math.max(0, o.y));
+        toast('You are with ' + n, '', 3);
+      }
+    },
+    stay = () => {
+      if (net.gather === run) net.gather = null;
+      toast('You stay where you are', '', 2.5);
+    },
+    box = () => {
+      const l = [
+        ['Go now', go],
+        ['Stay here', stay]
+      ];
+      talkBox(n, 'I am calling everybody together. You come to me in ' + s + (s > 1 ? ' seconds.' : ' second.'), l);
+    };
+  box();
+  const t = setInterval(() => {
+    if (net.gather !== run) return clearInterval(t);
+    if (--s <= 0) {
+      clearInterval(t);
+      if (dlg) {
+        dlg = null;
+        document.querySelector('#dlg').hidden = true;
+      }
+      return go();
+    }
+    const p = document.querySelector('#dlg p');
+    if (p && dlg) p.textContent = 'I am calling everybody together. You come to me in ' + s + (s > 1 ? ' seconds.' : ' second.');
+  }, 1000);
+}
+
+/* how many people are in the room: said whenever somebody comes or goes, and always to be read in the menu */
+const inRoom = (n = net.peers.size + 1) => n + (n > 1 ? ' people' : ' person') + ' in the room now';
+let roomS = 0;
+function drawRoom() {
+  const n = net.on && playing && (net.site ? net.room?.code : 1) ? net.peers.size + 1 : 0;
+  if (n === roomS) return;
+  roomS = n;
+  const b = document.querySelector('#mtabs [data-t=Friends]');
+  if (b) b.textContent = n ? 'Friends (' + n + ')' : 'Friends';
 }
 let talkS = '';
 function drawTalk() {
   // the row under the messages; also called a few times a second
+  drawRoom();
   const on = playing,
     hush = khutbah(),
     t = performance.now(),
     sp = [...net.peers.values()].filter(o => t - o.spoke < 600).map(o => nickOf(o.s?.n)),
-    k = [on, hush, canTalk(), net.site, mic.live, mic.loud > 0.006, sp.join(), talk.open].join('|');
+    note = voiceNote(sp),
+    k = [on, hush, canTalk(), net.site, mic.live, mic.talking, note, talk.open].join('|');
   if (k === talkS) return;
   talkS = k;
   $('#talk').hidden = !on;
@@ -1837,14 +1999,14 @@ function drawTalk() {
     if (mic.live && !net.room?.code) mic.off();
     return;
   }
-  if (mic.live && !canTalk()) mic.off();
-  $('#bChat').firstChild.textContent = hush ? 'Quiet during the khutbah ' : 'Speak ';
+  if (mic.live && !canTalk() && !net.room?.code) mic.off();
+  /* a line that dropped comes back by itself, and the microphone waits for it */ $('#bChat').firstChild.textContent = hush ? 'Quiet during the khutbah ' : 'Speak ';
   const m = $('#bMic');
-  m.hidden = !net.site || !canTalk() || hush;
+  m.hidden = !net.site || (!canTalk() && !mic.live) || hush;
   m.setAttribute('aria-pressed', mic.live);
   m.firstChild.textContent = mic.live ? 'Microphone on ' : 'Microphone off ';
-  m.classList.toggle('loud', mic.live && mic.loud > 0.006);
-  $('#speaks').textContent = sp.length ? sp.join(', ') + (sp.length > 1 ? ' are speaking' : ' is speaking') : '';
+  m.classList.toggle('loud', mic.talking);
+  $('#speaks').textContent = note;
 }
 
 /* ---------- people: the reciters on the carpet, the sisters upstairs and a few visitors on the drive ---------- */
@@ -2234,7 +2396,7 @@ function footstep() {
 }
 function soundscape(dt) {
   if (!AC || !loop.on) return;
-  master.gain.value = save.sound ? 0.5 : 0;
+  master.gain.value = gameLoud(save.sound);
   const S = (l, v) => {
       l.g.value += (v - l.g.value) * Math.min(1, dt * 2.5);
     },
@@ -2415,10 +2577,11 @@ function gotPeer(p) {
     net.peers.set(p.peer, o);
     net.last = '';
     net.t = 0;
-    toast(nickOf(s.n) + ' joined', 'Find them on the small map.');
+    toast(nickOf(s.n) + ' joined', inRoom() + '. Find them on the small map.', 4);
     chime();
   }
   o.s = s;
+  gatherHeard(o);
   const lk = JSON.stringify(s.l || {}) + nickOf(s.n);
   if (lk !== o.lk) {
     o.lk = lk;
@@ -2471,7 +2634,7 @@ function gotPeer(p) {
     const t = chatText(s.t[1]);
     if (o.tt !== undefined && t && !o.mute) {
       chatLine(nickOf(s.n), t);
-      sayAloud(t, femOf(o.i), 700 + o.i);
+      chime();
       bubble(peerB(o), t, 5);
     }
     o.tt = s.t[0];
@@ -2484,6 +2647,7 @@ function dropPeer(id) {
   if (o.tag) scene.remove(o.tag);
   o.gain?.disconnect();
   net.peers.delete(id);
+  if (net.on && playing && o.s) toast(nickOf(o.s.n) + ' left', inRoom() + '.', 3);
 }
 function sendEmo(i) {
   net.emo = [i, Date.now()];
@@ -2529,6 +2693,8 @@ function netTick(dt) {
       ...(WUDU.on ? { j: WUDU.on.st } : {}),
       u: myPose(),
       m: net.emo || 0,
+      ...gatherSay(),
+      ...(!save.sound || khutbah() ? { d: 1 } : {}),
       ...(net.say && Date.now() - net.say[0] < 4000 ? { t: net.say } : {}),
       l: {
         f: +w.fem,
@@ -2553,7 +2719,7 @@ function drawFriends() {
   const f = $('#friends'),
     ps = [...net.peers.values()],
     code = net.room?.code;
-  if (document.activeElement?.parentElement === f && document.activeElement.tagName === 'INPUT') return;
+  if (f.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   const st = el(
     'p',
     '',
@@ -2567,7 +2733,7 @@ function drawFriends() {
             ? ps.length + (ps.length > 1 ? ' friends are' : ' friend is') + ' here with you.' + (net.room.own ? ' You made this room, so you can remove or block people.' : '')
             : 'Nobody else is here yet. Send the link or the code to your friends.'
   );
-  st.style.margin = 0;
+  st.style.cssText = 'margin:0;flex:1 1 100%';
   st.setAttribute('role', 'status');
   const nm = el('input');
   nm.placeholder = 'Your name';
@@ -2581,13 +2747,15 @@ function drawFriends() {
     net.last = '';
   };
   nm.onkeydown = e => e.stopPropagation();
-  const row = [nm, st],
-    but = (t, fn, q) => {
-      const b = el('button', q ? 'q' : '', t);
-      b.onclick = fn;
-      row.push(b);
-      return b;
-    };
+  const row = [st],
+    people = [];
+  let cur = row;
+  const but = (t, fn, q) => {
+    const b = el('button', q ? 'q' : '', t);
+    b.onclick = fn;
+    cur.push(b);
+    return b;
+  };
   if (ON_SITE && !code) {
     but('Make a room', () => joinRoom(makeCode()));
     const ci = el('input');
@@ -2609,7 +2777,8 @@ function drawFriends() {
     but('Join', go);
   }
   if (code) {
-    row.splice(1, 0, el('p', 'code', 'Room ' + code));
+    row.unshift(el('p', 'code', 'Room ' + code));
+    if (ps.length) but('Gather everybody here', gatherCall);
     const cp = but('Copy the invite link', () =>
       navigator.clipboard.writeText(roomLink()).then(
         () => {
@@ -2625,6 +2794,7 @@ function drawFriends() {
   }
   for (const [id, o] of net.peers) {
     const n = nickOf(o.s.n);
+    cur = [];
     but('Go to ' + n, () => {
       closeSheet();
       warp(o.x + 0.9, o.z + 0.9, look.yaw, o.y);
@@ -2656,10 +2826,21 @@ function drawFriends() {
           1
         );
       }
+    people.push(menuFriend(n, cur));
   }
+  cur = [];
   if (code && net.room.own) for (const q1 of net.room.blocked) but('Unblock ' + nickOf(q1.n), () => net.room.order('unblock', q1.id), 1);
+  const gone = cur;
+  cur = [];
   if (net.on) EMO.forEach((t, i) => but(t, () => sendEmo(i), 1));
-  f.replaceChildren(...row);
+  f.replaceChildren(
+    menuCard('Your name', [nm]),
+    menuCard(net.on && code ? inRoom() : 'Room', row),
+    ...(ON_SITE ? [micCard()] : []),
+    ...(people.length ? [menuCard('In the room with you', people, 'ml')] : []),
+    ...(gone.length ? [menuCard('Blocked', gone)] : []),
+    ...(cur.length ? [menuCard('Quick messages', cur)] : [])
+  );
 }
 $('#bChat').onclick = () => chatOpen(!talk.open);
 $('#bMic').onclick = () => {

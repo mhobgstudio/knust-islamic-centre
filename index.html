@@ -8,7 +8,7 @@
 <meta property="og:title" content="KNUST Islamic Centre">
 <meta property="og:image" content="preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=6db7cf57">
+<link rel="stylesheet" href="style.css?v=5f3b3bc5">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
@@ -53,17 +53,27 @@
   <img id="gImg" alt="" width="952" height="1467"><p class="qcred">Second edition, by I. A. Ibrahim. Copyright 1997, 1996 I. A. Abu-Harb. Shown whole and unchanged, as the book permits. Website of the book: www.islam-guide.com</p>
 </div></section>
 <section class="sheet" id="menu" hidden><header><h2>Menu</h2><button data-x>Resume</button></header><div>
-  <b>Your visit</b><div class="row" id="visit"></div>
-  <div class="row"><button id="bAsk">Ask somebody about Islam</button> <button id="bQuran">Open the Quran</button><button id="bSigns">Signs: for visitors</button> <button id="bGift">Take a Quran</button><button id="bMe" class="q">Change your character</button></div>
-  <div id="keys"><span><kbd>W A S D</kbd>Walk</span><span><kbd>Mouse</kbd>Look around</span><span><kbd>Shift</kbd>Walk faster</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Use what is near</span><span><kbd>X</kbd>Sit or stand up</span><span><kbd>V</kbd>First person view</span><span><kbd>K</kbd>Jummah or a normal day</span><span><kbd>Enter</kbd>Speak</span><span><kbd>B</kbd>Microphone on or off</span><span><kbd>T</kbd>Skip 3 hours</span><span><kbd>G</kbd>Change the weather</span><span><kbd>O</kbd>Menu</span></div>
-  <b>Prayer</b><div class="row" id="prayers"></div>
-  <b>Friends</b><div class="row" id="friends"></div>
-  <b>Easier to use</b><div id="ease" style="display:grid;gap:12px"></div>
-  <div class="row"><b>Weather</b><span class="row" id="wx"></span></div>
-  <div class="row"><b>Graphics</b><span class="row" id="qual"></span></div>
-  <div class="row"><b>Pictures a second</b><span class="row" id="rate"></span><small>Cool keeps phones and laptops from getting hot and saves battery.</small></div>
-  <div class="row"><b>Sound</b><button class="q" id="snd">On</button><button class="q" id="wipe">Start the visit again</button></div>
-</div></section>
+  <nav id="mtabs" role="tablist" aria-label="Parts of the menu"></nav><div id="mbody">
+  <div class="mp" data-t="Your visit">
+    <div class="mc"><h3>What to see</h3><div class="row" id="visit"></div><small>Choose one, and the card at the top left leads you there.</small></div>
+    <div class="mc"><h3>Questions about Islam</h3><div class="row"><button id="bAsk">Ask somebody</button><button id="bSigns" class="q">Read the signs for visitors</button></div><small>On a normal day there is also somebody at every stand.</small></div>
+  </div>
+  <div class="mp" data-t="Quran and prayer">
+    <div class="mc"><h3>Quran</h3><div class="row"><button id="bQuran">Open the Quran</button><button id="bGift" class="q">Take a copy home</button></div><small>Read and listen here, or download it in your language.</small></div>
+    <div class="mc"><h3>Prayer</h3><div class="row" id="prayers"></div></div>
+  </div>
+  <div class="mp" data-t="Friends"><div id="friends" class="ml"></div></div>
+  <div class="mp" data-t="You">
+    <div class="mc"><h3>Your character</h3><div class="row"><button id="bMe">Change your character</button></div></div>
+    <div class="mc"><h3>Your progress</h3><div id="easeSave"></div><div class="row"><button class="q" id="wipe">Start the visit again</button></div></div>
+  </div>
+  <div class="mp" data-t="Settings">
+    <div class="mc"><h3>World</h3><div class="row"><b>Weather</b><span class="row" id="wx"></span></div></div>
+    <div class="mc"><h3>Picture and sound</h3><div class="row"><b>Graphics</b><span class="row" id="qual"></span></div><div class="row"><b>Pictures a second</b><span class="row" id="rate"></span><small>Cool keeps phones and laptops from getting hot and saves battery.</small></div><div class="row"><b>Sound</b><button class="q" id="snd">On</button></div></div>
+    <div class="mc"><h3>Easier to use</h3><div id="ease" class="ml"></div></div>
+  </div>
+  <div class="mp" data-t="Controls"><div class="mc"><h3>Keys</h3><div id="keys"><span><kbd>W A S D</kbd>Walk</span><span><kbd>Mouse</kbd>Look around</span><span><kbd>Shift</kbd>Walk faster</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Use what is near</span><span><kbd>X</kbd>Sit or stand up</span><span><kbd>V</kbd>First person view</span><span><kbd>K</kbd>Jummah or a normal day</span><span><kbd>Enter</kbd>Speak</span><span><kbd>B</kbd>Microphone on or off</span><span><kbd>T</kbd>Skip 3 hours</span><span><kbd>G</kbd>Change the weather</span><span><kbd>O</kbd>Menu</span></div></div></div>
+  </div></div></section>
 <section class="sheet" id="me" hidden><header><h2>Your character</h2><button data-x>Done</button></header><div id="meopts"></div></section>
 <script src="vendor/three.min.js?v=ccabb6c3"></script>
 <script src="js/place.js?v=0f2ef713"></script>
@@ -75,10 +85,10 @@
 <script src="js/jummah.js?v=fb46329c"></script>
 <script src="js/wudu.js?v=ebda3ee9"></script>
 <script src="js/vox.js?v=13039816"></script>
-<script src="js/ease.js?v=b3796292"></script>
+<script src="js/ease.js?v=823b9842"></script>
 <script src="js/minds.js?v=71c73ccd"></script>
 <script src="js/prayer.js?v=07d42dde"></script>
-<script src="js/friends.js?v=8f69b48e"></script>
-<script src="js/game.js?v=2584349c"></script>
+<script src="js/friends.js?v=eefad3bf"></script>
+<script src="js/game.js?v=cff646fd"></script>
 </body>
 </html>

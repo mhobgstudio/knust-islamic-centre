@@ -140,6 +140,69 @@ async function easePull(c, code) {
   c.store();
   return '';
 }
+
+/* the menu in parts: a list of names, one part at a time; both games */
+function menuInit() {
+  const nav = document.querySelector('#mtabs'),
+    l = [...document.querySelectorAll('#menu .mp')];
+  if (!nav) return;
+  nav.replaceChildren(
+    ...l.map((m, i) => {
+      const b = document.createElement('button'),
+        n = m.dataset.t;
+      b.textContent = n;
+      b.dataset.t = n;
+      b.id = 'mt' + i;
+      m.id = 'mp' + i;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-controls', m.id);
+      m.setAttribute('role', 'tabpanel');
+      m.setAttribute('aria-labelledby', b.id);
+      b.onclick = () => menuPart(n);
+      return b;
+    })
+  );
+  nav.onkeydown = e => {
+    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const b = [...nav.children].filter(q => q.offsetParent),
+      k = b[(b.indexOf(document.activeElement) + d + b.length) % b.length];
+    k.focus();
+    k.click();
+  };
+  menuPart(l[0].dataset.t);
+}
+function menuPart(n) {
+  for (const m of document.querySelectorAll('#menu .mp')) m.hidden = m.dataset.t !== n;
+  for (const b of document.querySelectorAll('#mtabs button')) {
+    const on = b.dataset.t === n;
+    b.setAttribute('aria-selected', on);
+    b.tabIndex = on ? 0 : -1;
+    if (on && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.parentElement.scrollLeft = b.offsetLeft - 60;
+  }
+  document.querySelector('#menu').scrollTop = 0;
+}
+function menuCard(t, l, k = 'row') {
+  const c = document.createElement('div'),
+    h = document.createElement('h3'),
+    r = document.createElement('div');
+  c.className = 'mc';
+  h.textContent = t;
+  r.className = k;
+  r.append(...l);
+  c.append(h, r);
+  return c;
+}
+function menuFriend(n, l) {
+  const d = document.createElement('div'),
+    b = document.createElement('b');
+  d.className = 'mf';
+  b.textContent = n;
+  d.append(b, ...l);
+  return d;
+}
 function easeMenu(c) {
   const box = document.querySelector('#ease');
   if (!box) return;
@@ -257,7 +320,9 @@ function easeMenu(c) {
       } else location.reload();
     };
     d.append(i, g, say);
-    out.push(d);
+    const home = document.querySelector('#easeSave');
+    if (home) home.replaceChildren(d);
+    else out.push(d);
     out.push(
       row(
         'Help improve the game',
@@ -331,6 +396,7 @@ function easeCount(c) {
 }
 function easeInit(c) {
   EASE.c = c;
+  menuInit();
   easeText(c);
   easeCount(c);
   setInterval(() => {

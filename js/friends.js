@@ -101,9 +101,9 @@ class SiteRoom {
     clearInterval(this.#beat);
     const left = [...this.#peers].map(peer => ({ peer }));
     this.#peers.clear();
-    this.#seen({ peers: [], left });
     this.#conn(false);
-  }
+    this.#seen({ peers: [], left });
+  } // first that the line is gone, so that nobody is said to have left
   #open() {
     const w = (this.#ws = new WebSocket(
       (window.FRIENDS_URL || 'wss://knust-friends.mhobgstudio.workers.dev') + '/kic/' + this.code + '?key=' + MY_KEY + (madeRooms().includes(this.code) ? '&made' : '')
@@ -165,7 +165,7 @@ class SiteRoom {
 
 /* ---------- voice ----------
    The microphone is cut into pieces of a fifth of a second at 16 kHz, packed to 4 bits a sample (IMA ADPCM, 1.6 KB a piece) and passed on by the server.
-   Silence is not sent. Nothing is recorded. */
+   Silence is not sent. Nothing is kept. */
 const STEPS = Array.from(
   { length: 89 },
   (_, i) =>
@@ -228,10 +228,25 @@ class Mic {
   #stream = null;
   #node = null;
   #src = null;
+  #ctx = null;
+  #send = null;
   live = false;
   loud = 0;
+  talking = false;
+  heardAt = 0;
+  lost = null;
   async on(ctx, send) {
-    this.#stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const want = Mic.device,
+      audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    this.#ctx = ctx;
+    this.#send = send;
+    try {
+      this.#stream = await navigator.mediaDevices.getUserMedia({ audio: want ? { ...audio, deviceId: { exact: want } } : audio });
+    } catch (e) {
+      if (!want || !/Overconstrained|NotFound/.test(e?.name)) throw e;
+      Mic.pick('');
+      this.#stream = await navigator.mediaDevices.getUserMedia({ audio });
+    } // the chosen microphone is gone: take the usual one
     try {
       if (ctx.state === 'suspended') await ctx.resume();
       await (Mic.ready ||= ctx.audioWorklet.addModule('voice-worklet.js'));
@@ -240,37 +255,130 @@ class Mic {
       this.off();
       throw e;
     }
+    for (const t of this.#stream.getTracks())
+      t.onended = () => {
+        if (this.live) {
+          this.off();
+          this.lost?.();
+        }
+      }; // the headset was pulled out, or the browser took the microphone away
     const s = { p: 0, i: 0 },
       hush = ctx.createGain();
     hush.gain.value = 0;
     let before = null,
-      hang = 0;
+      hang = 0,
+      floor = 0.002,
+      boost = 1;
+    this.heardAt = performance.now();
     this.#src = ctx.createMediaStreamSource(this.#stream);
     this.#node = new AudioWorkletNode(ctx, 'mic16');
     this.#src.connect(this.#node).connect(hush).connect(ctx.destination);
     this.live = true;
     this.#node.port.onmessage = ({ data: x }) => {
       if (!this.live) return;
-      let e = 0;
-      for (const v of x) e += v * v;
+      let e = 0,
+        top = 0;
+      for (const v of x) {
+        e += v * v;
+        top = Math.max(top, Math.abs(v));
+      }
       this.loud = Math.sqrt(e / x.length);
-      if (this.loud > 0.006) {
-        if (!hang && before) send(packVoice(before, s));
-        hang = 3;
+      if (this.loud > 0.0004) this.heardAt = performance.now();
+      floor += (this.loud - floor) * (this.loud < floor ? 0.5 : 0.015);
+      const gate = Math.min(0.01, Math.max(0.0018, floor * 2));
+      this.talking = this.loud > gate; // speech is what stands out from this room's own noise, so a quiet microphone is heard too
+      if (this.talking) {
+        const w = Math.min(8, Math.max(1, 0.09 / this.loud), 0.9 / Math.max(0.001, top));
+        boost += (w - boost) * (w < boost ? 0.7 : 0.25);
+      } // weak voices are lifted, loud ones left alone
+      const out = y =>
+        send(
+          packVoice(
+            y.map(v => v * boost),
+            s
+          )
+        );
+      if (this.talking) {
+        if (!hang && before) out(before);
+        hang = 4;
       } else if (hang) hang--;
       if (hang) {
-        send(packVoice(x, s));
+        out(x);
         before = null;
       } else before = x;
     };
   }
+  async again() {
+    if (!this.live) return;
+    const c = this.#ctx,
+      f = this.#send;
+    this.off();
+    await this.on(c, f);
+  } // after another microphone was chosen
   off() {
-    this.live = false;
+    this.live = this.talking = false;
     this.loud = 0;
     this.#src?.disconnect();
     this.#node?.disconnect();
     if (this.#node) this.#node.port.onmessage = null;
-    for (const t of this.#stream?.getTracks() || []) t.stop();
+    for (const t of this.#stream?.getTracks() || []) {
+      t.onended = null;
+      t.stop();
+    }
     this.#stream = this.#node = this.#src = null;
   }
+  static device = (() => {
+    try {
+      return localStorage.getItem('knust-mic') || '';
+    } catch (e) {
+      return '';
+    }
+  })();
+  static pick(id) {
+    Mic.device = id;
+    try {
+      localStorage.setItem('knust-mic', id);
+    } catch (e) {}
+  }
+}
+
+/* What friends say, played without holes: each voice has a short waiting line, longer where the internet is uneven, and a limiter keeps loud voices clean. */
+function voiceBus(AC) {
+  if (AC.voices) return AC.voices;
+  const c = (AC.voices = AC.createDynamicsCompressor());
+  c.threshold.value = -14;
+  c.knee.value = 10;
+  c.ratio.value = 8;
+  c.attack.value = 0.003;
+  c.release.value = 0.2;
+  c.connect(AC.destination);
+  return c;
+}
+function playVoice(AC, o, b) {
+  const x = unpackVoice(b),
+    a = AC.createBuffer(1, x.length, 16000),
+    s = AC.createBufferSource(),
+    now = AC.currentTime;
+  if (!o.gain) {
+    o.gain = AC.createGain();
+    o.gain.connect(voiceBus(AC));
+  }
+  o.gain.gain.value = 1.25;
+  if (!(o.next > now)) {
+    const gap = now - (o.next || -9);
+    o.lead = Math.min(0.8, Math.max(0.2, gap < 0.7 ? (o.lead || 0.2) + 0.12 : (o.lead || 0.2) - 0.03));
+    if (gap < 0.7) o.holes = (o.holes || 0) + 1;
+    o.next = now + o.lead;
+    for (let i = 0; i < 80; i++) x[i] *= i / 80;
+  } // it ran dry: start again a little later, with a longer line if that was in the middle of a word
+  const wait = o.next - now;
+  if (wait > 2.4) return;
+  a.copyToChannel(x, 0);
+  s.buffer = a;
+  s.playbackRate.value = wait > o.lead + 0.5 ? 1.08 : 1;
+  s.connect(o.gain);
+  s.start(o.next);
+  o.next += a.duration / s.playbackRate.value;
+  o.spoke = performance.now();
+  o.heard = (o.heard || 0) + 1; // a long line is caught up by speaking a little faster
 }
