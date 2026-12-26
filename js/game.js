@@ -2418,6 +2418,7 @@ function micCard() {
       return;
     }
     list();
+    tick.checked = Mic.ears === '1';
     say.textContent = 'Speak now.';
     await new Promise(ok => {
       const t = setInterval(() => {
@@ -2438,15 +2439,24 @@ function micCard() {
           : 'No sound came. Check that the microphone is not muted, or choose another one.';
     else {
       say.textContent = 'This is how your friends hear you.';
-      const o = {};
+      const o = { all: 1 };
       for (const b of got) playVoice(AC, o, b);
       await new Promise(ok => setTimeout(ok, Math.max(0, o.next - AC.currentTime) * 1000 + 200));
       say.textContent = 'If you heard yourself, your microphone works.';
     }
     go.disabled = false;
   };
+  const ears = E('label', 'ck'),
+    tick = E('input');
+  tick.type = 'checkbox';
+  tick.checked = Mic.ears === '1';
+  tick.onchange = () => {
+    Mic.wear(tick.checked);
+    mic.again().catch(() => {});
+  };
+  ears.append(tick, ' I wear earphones (truest voice, no echo filter)');
   list();
-  micBox = menuCard('Microphone', [go, sel, bar, say]);
+  micBox = menuCard('Microphone', [go, sel, ears, bar, say]);
   return micBox;
 }
 const micWhy = e =>

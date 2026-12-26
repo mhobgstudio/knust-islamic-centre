@@ -67,3 +67,5 @@ GitHub Pages serves the `main` branch as it is, so every push to `main` puts the
 - Road positions are approximate and were traced from maps
 - Jummah: the first sound in the loop is a recording of khutbahs from many countries, the second a recording of the Last Sermon in English (from alquranfm, by its file name). The khutbah and talks after it were written for the game and are read by a computer voice, Piper "northern_english_male", trained on the OpenSLR 83 recordings, CC BY-SA 4.0. The subjects come from videos that circulate on social media; the claims in them were checked and corrected first. Verses are from quran-json, the Arabic of the hadith from [hadith-api](https://github.com/fawazahmed0/hadith-api)
 - The recitations belong to their reciters and publishers
+
+Voices in a room are packed with Opus: `vendor/opus.wasm` is libopus (BSD licence) as built in the MIT-licensed package @evan/opus 1.0.3.
