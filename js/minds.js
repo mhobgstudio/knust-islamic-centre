@@ -635,6 +635,7 @@ function kicPast(p, q, t) {
 
 /* the talk with choices */
 function kicTalk(e, p, who) {
+  if (e.join?.(p, who)) return; // a friend is in the middle of a talk with them: go on with it together
   const last = p.past?.length && Date.now() - p.at < 9e5 && p.past[p.past.length - 1][0]; // back within a quarter of an hour: the talk goes on where it stopped
   if (last) {
     p.path ||= [];

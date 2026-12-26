@@ -72,6 +72,7 @@ class SiteRoom {
   #conn = () => {};
   #seen = () => {};
   #heard = () => {};
+  #told = () => {};
   onVoice(f) {
     this.#heard = f;
   } // f(peer, sound)
@@ -83,6 +84,12 @@ class SiteRoom {
   }
   onPeers(f) {
     this.#seen = f;
+  }
+  onTalk(f) {
+    this.#told = f;
+  } // f(peer, talk): a talk with one of the game's people, for everybody in the room
+  tellTalk(b) {
+    if (this.#ws?.readyState === 1) this.#ws.send(JSON.stringify(['talk', b]));
   }
   presence({ k }) {
     if (this.#ws?.readyState === 1) this.#ws.send(JSON.stringify(k));
@@ -142,6 +149,7 @@ class SiteRoom {
       } catch {
         return;
       }
+      if (m.talk) return this.#told(m.talk.peer, m.talk.b);
       if ('own' in m) this.own = !!m.own;
       if (Array.isArray(m.blocked)) {
         this.blocked = m.blocked;

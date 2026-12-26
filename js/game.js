@@ -388,6 +388,8 @@ let night = 0;
 let T = 0;
 let sayT = 0;
 let toastT = 0;
+const npcs = [];
+const beacons = [];
 const ui = { task: $('#task'), prompt: $('#prompt'), say: $('#say'), toast: $('#toast'), where: $('#where'), speed: $('#speed') };
 function toast(a, b = '', s = 3.2) {
   ui.toast.children[0].textContent = a;
@@ -419,6 +421,20 @@ function surfaceY(x, z) {
   const s = surface(x, z);
   return s === 1 ? 0.15 : s === 2 ? 0.1 : 0.05;
 }
+const has = id => save.found.includes(id);
+const nearestView = () => {
+  let n = null,
+    d = 1e9;
+  for (const b of beacons)
+    if (!has(b.id)) {
+      const e = Math.hypot(b.x - P.x, b.z - P.z);
+      if (e < d) {
+        d = e;
+        n = b;
+      }
+    }
+  return n;
+};
 {
   const s = $('#stick'),
     k = s.firstElementChild;
@@ -567,6 +583,7 @@ function talkBox(who, text, opts) {
     })
   );
   d.querySelector('button')?.focus();
+  shareOut(who, text);
 }
 function dlgKey(e) {
   // arrows, W and S walk through the choices, Enter or Space takes one, a number takes it at once; true when the key was used
@@ -1120,6 +1137,221 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 let ttsCap = null;
+function speakEn(t, who, i = 0, fem = false) {
+  return sayAloud(t, fem, i, 1, who);
+}
+
+/* a talk with somebody who has a name and a life (minds.js), and who remembers the last time */
+const goalText = n => (n.lead ? SAY.lead(MINDS[n.lead.i].name) : !n.goal ? SAY.air : (n.act || n.wait > 0 ? SAY.here : SAY.going(n.goal.name)) + ' ' + n.goal.why);
+
+/* the choices under a student's words: questions that follow from what was said last (the AI answers them with the talk so far), the topic that lies closest, and the way out */
+const TALKON = {
+  life: ['What will you do now?', 'Can I help you with that?'],
+  course: ['What is the hardest part of it?', 'Why did you choose it?'],
+  tip: ['Did you learn that the hard way?', 'What should I do first?'],
+  pal: ['How did you two meet?', 'What do you do together?'],
+  like: ['Where do you do that?', 'Can I join you one day?'],
+  news: ['Who told you that?', 'What do people say about it?'],
+  where: ['What happens there?', 'Do you go there often?']
+};
+const NEARBY = { life: 'tip', course: 'tip', tip: 'course', pal: 'like', like: 'pal', news: 'where', where: 'news' };
+function mindBox(n, t, next) {
+  const m = MINDS[n.i],
+    K = save.known,
+    r = K[m.i],
+    p = m.pal,
+    not = (n.not ||= []);
+  n.talk = 45;
+  talkBox.n = n;
+  if (SHARE.now?.key !== 's' + n.i) shareSet('s' + n.i, m.name, () => (n.past ||= []), n);
+  const topics = [
+    ...(n.goal || n.lead?.goal ? [['where', n.act || n.wait > 0 ? 'What are you doing here?' : 'Where are you going?', () => goalText(n)]] : []),
+    [
+      'life',
+      r.fresh ? 'What is the news?' : r.n > 1 ? 'How is that matter going?' : 'What is going on with you?',
+      () => {
+        r.fresh = 0;
+        store();
+        return m.life[r.s];
+      }
+    ],
+    ['course', 'How is ' + m.c[0] + '?', () => MIND.say(m, m.t[2], r.n) + ' ' + SAY.where(m)],
+    ['tip', 'Any advice for me?', () => MIND.say(m, m.t[3], r.n)],
+    ['pal', 'Who are your friends here?', () => (K[p.i]?.n ? SAY.met(m) : SAY.pal(m) + ' ' + (p.hall === m.hall ? SAY.both(m) + ' ' : '') + SAY.look(m))],
+    [
+      'like',
+      'What do you do for fun?',
+      () => {
+        r.liked = 1;
+        store();
+        return SAY.like(m) + ' ' + SAY.walk(m);
+      }
+    ],
+    [
+      'news',
+      'What is new on campus?',
+      () => {
+        if (n.heard && Math.random() < 0.6) return SAY.by(m) + ' "' + p.life[K[p.i]?.s || 0] + '"';
+        const v = nearestView(),
+          t2 =
+            v && Math.random() < 0.3
+              ? 'Looking for the photo spots? Try ' + v.title + ', ' + wayTo(v) + ' of here.'
+              : pick([...SAY.lines(m), ...(wx.rain > 0.3 ? [SAY.rain] : []), ...(wx.dust > 0.3 ? [SAY.dust] : []), ...(ball.on ? [SAY.match] : [])]);
+        return t2;
+      }
+    ]
+  ].filter(q => !not.includes(q[0]));
+  const near = topics.findIndex(q => q[0] === NEARBY[n.link]);
+  if (near > 0) topics.unshift(...topics.splice(near, 1));
+  const on =
+      EASE_URL() && canAsk()
+        ? (next?.length ? next : n.link === 'free' ? ['Tell me more about that.', 'Why do you think so?'] : TALKON[n.link] || [])
+            .filter(q => !not.some(o => o === q || kicSame(o, q)))
+            .slice(0, 3)
+        : [],
+    first = on.length > 1 ? [] : topics.slice(0, 3 - on.length);
+  const end = () => {
+    const t = MIND.say(m, m.t[4], r.n);
+    quiet();
+    speakEn(t, n.voice, n.i, !!m.g);
+    n.talk = 3;
+    n.not = [];
+    talkBox(m.name, t, [
+      [
+        'Bye',
+        () => {
+          n.talk = 1;
+        }
+      ]
+    ]);
+  };
+  talkBox(m.name, t, [
+    ...on.map(q => [
+      q,
+      () => {
+        not.push(q);
+        mindReply(n, q, 1);
+      }
+    ]),
+    ...first.map(q => [
+      q[1],
+      () => {
+        quiet();
+        not.push(q[0]);
+        n.link = q[0];
+        const run = speech.run,
+          a = q[2]();
+        mindPast(n, q[1], a);
+        mySay(q[1]).then(() => {
+          if (run === speech.run && dlg) speakEn(a, n.voice, n.i, !!m.g);
+        });
+        mindBox(n, a);
+      }
+    ]),
+    ...(on.length > 1
+      ? [
+          [
+            'Talk about something else',
+            () => {
+              quiet();
+              n.link = '';
+              mindBox(n, 'What shall we talk about?');
+            }
+          ]
+        ]
+      : []),
+    [
+      'Say something yourself',
+      () => {
+        quiet();
+        n.talk = 40;
+        chatOpen(true);
+      }
+    ],
+    ['Bye for now', end]
+  ]);
+}
+const mindPast = (n, q, a) => {
+  (n.past ||= []).push([q, a]);
+  if (n.past.length > 5) n.past.shift();
+};
+function mindReply(n, t, open) {
+  // a student answers the player's own words, or a follow-up from the panel (open)
+  const m = MINDS[n.i],
+    K = (save.known ||= {}),
+    r = (K[m.i] ||= { n: 0, s: 0, at: 0 }),
+    w = t.toLowerCase().trim(),
+    short = w.split(/\s+/).length < 5,
+    is = x => x.test(w);
+  let a,
+    sure = 1;
+  if (is(/salam|salaam/)) a = SAY.salam;
+  else if (is(/your name|who are you/)) a = SAY.iam(m);
+  else if (is(/where.*(you )?(going|headed|off to)|what.*doing/)) a = goalText(n);
+  else if (is(/where.*(stay|live|hall)|which hall|hostel/)) a = SAY.stay(m);
+  else if (is(/where.*from|home ?town/)) a = SAY.iam(m);
+  else if (is(/study|course|class|lecture|read\b|programme|exam/)) a = MIND.say(m, m.t[2], r.n);
+  else if (is(/advice|tip|help|advise/)) a = MIND.say(m, m.t[3], r.n);
+  else if (is(/friend/)) a = SAY.pal(m) + ' ' + SAY.look(m);
+  else if (is(/food|eat|hungry|fun|like|hobby/)) a = SAY.like(m);
+  else if (is(/news|happen|new\b|going on/)) a = m.life[r.s];
+  else if (is(/thank/)) a = SAY.thanks;
+  else if (is(/bye|see you|later/)) a = MIND.say(m, m.t[4], r.n);
+  else if (is(/how are you|how far|you good|what.?s up/)) a = SAY.well;
+  else if (is(/\b(hi|hello|hey|good (morning|afternoon|evening))\b/)) a = SAY.hello + ' ' + (r.n ? SAY.good : SAY.iam(m));
+  else ((sure = 0), (a = MIND.say(m, SAY.hm(m), w.length) + ' ' + (h2(m.i, w.length) < 0.5 ? m.life[r.s] : MIND.say(m, m.t[1], w.length))));
+  r.n++;
+  r.at = Date.now();
+  store();
+  n.wave = 1;
+  quiet();
+  const told = (a, own, next) => {
+    mindPast(n, t, a);
+    n.link = 'free';
+    bubble(n, a, 3 + a.length * 0.06);
+    mindBox(n, a, next);
+    return own ? sayFree(n, m, a) : speakEn(a, n.voice, n.i, !!m.g);
+  };
+  if (n.past?.length && is(/food|eat|hungry|fun|like|hobby|friend|study|course|class|lecture|read|exam|advice|tip|help|news|happen/)) sure = 0; // in the middle of a talk these belong to what was said before
+  if ((sure && short && !open) || !EASE_URL() || !canAsk()) return void told(a);
+  n.talk = 20;
+  bubble(n, '…', 9);
+  talkBox(m.name, 'Let me think.', [
+    [
+      'Never mind',
+      () => {
+        quiet();
+        n.talk = 1;
+      }
+    ]
+  ]);
+  const run = speech.run; // anything else goes to the small AI on the game's server; the prepared answer stands in when that is silent
+  easeAsk('ask', {
+    q: t,
+    past: (n.past || []).slice(-4),
+    who: {
+      name: m.name,
+      g: m.g,
+      year: YEAR[m.year - 1],
+      course: m.c[0],
+      town: m.town,
+      hall: m.hall,
+      like: m.like,
+      food: m.food,
+      temper: m.t[0],
+      pal: m.pal.name,
+      life: m.life[r.s],
+      now: goalText(n)
+    }
+  }).then(x => {
+    if (run !== speech.run || !playing || khutbah()) return;
+    if (!x?.a) {
+      ASKED.off = performance.now() + (x?.error === 'no more today' ? 36e5 : 2e4);
+      return told(a);
+    }
+    told(x.a, 1, x.next);
+  });
+}
 const ASKED = { off: 0 };
 const canAsk = () => performance.now() > ASKED.off;
 async function sayFree(n, m, t) {
@@ -1186,7 +1418,27 @@ const KICENV = {
             ? 'in the lobby'
             : 'on the carpet of the prayer hall';
   },
+  with(p, who) {
+    shareSet(p.key, p.name, () => (p.past ||= []), who.at);
+    SHARE.now.w = who;
+    SHARE.last = '';
+  }, // from now on this talk is heard by friends nearby
+  join(p, who) {
+    if (
+      shareJoin(p.key, p.name, l => {
+        p.past = l;
+        p.at = Date.now();
+        p.path = [];
+        p.shown = [];
+        KICENV.with(p, who);
+      })
+    )
+      return true;
+    KICENV.with(p, who);
+    return false;
+  },
   say: (who, t, src, own) => {
+    if (SHARE.now?.key !== who.p.key) KICENV.with(who.p, who);
     quiet();
     kicSay(who, t, src, own);
   },
@@ -1344,6 +1596,10 @@ function kicMeet(who) {
     if (run === speech.run && playing && !khutbah()) kicTalk(KICENV, who.p, who);
   }, 900);
 }
+const wayTo = v => {
+  const a = Math.atan2(v.x - P.x, -(v.z - P.z));
+  return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(a / 0.7854 + 8) % 8];
+};
 
 /* ---------- weather ---------- */
 const WXN = { auto: 'Changing', clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', harmattan: 'Harmattan' };
@@ -1452,6 +1708,10 @@ function setWeather(k) {
   toast('Weather: ' + WXN[k]);
   drawExtras();
 }
+
+/* ---------- football at Paa Joe ---------- */
+/* ---------- the students as a swarm: each one goes by their own day to their own places, walks with a friend, stops to talk, passes news on, gathers and shelters. Needs minds.js ---------- */
+const SWARM = { q: [], t: 0, meet: 0, at: new Map(), seen: 0 };
 const bubbles = [];
 function bubble(n, text, secs = 4.5) {
   if (Math.hypot(n.x - P.x, n.z - P.z) > 16 || !playing || dlg || sheet) return;
@@ -1488,6 +1748,7 @@ function drawBubbles(dt) {
   }
 }
 const tmpB = new V3();
+const ball = { on: 0, x: 0, y: 0.11, z: 0, a: 0, b: 0, c: 0, noise: 0, score: [0, 0], m: null };
 
 /* ---------- character creator ---------- */
 const SK2 = [0x3d261a, 0x4a2f20, 0x5a3a28, 0x6b4630, 0x7a5138, 0x94674a, 0xb98a68, 0xd9b08f];
@@ -1739,6 +2000,270 @@ const mySay = (t, over) => {
   return sayAloud(t, me.fem, 900, 1);
 };
 const femOf = i => !!rigs[i >= 800 && i < 900 ? HM.rec + i - 800 : i]?.d?.fem;
+
+/* ---------- shared talks ----------
+   In a room everybody hears the talks that a friend near them has with the game's people: question and answer in the chat, over their heads and in the person's own voice.
+   Whoever goes to the same person joins that talk: it goes on from the last answer, and each sees at once what the other asks. */
+const SHARE = { now: null, off: 0, seq: 0, last: '', at: 0 };
+const sharePeer = key => (key && net.on ? [...net.peers.values()].find(o => !o.mute && Array.isArray(o.s?.b) && o.s.b[0] === key) : null);
+function shareWho(key) {
+  // that person here in this player's own campus: { at, i, fem, who, n } or null
+  const c = String(key)[0],
+    k = +String(key).slice(1);
+  if (c === 's') {
+    const n = typeof npcs === 'object' ? npcs.find(n => n.i === k) : null;
+    return n && typeof MINDS === 'object' && MINDS[k] ? { at: n, i: k, fem: !!MINDS[k].g, n, voice: key } : null;
+  }
+  if (typeof LIBFOLK === 'object' && Object.hasOwn(LIBFOLK, key)) {
+    const w = LIB.l.find(w => w.p.key === key);
+    return { at: w?.on && !w.hid ? w.at : null, i: w?.i ?? 0, fem: !!LIBFOLK[key].fem, w, p: LIBFOLK[key], voice: key };
+  }
+  if (!Object.hasOwn(KICFOLK, key)) return null;
+  let o = null,
+    i = 0,
+    y = () => 0,
+    h = 1;
+  if (c === 'r') {
+    const q = reciters[k];
+    if (q) {
+      o = q;
+      i = 800 + k;
+      y = () => q.y;
+      h = 0.62;
+    }
+  } else if (c === 't') {
+    const w = STAND.l?.find(w => w.key === key);
+    if (w?.on) {
+      o = w;
+      i = w.i;
+      y = () => w.y;
+    }
+  } else {
+    const v = [...(DAY.l || []), ...(DAY.sit || [])].find(v => v.key === key);
+    if (v?.on && !v.hid) {
+      o = v;
+      i = v.i;
+      y = () => v.y;
+      h = v.sit || v.pose === 9 ? 0.72 : 1;
+    }
+  }
+  return o ? { ...kicWho(o, i, key, y, h), w: o, voice: key } : { at: null, i: 0, fem: (STAND_FEM.includes(k) && c === 't') || femKey(key), p: KICFOLK[key], voice: key };
+}
+const femKey = key => ({ r: k => k > 17, v: k => k === 1 || k === 3 || k === 5, q: k => [2, 5, 11, 12, 13, 14].includes(k) })[key[0]]?.(+key.slice(1)) || false;
+function shareSet(key, name, past, o) {
+  SHARE.now = { key, name, past, o };
+}
+function shareOut(name, text) {
+  // called for everything that stands in the talk panel
+  const T = SHARE.now;
+  if (SHARE.off || !T || T.name !== name || !text || text === 'Let me think.') return;
+  const l = T.past()?.at(-1),
+    q = l && l[1] === text ? l[0] : '',
+    sig = T.key + '|' + q + '|' + text;
+  if (sig === SHARE.last || (!q && T.told)) return;
+  T.told = 1;
+  SHARE.last = sig;
+  if (!net.on || !net.peers.size || khutbah()) return;
+  const p = KICFOLK[T.key] || (typeof LIBFOLK === 'object' && LIBFOLK[T.key]),
+    r = n => Math.round(n * 10) / 10;
+  shareSend({ k: T.key, n: name, q: chatText(q), a: text.slice(0, 440), u: p && p.last && !p.ai ? p.last : '', x: r(T.o?.x ?? P.x), z: r(T.o?.z ?? P.z) });
+  if (!save.sharedTalk && net.site) {
+    save.sharedTalk = 1;
+    store();
+    toast('Your friends can listen', 'In a room, friends near you see what you ask here, and they can join in.', 6);
+  }
+}
+function shareSend(b) {
+  b.s = ++SHARE.seq;
+  if (net.site) net.room.tellTalk(b);
+  else {
+    SHARE.b = [Date.now(), b];
+    net.last = '';
+    net.t = 0;
+  }
+}
+const shareState = () => {
+  const T = SHARE.now;
+  if (!T) return {};
+  if (dlg || talk.open) SHARE.at = T_now();
+  else if (T_now() - SHARE.at > 4000) {
+    SHARE.now = null;
+    SHARE.last = '';
+    return {};
+  }
+  return { b: [T.key, T.name], ...(SHARE.b && Date.now() - SHARE.b[0] < 4000 ? { bt: SHARE.b[1] } : {}) };
+};
+const T_now = () => performance.now();
+function shareHeard(id, b) {
+  // a friend asked something, or was answered
+  const o = net.peers.get(id);
+  if (!o || !b || typeof b !== 'object' || !playing) return;
+  const line = (t, n) =>
+      typeof t === 'string'
+        ? t
+            .replace(/[\p{C}\s]+/gu, ' ')
+            .trim()
+            .slice(0, n)
+        : '',
+    key = line(b.k, 5),
+    w = /^[a-z]\d{1,3}$/.test(key) ? shareWho(key) : null;
+  if (!w || o.bseq === b.s) return;
+  o.bseq = b.s;
+  const name = w.p?.name || MINDS[w.i].name,
+    q = line(b.q, 140),
+    a = line(b.a, 440),
+    nick = nickOf(o.s?.n),
+    fresh = o.talk?.key !== key || T_now() - o.talk.at > 6e5;
+  if (fresh) o.talk = { key, past: [] };
+  const t = o.talk;
+  t.at = T_now();
+  t.u = line(b.u, 24);
+  t.x = num(b.x, -HALF, HALF);
+  t.z = num(b.z, -HALF, HALF);
+  if (a) {
+    t.a = a;
+    if (q) {
+      t.past.push([q, a]);
+      if (t.past.length > 6) t.past.shift();
+    }
+  }
+  if (o.mute || khutbah()) return;
+  const mine = !!SHARE.now && SHARE.now.key === key && (!!dlg || talk.open),
+    far = Math.hypot(o.x - P.x, o.z - P.z);
+  if (far > 28 && !mine) return;
+  if (b.j) {
+    if (mine) {
+      toast(nick + ' joined your talk', 'You are both speaking with ' + name + ' now.', 4);
+      chime();
+    }
+    return;
+  }
+  if (!a) return;
+  if (q && (o.typed !== q || T_now() - o.typedAt > 6e4)) chatLine(nick + ' to ' + name, q);
+  if (!q && !mine) toast(nick + ' is talking with ' + name, 'Go to them to join in.', 4);
+  chatLine(name + ' to ' + nick, a);
+  if (mine) return shareMerge(w, name, nick, q, a, t.u);
+  if (dlg || sheet || talk.open || (speech.busy > 0 && SHARE.now)) return;
+  const at = w.at && Math.hypot(w.at.x - o.x, w.at.z - o.z) < 9 ? w.at : peerB(o);
+  quiet();
+  const run = speech.run;
+  if (q) bubble(peerB(o), q, 2.5 + q.length * 0.05);
+  setTimeout(
+    () => {
+      if (run !== speech.run || !playing || khutbah()) return;
+      bubble(at, a, 4 + a.length * 0.06);
+      sayAloud(kicSoft(a), w.fem, w.i, clamp(1.15 - far / 26, 0.12, 1), w.voice);
+    },
+    q ? 900 : 100
+  );
+}
+function shareMerge(w, name, nick, q, a, u) {
+  // the friend's question and its answer appear in this player's open talk
+  const T = SHARE.now,
+    past = T.past();
+  if (q) {
+    past.push([q, a]);
+    if (past.length > 6) past.shift();
+  }
+  const d = $('#dlg'),
+    at = w.at || meB;
+  if (!dlg) {
+    quiet();
+    bubble(at, a, 4 + a.length * 0.06);
+    return void sayAloud(kicSoft(a), w.fem, w.i, 1, w.voice);
+  }
+  if (d.querySelector('p.dots') || d.querySelector('p')?.textContent === 'Let me think.') return; // an answer of one's own is on its way: that one is shown
+  quiet();
+  shareShow(w, a, q ? nick + ': ' + q : '', u);
+  sayAloud(kicSoft(a), w.fem, w.i, 1, w.voice);
+}
+function shareShow(w, a, q, u) {
+  // the panel of a talk that a friend led so far
+  SHARE.off = 1;
+  try {
+    if (w.n) {
+      w.n.link = q ? 'free' : 'life';
+      mindBox(w.n, a);
+      if (q) $('#dlg p').before(el('p', 'mine', q));
+      return;
+    }
+    const p = w.p,
+      lib = typeof LIBFOLK === 'object' && LIBFOLK[p.key] === p,
+      who = SHARE.now.w;
+    p.turn = (p.turn || 0) + 1;
+    p.ai = u ? 0 : 1;
+    p.last = u;
+    p.more = false;
+    p.next = !u && q && KICENV.online() ? KICWIDE.slice() : null;
+    KICENV.asked = q;
+    if (lib) KICENV.box(p.name, a, '', libMenu(KICENV, p, who));
+    else KICENV.box(p.name, a, '', kicMenu(KICENV, p, who).menu());
+  } finally {
+    SHARE.off = 0;
+  }
+}
+function shareJoin(key, name, set) {
+  // this player comes to somebody a friend is talking with: true if the talk goes on together
+  const o = sharePeer(key),
+    t = o?.talk;
+  if (!t || t.key !== key || !t.a) return false;
+  const w = shareWho(key);
+  if (!w) return false;
+  set(t.past.map(l => l.slice()));
+  SHARE.now.told = 1;
+  const l = t.past.at(-1),
+    nick = nickOf(o.s?.n);
+  shareShow(w, t.a, l && l[1] === t.a ? nick + ': ' + l[0] : '', t.u);
+  shareSend({ k: key, n: name, q: '', a: '', j: 1 });
+  toast('You joined the talk', nick + ' and ' + name + ' hear what you ask.', 4);
+  return true;
+}
+function shareTick() {
+  // whoever a friend talks with stands still beside that friend, here too
+  if (!net.on) return;
+  for (const o of net.peers.values()) {
+    const b = o.s?.b,
+      t = o.talk;
+    if (o.mute || !Array.isArray(b) || !t || b[0] !== t.key) {
+      if (o.held) {
+        const n = o.held;
+        o.held = null;
+        n.to = null;
+        if (SHARE.now?.key !== 's' + n.i) n.talk = Math.min(n.talk, 0.5);
+        if (n.moved) {
+          n.moved = 0;
+          n.job = 1;
+          SWARM.q.push(n);
+        }
+      }
+      continue;
+    }
+    if (Math.hypot(o.x - P.x, o.z - P.z) > 70 || SHARE.now?.key === t.key) continue;
+    const w = shareWho(t.key);
+    if (!w) continue;
+    if (!w.n) {
+      if (w.w && 'talk' in w.w) w.w.talk = Math.max(w.w.talk || 0, 1);
+      continue;
+    }
+    const n = w.n;
+    if (n.x === undefined || n.sitY !== undefined) continue;
+    o.held = n;
+    n.to = o;
+    n.talk = Math.max(n.talk || 0, 1);
+    if (n.sp && Math.hypot(n.x - t.x, n.z - t.z) > 2.5) {
+      n.x = t.x;
+      n.z = t.z;
+      n.lead = null;
+      n.rt = [{ x: t.x, z: t.z }];
+      n.ri = 0;
+      n.wait = 0;
+      n.act = null;
+      n.goal ||= { name: 'here', why: '', act: 'talk', tx: t.x, tz: t.z };
+      n.rest = 1;
+      n.moved = 1;
+    }
+  }
+}
 
 /* ---------- talking: typed messages everywhere, voice on the website ---------- */
 const mic = new Mic();
@@ -2575,6 +3100,7 @@ async function netStart() {
   net.room = new SiteRoom();
   net.site = 1;
   net.room.onVoice(hearPeer);
+  net.room.onTalk(shareHeard);
   net.room.onConnection(c => {
     net.on = c;
     net.last = '';
@@ -2664,7 +3190,9 @@ function gotPeer(p) {
   } else if (!s.m) o.mt = 0;
   if (Array.isArray(s.t) && s.t[0] !== o.tt) {
     const t = chatText(s.t[1]);
-    if (o.tt !== undefined && t && !o.mute) {
+    if (o.tt !== undefined && t && !o.mute && !(o.talk?.past.at(-1)?.[0] === t && T_now() - o.talk.at < 9000)) {
+      o.typed = t;
+      o.typedAt = T_now();
       chatLine(nickOf(s.n), t);
       chime();
       bubble(peerB(o), t, 5);
@@ -2712,6 +3240,7 @@ function netTick(dt) {
     commitRig(o.i);
     o.tag.position.set(o.x, o.y + (u === 4 || u === 5 ? 1.45 : 2.1), o.z);
   }
+  shareTick();
   drawRoom();
   if (net.on && playing && (net.t -= dt) <= 0) netSend();
 }
@@ -2728,6 +3257,7 @@ function netSend() {
       ...(WUDU.on ? { j: WUDU.on.st } : {}),
       u: myPose(),
       m: net.emo || 0,
+      ...shareState(),
       ...gatherSay(),
       ...(!save.sound || khutbah() ? { d: 1 } : {}),
       ...(net.say && Date.now() - net.say[0] < 4000 ? { t: net.say } : {}),
