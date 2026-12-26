@@ -1670,10 +1670,6 @@ function sayAloud(text, fem, i, vol = 1, who = WHO(i)) {
   if (!save.sound) return Promise.resolve(false);
   const run = speech.run;
   speech.busy++;
-  if (chosenVoice(who)) {
-    speech.busy--;
-    return deviceSay(text, fem, i, vol, who);
-  }
   return voxSay(AC, master, who, text.startsWith('Looking for the photo spots?') ? SAY.photo : text, vol, fileUrl, () => run === speech.run && !khutbah())
     .finally(() => speech.busy--)
     .then(ok => (ok || run !== speech.run ? ok : deviceSay(text, fem, i, vol, who)))
@@ -1716,8 +1712,8 @@ function deviceOne(text, fem, i, vol, who, voice) {
     speech.busy++;
     u.voice = l[Math.floor(h2(i, 5) * l.length)];
     u.lang = u.voice.lang;
-    u.pitch = (fem ? 1 : 0.86) + h2(i, 6) * 0.14;
-    u.rate = 0.92 + h2(i, 7) * 0.2;
+    u.pitch = 1;
+    u.rate = 0.94 + h2(i, 7) * 0.12;
     const own = voice || chosenVoice(who);
     if (own) {
       u.voice = own.v;

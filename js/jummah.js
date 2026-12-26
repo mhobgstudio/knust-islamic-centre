@@ -2,7 +2,7 @@
    This is the usual state of the centre; the button on screen changes to a normal day with the reciters.
    The sound is a loop, snd/khutbah/k1.mp3 to k12.mp3. k1 is a recording of khutbahs from many countries, k2 a recording of the Last Sermon in English, k3 a khutbah written for this game, k4 to k12 are talks on
    subjects taken from videos, written as khutbahs after checking each claim. Verses and hadith show with their Arabic text and their number.
-   The English is a computer voice, lowered afterwards, the surah in k3 is a real recitation. */
+   The English is a computer voice (Kokoro), the surah in k3 is a real recitation. */
 const JUM_TALKS = [
   // seconds, title, [start, part (0: the imam sits down for a moment), Arabic, English, source]
   [
@@ -35,194 +35,194 @@ const JUM_TALKS = [
   ],
   [141.5, 'The Last Sermon of the Prophet ﷺ', [[0, 1, 'خطبة الوداع', 'The Last Sermon of the Prophet ﷺ, in English', 'A recording']]],
   [
-    210.1,
+    177.4,
     'The khutbah',
     [
       [0.4, 1, 'إِنَّ الْحَمْدَ لِلَّهِ، نَحْمَدُهُ وَنَسْتَعِينُهُ وَنَسْتَغْفِرُهُ', 'All praise is for Allah. We praise Him, we ask Him for help, and we ask Him to forgive us.', ''],
-      [8.77, 1, 'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ', 'I bear witness that there is no god but Allah, and that Muhammad is His servant and His messenger.', ''],
+      [7.32, 1, 'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ', 'I bear witness that there is no god but Allah, and that Muhammad is His servant and His messenger.', ''],
       [
-        15.64,
+        13.88,
         1,
         'يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱتَّقُواْ ٱللَّهَ حَقَّ تُقَاتِهِۦ وَلَا تَمُوتُنَّ إِلَّا وَأَنتُم مُّسۡلِمُونَ',
         '“O you who have believed, fear Allah as He should be feared and do not die except as Muslims [in submission to Him]”',
         'Quran 3:102'
       ],
-      [24.81, 1, '', 'Brothers and sisters, this is a campus. Every day here is measured in lectures, deadlines and exams. So today, let us think about time.', ''],
-      [37.97, 1, '', 'Listen to a short surah, one that many of us learned as children.', ''],
-      [42.93, 1, 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ وَٱلۡعَصۡرِ إِنَّ ٱلۡإِنسَٰنَ لَفِي خُسۡرٍ إِلَّا ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّـٰلِحَٰتِ وَتَوَاصَوۡاْ بِٱلۡحَقِّ وَتَوَاصَوۡاْ بِٱلصَّبۡرِ', 'The imam recites Surah Al-Asr.', 'Quran 103'],
+      [21.5, 1, '', 'Brothers and sisters, this is a campus. Every day here is measured in lectures, deadlines and exams. So today, let us think about time.', ''],
+      [31.66, 1, '', 'Listen to a short surah, one that many of us learned as children.', ''],
+      [36.9, 1, 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ وَٱلۡعَصۡرِ إِنَّ ٱلۡإِنسَٰنَ لَفِي خُسۡرٍ إِلَّا ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّـٰلِحَٰتِ وَتَوَاصَوۡاْ بِٱلۡحَقِّ وَتَوَاصَوۡاْ بِٱلصَّبۡرِ', 'The imam recites Surah Al-Asr.', 'Quran 103'],
       [
-        65.92,
+        59.89,
         1,
         'وَٱلۡعَصۡرِ إِنَّ ٱلۡإِنسَٰنَ لَفِي خُسۡرٍ إِلَّا ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّـٰلِحَٰتِ وَتَوَاصَوۡاْ بِٱلۡحَقِّ وَتَوَاصَوۡاْ بِٱلصَّبۡرِ',
         '“By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience.”',
         'Quran 103:1-3'
       ],
-      [77.95, 1, '', 'Allah swears by time, because an hour that has passed does not come back. No one can borrow it, and no one can buy it.', ''],
-      [87.92, 1, '', 'Then He names four things that save us from loss: faith, good deeds, holding each other to the truth, and holding each other to patience.', ''],
+      [70.43, 1, '', 'Allah swears by time, because an hour that has passed does not come back. No one can borrow it, and no one can buy it.', ''],
+      [78.33, 1, '', 'Then He names four things that save us from loss: faith, good deeds, holding each other to the truth, and holding each other to patience.', ''],
       [
-        102.1,
+        87.05,
         1,
         'نِعْمَتَانِ مَغْبُونٌ فِيهِمَا كَثِيرٌ مِنَ النَّاسِ، الصِّحَّةُ وَالْفَرَاغُ',
         'The Prophet, peace be upon him, said: “There are two blessings which many people lose: health, and free time.”',
         'Sahih al-Bukhari 6412'
       ],
-      [111.88, 1, '', 'So guard your prayers between your classes. Be honest in your studies. Help the student beside you. And call your parents.', ''],
-      [123.95, 1, 'أَقُولُ قَوْلِي هَذَا وَأَسْتَغْفِرُ اللَّهَ لِي وَلَكُمْ', 'I say these words of mine, and I ask Allah to forgive me and to forgive you.', ''],
-      [130.02, 0, '', 'The imam sits for a moment between the two parts of the khutbah.', ''],
-      [137.02, 2, 'الْحَمْدُ لِلَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ', 'All praise is for Allah, and may peace and blessings be upon the Messenger of Allah.', ''],
-      [143.26, 2, '', 'Friday is a gift in the middle of our work. We leave our work for the prayer, and after the prayer we return to it with a clean heart.', ''],
+      [94.6, 1, '', 'So guard your prayers between your classes. Be honest in your studies. Help the student beside you. And call your parents.', ''],
+      [103.63, 1, 'أَقُولُ قَوْلِي هَذَا وَأَسْتَغْفِرُ اللَّهَ لِي وَلَكُمْ', 'I say these words of mine, and I ask Allah to forgive me and to forgive you.', ''],
+      [109.88, 0, '', 'The imam sits for a moment between the two parts of the khutbah.', ''],
+      [116.88, 2, 'الْحَمْدُ لِلَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ', 'All praise is for Allah, and may peace and blessings be upon the Messenger of Allah.', ''],
+      [122.69, 2, '', 'Friday is a gift in the middle of our work. We leave our work for the prayer, and after the prayer we return to it with a clean heart.', ''],
       [
-        153.1,
+        131.34,
         2,
         'فَإِذَا قُضِيَتِ ٱلصَّلَوٰةُ فَٱنتَشِرُواْ فِي ٱلۡأَرۡضِ وَٱبۡتَغُواْ مِن فَضۡلِ ٱللَّهِ وَٱذۡكُرُواْ ٱللَّهَ كَثِيرٗا لَّعَلَّكُمۡ تُفۡلِحُونَ',
         '“And when the prayer has been concluded, disperse within the land and seek from the bounty of Allah, and remember Allah often that you may succeed”',
         'Quran 62:10'
       ],
       [
-        164.39,
+        141.14,
         2,
         '',
         'O Allah, forgive the believing men and the believing women, the living and the dead. Give us knowledge that benefits. Bless our parents and our teachers, and give peace to Ghana and to every land.',
         ''
       ],
       [
-        183.72,
+        154.13,
         2,
         'رَبَّنَآ ءَاتِنَا فِي ٱلدُّنۡيَا حَسَنَةٗ وَفِي ٱلۡأٓخِرَةِ حَسَنَةٗ وَقِنَا عَذَابَ ٱلنَّارِ',
         '“Our Lord, give us in this world that which is good and in the Hereafter that which is good and protect us from the punishment of the Fire.”',
         'Quran 2:201'
       ],
       [
-        192.34,
+        162.69,
         2,
         'إِنَّ ٱللَّهَ يَأۡمُرُ بِٱلۡعَدۡلِ وَٱلۡإِحۡسَٰنِ وَإِيتَآيِٕ ذِي ٱلۡقُرۡبَىٰ وَيَنۡهَىٰ عَنِ ٱلۡفَحۡشَآءِ وَٱلۡمُنكَرِ وَٱلۡبَغۡيِۚ يَعِظُكُمۡ لَعَلَّكُمۡ تَذَكَّرُونَ',
         '“Indeed, Allah orders justice and good conduct and giving to relatives and forbids immorality and bad conduct and oppression. He admonishes you that perhaps you will be reminded”',
         'Quran 16:90'
       ],
-      [206.46, 2, '', 'Remember Allah, and He will remember you.', '']
+      [174.05, 2, '', 'Remember Allah, and He will remember you.', '']
     ]
   ],
   [
-    97.8,
+    84.1,
     'The Messenger of Allah ﷺ',
     [
       [0.4, 1, '', 'All praise is for Allah, who did not leave us without guidance. O servants of Allah, fear Allah, and know the one He sent to you.', ''],
-      [11.19, 1, 'أَلَمۡ يَجِدۡكَ يَتِيمٗا فَـَٔاوَىٰ', 'He grew up an orphan. “Did He not find you an orphan and give you refuge?”', 'Quran 93:6'],
-      [17.41, 1, 'مَا بَعَثَ اللَّهُ نَبِيًّا إِلاَّ رَعَى الْغَنَمَ', 'He tended sheep for the people of Makkah, as the prophets before him had done.', 'Sahih al-Bukhari 2262'],
+      [9.67, 1, 'أَلَمۡ يَجِدۡكَ يَتِيمٗا فَـَٔاوَىٰ', 'He grew up an orphan. “Did He not find you an orphan and give you refuge?”', 'Quran 93:6'],
+      [14.89, 1, 'مَا بَعَثَ اللَّهُ نَبِيًّا إِلاَّ رَعَى الْغَنَمَ', 'He tended sheep for the people of Makkah, as the prophets before him had done.', 'Sahih al-Bukhari 2262'],
       [
-        23.09,
+        20.54,
         1,
         'وَمَا كُنتَ تَتۡلُواْ مِن قَبۡلِهِۦ مِن كِتَٰبٖ وَلَا تَخُطُّهُۥ بِيَمِينِكَۖ',
         'He could neither read nor write. Allah says: “And you did not recite before it any scripture, nor did you inscribe one with your right hand.”',
         'Quran 29:48'
       ],
-      [33.75, 1, '', 'Then the Book came down upon his heart, and the masters of Arabic could not bring one surah like it.', 'Quran 2:23'],
+      [29.69, 1, '', 'Then the Book came down upon his heart, and the masters of Arabic could not bring one surah like it.', 'Quran 2:23'],
       [
-        40.94,
+        35.98,
         1,
         'وَهُم مِّنۢ بَعۡدِ غَلَبِهِمۡ سَيَغۡلِبُونَ فِي بِضۡعِ سِنِينَۗ',
         'When Rome was beaten, the Book declared: “But they, after their defeat, will overcome, within three to nine years.” And it came to pass.',
         'Quran 30:3-4'
       ],
       [
-        52.82,
+        45.3,
         1,
         'الْحُفَاةَ الْعُرَاةَ الْعَالَةَ رِعَاءَ الشَّاءِ يَتَطَاوَلُونَ فِي الْبُنْيَانِ',
         'He told us that barefoot, needy shepherds would compete in raising tall buildings, and our eyes have seen it.',
         'Sahih Muslim 8'
       ],
-      [60.52, 1, '', 'They offered him wealth and leadership, and he turned away. They drove him from his home. And when Allah returned him to Makkah in victory, he forgave.', ''],
+      [52.75, 1, '', 'They offered him wealth and leadership, and he turned away. They drove him from his home. And when Allah returned him to Makkah in victory, he forgave.', ''],
       [
-        72.95,
+        62.77,
         1,
         'تُوُفِّيَ رَسُولُ اللَّهِ صلى الله عليه وسلم وَدِرْعُهُ مَرْهُونَةٌ عِنْدَ يَهُودِيٍّ بِثَلاَثِينَ صَاعًا مِنْ شَعِيرٍ',
         'He left this world with his armour held as a pledge for some barley. Is this the life of a man who lied for gain?',
         'Sahih al-Bukhari 2916'
       ],
-      [81.63, 1, 'وَإِنَّكَ لَعَلَىٰ خُلُقٍ عَظِيمٖ', 'Allah says of him: “And indeed, you are of a great moral character.”', 'Quran 68:4'],
-      [87.15, 1, '', 'So love him, follow him, and send your blessings upon him. O Allah, send peace and blessings upon our Prophet Muhammad.', '']
+      [70.22, 1, 'وَإِنَّكَ لَعَلَىٰ خُلُقٍ عَظِيمٖ', 'Allah says of him: “And indeed, you are of a great moral character.”', 'Quran 68:4'],
+      [75.48, 1, '', 'So love him, follow him, and send your blessings upon him. O Allah, send peace and blessings upon our Prophet Muhammad.', '']
     ]
   ],
   [
-    85.2,
+    72.6,
     'Return to Allah',
     [
       [0.4, 1, '', 'All praise is for Allah, who accepts repentance from His servants. O you who have carried a sin for many years, this is for you.', ''],
       [
-        10.79,
+        9.38,
         1,
         'يَٰعِبَادِيَ ٱلَّذِينَ أَسۡرَفُواْ عَلَىٰٓ أَنفُسِهِمۡ لَا تَقۡنَطُواْ مِن رَّحۡمَةِ ٱللَّهِۚ إِنَّ ٱللَّهَ يَغۡفِرُ ٱلذُّنُوبَ جَمِيعًاۚ',
         '“O My servants who have transgressed against themselves, do not despair of the mercy of Allah. Indeed, Allah forgives all sins.”',
         'Quran 39:53'
       ],
       [
-        21.21,
+        17.96,
         1,
         'يَا ابْنَ آدَمَ لَوْ بَلَغَتْ ذُنُوبُكَ عَنَانَ السَّمَاءِ ثُمَّ اسْتَغْفَرْتَنِي غَفَرْتُ لَكَ',
         'In a sacred hadith Allah says: “O son of Adam, if your sins were to reach the clouds of the sky, and then you asked Me for forgiveness, I would forgive you.”',
         'Jami at-Tirmidhi 3540'
       ],
       [
-        32.42,
+        28.74,
         1,
         'لَلَّهُ أَشَدُّ فَرَحًا بِتَوْبَةِ عَبْدِهِ حِينَ يَتُوبُ إِلَيْهِ مِنْ أَحَدِكُمْ كَانَ عَلَى رَاحِلَتِهِ بِأَرْضِ فَلاَةٍ',
         'And He is more pleased with your repentance than a man lost in the desert who finds his camel again, with his food and his water upon it.',
         'Sahih Muslim 2747'
       ],
-      [41.42, 1, '', 'So leave the sin. Regret it. Resolve that you will not go back. And if you wronged someone, return what is theirs.', ''],
-      [53.1, 1, 'فَأُوْلَـٰٓئِكَ يُبَدِّلُ ٱللَّهُ سَيِّـَٔاتِهِمۡ حَسَنَٰتٖۗ', 'Whoever repents, believes and does good, “for them Allah will replace their evil deeds with good.”', 'Quran 25:70'],
+      [37.06, 1, '', 'So leave the sin. Regret it. Resolve that you will not go back. And if you wronged someone, return what is theirs.', ''],
+      [45.85, 1, 'فَأُوْلَـٰٓئِكَ يُبَدِّلُ ٱللَّهُ سَيِّـَٔاتِهِمۡ حَسَنَٰتٖۗ', 'Whoever repents, believes and does good, “for them Allah will replace their evil deeds with good.”', 'Quran 25:70'],
       [
-        60.45,
+        52.26,
         1,
         'وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌۖ أُجِيبُ دَعۡوَةَ ٱلدَّاعِ إِذَا دَعَانِۖ',
         'And if you are not yet a Muslim, and something in your heart has been asking, He is near. Speak to Him tonight in your own words. Say: O Allah, if this is the truth, guide me to it.',
         'Quran 2:186'
       ],
-      [76.03, 1, '', 'O Allah, accept our repentance, forgive our dead, guide our youth, and give peace to Ghana and to every land.', '']
+      [64.58, 1, '', 'O Allah, accept our repentance, forgive our dead, guide our youth, and give peace to Ghana and to every land.', '']
     ]
   ],
   [
-    101.4,
+    82.6,
     'Where did we come from?',
     [
       [0.4, 1, '', 'All praise is for Allah, who created the heavens and the earth, and made the darkness and the light.', 'Quran 6:1'],
-      [7.77, 1, '', 'O people of learning, your books tell you how things work. Today the Quran asks you a question that comes before all of them.', ''],
+      [7.3, 1, '', 'O people of learning, your books tell you how things work. Today the Quran asks you a question that comes before all of them.', ''],
       [
-        17.36,
+        15.06,
         1,
         'أَمۡ خُلِقُواْ مِنۡ غَيۡرِ شَيۡءٍ أَمۡ هُمُ ٱلۡخَٰلِقُونَ أَمۡ خَلَقُواْ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَۚ',
         '“Or were they created by nothing, or were they the creators of themselves? Or did they create the heavens and the earth?”',
         'Quran 52:35-36'
       ],
-      [26.2, 1, '', 'Nothing cannot make something. And no one was there to make himself. So who made you?', ''],
+      [23.08, 1, '', 'Nothing cannot make something. And no one was there to make himself. So who made you?', ''],
       [
-        34.54,
+        29.42,
         1,
         'كَانَ اللَّهُ وَلَمْ يَكُنْ شَىْءٌ غَيْرُهُ',
         'The people of Yemen came to the Prophet ﷺ and asked about the beginning. He said: “There was Allah, and there was nothing other than Him.”',
         'Sahih al-Bukhari 3191'
       ],
       [
-        45.96,
+        37.35,
         1,
         '',
         'Science tells us that this universe was once hot and dense, and that it has been spreading out for almost fourteen billion years. It still searches for how the first life began.',
         'NASA'
       ],
-      [59.02, 1, '', 'We are not afraid of that search. Whatever they discover, they discover in the kingdom of Allah.', ''],
+      [48.28, 1, '', 'We are not afraid of that search. Whatever they discover, they discover in the kingdom of Allah.', ''],
       [
-        66.77,
+        54.48,
         1,
         'خَلَقَهُۥ مِن تُرَابٖ ثُمَّ قَالَ لَهُۥ كُن فَيَكُونُ',
         'You will hear many things about how living creatures came to be, and Muslims of knowledge have discussed them. But of our father Adam, Allah says: “He created him from dust; then He said to him, Be, and he was.”',
         'Quran 3:59'
       ],
-      [83.2, 1, 'وَجَعَلۡنَا مِنَ ٱلۡمَآءِ كُلَّ شَيۡءٍ حَيٍّۚ أَفَلَا يُؤۡمِنُونَ', '“And We made from water every living thing. Then will they not believe?”', 'Quran 21:30'],
-      [89.14, 1, '', 'So study, and let your study bring you to your knees. Go out tonight, look at the sky, and say: Our Lord, You did not create this aimlessly.', 'Quran 3:191']
+      [68.14, 1, 'وَجَعَلۡنَا مِنَ ٱلۡمَآءِ كُلَّ شَيۡءٍ حَيٍّۚ أَفَلَا يُؤۡمِنُونَ', '“And We made from water every living thing. Then will they not believe?”', 'Quran 21:30'],
+      [73.53, 1, '', 'So study, and let your study bring you to your knees. Go out tonight, look at the sky, and say: Our Lord, You did not create this aimlessly.', 'Quran 3:191']
     ]
   ],
   [
-    94,
+    83.6,
     'Counsel from the Prophet ﷺ',
     [
       [
@@ -232,83 +232,83 @@ const JUM_TALKS = [
         'All praise is for Allah. The best speech is the Book of Allah, and the best guidance is the guidance of Muhammad ﷺ.',
         'Sahih Muslim 867'
       ],
-      [10.81, 1, 'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ', 'Begin with your intention, for he said: “Actions are only by intentions.”', 'Sahih al-Bukhari 1'],
-      [16.9, 1, 'تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ', 'Smile at your brother, for it is charity.', 'Jami at-Tirmidhi 1956'],
+      [8.42, 1, 'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ', 'Begin with your intention, for he said: “Actions are only by intentions.”', 'Sahih al-Bukhari 1'],
+      [14.02, 1, 'تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ', 'Smile at your brother, for it is charity.', 'Jami at-Tirmidhi 1956'],
       [
-        20.58,
+        17.3,
         1,
         'لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ، إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ',
         '“The strong man is not the one who throws others down. The strong man is the one who masters himself in anger.”',
         'Sahih al-Bukhari 6114'
       ],
-      [29.45, 1, 'فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ', 'Whoever believes in Allah and the Last Day, let him speak good, or be silent.', 'Sahih al-Bukhari 6018'],
-      [35.64, 1, 'أَطْعِمُوا الْجَائِعَ، وَعُودُوا الْمَرِيضَ', 'Feed the hungry, and visit the sick.', 'Sahih al-Bukhari 5649'],
+      [24.82, 1, 'فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ', 'Whoever believes in Allah and the Last Day, let him speak good, or be silent.', 'Sahih al-Bukhari 6018'],
+      [30.68, 1, 'أَطْعِمُوا الْجَائِعَ، وَعُودُوا الْمَرِيضَ', 'Feed the hungry, and visit the sick.', 'Sahih al-Bukhari 5649'],
       [
-        39.04,
+        33.86,
         1,
         'وَلاَ تَحَاسَدُوا، وَلاَ تَدَابَرُوا، وَلاَ تَبَاغَضُوا، وَكُونُوا عِبَادَ اللَّهِ إِخْوَانًا',
         'Do not envy one another, and do not hate one another. Be servants of Allah, as brothers.',
         'Sahih al-Bukhari 6064'
       ],
-      [47.15, 1, 'خَيْرُكُمْ خَيْرُكُمْ لأَهْلِهِ', '“The best of you is the best to his family.”', 'Jami at-Tirmidhi 3895'],
-      [50.49, 1, 'نَفْسُ الْمُؤْمِنِ مُعَلَّقَةٌ بِدَيْنِهِ حَتَّى يُقْضَى عَنْهُ', 'Pay what you owe, for the soul of a believer hangs by his debt until it is paid.', 'Jami at-Tirmidhi 1078'],
-      [56.55, 1, 'وَكُلُواْ وَٱشۡرَبُواْ وَلَا تُسۡرِفُوٓاْۚ', 'Eat and drink, but be not excessive.', 'Quran 7:31'],
-      [60.02, 1, 'اعْقِلْهَا وَتَوَكَّلْ', 'Tie your camel, and trust in Allah.', 'Jami at-Tirmidhi 2517'],
+      [40.7, 1, 'خَيْرُكُمْ خَيْرُكُمْ لأَهْلِهِ', '“The best of you is the best to his family.”', 'Jami at-Tirmidhi 3895'],
+      [44.05, 1, 'نَفْسُ الْمُؤْمِنِ مُعَلَّقَةٌ بِدَيْنِهِ حَتَّى يُقْضَى عَنْهُ', 'Pay what you owe, for the soul of a believer hangs by his debt until it is paid.', 'Jami at-Tirmidhi 1078'],
+      [49.14, 1, 'وَكُلُواْ وَٱشۡرَبُواْ وَلَا تُسۡرِفُوٓاْۚ', 'Eat and drink, but be not excessive.', 'Quran 7:31'],
+      [52.34, 1, 'اعْقِلْهَا وَتَوَكَّلْ', 'Tie your camel, and trust in Allah.', 'Jami at-Tirmidhi 2517'],
       [
-        63.26,
+        55.5,
         1,
         'وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ',
         'O students, whoever walks a path to seek knowledge, Allah makes easy for him a path to Paradise.',
         'Sahih Muslim 2699'
       ],
-      [70.88, 1, 'أَحَبَّ الأَعْمَالِ أَدْوَمُهَا إِلَى اللَّهِ، وَإِنْ قَلَّ', 'And the deed Allah loves most is the one you keep up, even if it is small.', 'Sahih al-Bukhari 6464'],
-      [76.37, 1, 'ارْحَمُوا مَنْ فِي الأَرْضِ يَرْحَمْكُمْ مَنْ فِي السَّمَاءِ', 'Show mercy to those on earth, and He who is above the heavens will show mercy to you.', 'Jami at-Tirmidhi 1924'],
-      [82.81, 1, 'لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', 'And none of you truly believes until he loves for his brother what he loves for himself.', 'Sahih al-Bukhari 13'],
-      [88.94, 1, '', 'O Allah, make us of those who hear the word and follow the best of it.', '']
+      [62.32, 1, 'أَحَبَّ الأَعْمَالِ أَدْوَمُهَا إِلَى اللَّهِ، وَإِنْ قَلَّ', 'And the deed Allah loves most is the one you keep up, even if it is small.', 'Sahih al-Bukhari 6464'],
+      [67.85, 1, 'ارْحَمُوا مَنْ فِي الأَرْضِ يَرْحَمْكُمْ مَنْ فِي السَّمَاءِ', 'Show mercy to those on earth, and He who is above the heavens will show mercy to you.', 'Jami at-Tirmidhi 1924'],
+      [73.66, 1, 'لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', 'And none of you truly believes until he loves for his brother what he loves for himself.', 'Sahih al-Bukhari 13'],
+      [78.88, 1, '', 'O Allah, make us of those who hear the word and follow the best of it.', '']
     ]
   ],
   [
-    88.2,
+    72.3,
     'The hearts that do not see',
     [
       [0.4, 1, '', 'All praise is for Allah. O you who believe, hear the warning of your Lord, and let your hearts be awake.', ''],
       [
-        9.32,
+        7.8,
         1,
         'فَإِنَّهَا لَا تَعۡمَى ٱلۡأَبۡصَٰرُ وَلَٰكِن تَعۡمَى ٱلۡقُلُوبُ ٱلَّتِي فِي ٱلصُّدُورِ',
         '“For indeed, it is not eyes that are blinded, but blinded are the hearts which are within the breasts.”',
         'Quran 22:46'
       ],
-      [16.6, 1, '', 'The Messenger of Allah ﷺ told his companions of days they would not live to see. Listen, and ask whether we are living in them.', ''],
+      [14.29, 1, '', 'The Messenger of Allah ﷺ told his companions of days they would not live to see. Listen, and ask whether we are living in them.', ''],
       [
-        27.98,
+        22.43,
         1,
         'لَمْ تَظْهَرِ الْفَاحِشَةُ فِي قَوْمٍ قَطُّ حَتَّى يُعْلِنُوا بِهَا إِلاَّ فَشَا فِيهِمُ الطَّاعُونُ وَالأَوْجَاعُ الَّتِي لَمْ تَكُنْ مَضَتْ فِي أَسْلاَفِهِمُ الَّذِينَ مَضَوْا',
         'He said that when a people commit indecency in the open, sicknesses spread among them that their forefathers never knew.',
         'Sunan Ibn Majah 4019'
       ],
       [
-        36.06,
+        30.34,
         1,
         'إِذَا ضُيِّعَتِ الأَمَانَةُ فَانْتَظِرِ السَّاعَةَ',
         'He said: “When trust is lost, then wait for the Hour.” They asked how it is lost. He said: “When authority is given to those who do not deserve it.”',
         'Sahih al-Bukhari 6496'
       ],
       [
-        49.31,
+        40.11,
         1,
         'يَأْتِي عَلَى النَّاسِ زَمَانٌ، لاَ يُبَالِي الْمَرْءُ مَا أَخَذَ مِنْهُ أَمِنَ الْحَلاَلِ أَمْ مِنَ الْحَرَامِ',
         'He said that a time will come when a man will not care whether what he takes is lawful or forbidden.',
         'Sahih al-Bukhari 2059'
       ],
-      [55.86, 1, '', 'My brothers and sisters, he did not say these things to fill us with fear. He said them so that we would turn back before it is too late.', ''],
-      [66.29, 1, '', 'So ask yourself tonight. Is my food halal? Do I keep my trust? Do I guard my eyes when nobody sees me but Allah?', ''],
-      [78.4, 1, 'وَلۡتَنظُرۡ نَفۡسٞ مَّا قَدَّمَتۡ لِغَدٖۖ', '“And let every soul look to what it has put forth for tomorrow.”', 'Quran 59:18'],
-      [82.87, 1, '', 'O Allah, do not let our hearts go blind after You have shown us the light.', '']
+      [46.65, 1, '', 'My brothers and sisters, he did not say these things to fill us with fear. He said them so that we would turn back before it is too late.', ''],
+      [54.67, 1, '', 'So ask yourself tonight. Is my food halal? Do I keep my trust? Do I guard my eyes when nobody sees me but Allah?', ''],
+      [63.37, 1, 'وَلۡتَنظُرۡ نَفۡسٞ مَّا قَدَّمَتۡ لِغَدٖۖ', '“And let every soul look to what it has put forth for tomorrow.”', 'Quran 59:18'],
+      [67.58, 1, '', 'O Allah, do not let our hearts go blind after You have shown us the light.', '']
     ]
   ],
   [
-    76,
+    64.9,
     'There is no compulsion in religion',
     [
       [
@@ -318,105 +318,105 @@ const JUM_TALKS = [
         'All praise is for Allah, the Lord of all the worlds. O servants of Allah, there are people of other faiths who live beside you, and Allah will ask you about them.',
         ''
       ],
-      [12.83, 1, 'لَآ إِكۡرَاهَ فِي ٱلدِّينِۖ', '“There shall be no compulsion in the religion.”', 'Quran 2:256'],
-      [16.13, 1, 'لَكُمۡ دِينُكُمۡ وَلِيَ دِينِ', '“For you is your religion, and for me is my religion.”', 'Quran 109:6'],
+      [11.38, 1, 'لَآ إِكۡرَاهَ فِي ٱلدِّينِۖ', '“There shall be no compulsion in the religion.”', 'Quran 2:256'],
+      [14.79, 1, 'لَكُمۡ دِينُكُمۡ وَلِيَ دِينِ', '“For you is your religion, and for me is my religion.”', 'Quran 109:6'],
       [
-        20.35,
+        19.31,
         1,
         'لَّهُدِّمَتۡ صَوَٰمِعُ وَبِيَعٞ وَصَلَوَٰتٞ وَمَسَٰجِدُ يُذۡكَرُ فِيهَا ٱسۡمُ ٱللَّهِ كَثِيرٗاۗ',
         'In one verse Allah names monasteries, churches, synagogues and mosques, as places where His name is mentioned much.',
         'Quran 22:40'
       ],
       [
-        29.83,
+        27.17,
         1,
         'إِنَّ ٱللَّهَ يُحِبُّ ٱلۡمُقۡسِطِينَ',
         'He does not forbid you from being good and just to those who live with you in peace. “Indeed, Allah loves those who act justly.”',
         'Quran 60:8'
       ],
       [
-        39.57,
+        35.1,
         1,
         'مَنْ قَتَلَ مُعَاهَدًا لَمْ يَرَحْ رَائِحَةَ الْجَنَّةِ',
         'And hear this warning. The Messenger of Allah ﷺ said that whoever kills a person who has a treaty will not smell the fragrance of Paradise.',
         'Sahih al-Bukhari 3166'
       ],
-      [51.28, 1, '', 'Where Muslims have failed in this, they failed the command of their own Lord.', ''],
+      [44.15, 1, '', 'Where Muslims have failed in this, they failed the command of their own Lord.', ''],
       [
-        56.83,
+        49.51,
         1,
         'ٱدۡعُ إِلَىٰ سَبِيلِ رَبِّكَ بِٱلۡحِكۡمَةِ وَٱلۡمَوۡعِظَةِ ٱلۡحَسَنَةِۖ',
         'So invite to the way of your Lord with wisdom and good instruction. Your duty is to invite. The hearts belong to Allah.',
         'Quran 16:125'
       ],
-      [67.28, 1, '', 'And if you are our guest today, you are honoured here. Sit with us, ask us, and be at peace.', '']
+      [57.7, 1, '', 'And if you are our guest today, you are honoured here. Sit with us, ask us, and be at peace.', '']
     ]
   ],
   [
-    73.5,
+    60.6,
     'The guidance of the Quran',
     [
       [0.4, 1, '', 'All praise is for Allah, who sent down the Book to His servant. O servants of Allah, how is it between you and the Quran?', ''],
-      [10.12, 1, 'إِنَّ هَٰذَا ٱلۡقُرۡءَانَ يَهۡدِي لِلَّتِي هِيَ أَقۡوَمُ', '“Indeed, this Quran guides to that which is most suitable.”', 'Quran 17:9'],
+      [8.76, 1, 'إِنَّ هَٰذَا ٱلۡقُرۡءَانَ يَهۡدِي لِلَّتِي هِيَ أَقۡوَمُ', '“Indeed, this Quran guides to that which is most suitable.”', 'Quran 17:9'],
       [
-        14.89,
+        12.9,
         1,
         '',
         'Some people think it is only a list of rules. The scholars counted about five hundred verses of rulings, among more than six thousand.',
         'As-Suyuti, Al-Itqan'
       ],
       [
-        25.57,
+        22.24,
         1,
         '',
         'In the rest your Lord tells you who He is. He tells you of Noah and Abraham, of Moses and Jesus. He speaks of your mother and your father, of the orphan, and of the Day you will meet Him.',
         ''
       ],
-      [41.12, 1, 'أَفَلَا يَتَدَبَّرُونَ ٱلۡقُرۡءَانَۚ', "And He asks you to think. “Then do they not reflect upon the Qur'an?”", 'Quran 4:82'],
-      [47.23, 1, 'خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ', 'The Messenger of Allah ﷺ said: “The best of you are those who learn the Quran and teach it.”', 'Sahih al-Bukhari 5027'],
+      [34.99, 1, 'أَفَلَا يَتَدَبَّرُونَ ٱلۡقُرۡءَانَۚ', "And He asks you to think. “Then do they not reflect upon the Qur'an?”", 'Quran 4:82'],
+      [40.28, 1, 'خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ', 'The Messenger of Allah ﷺ said: “The best of you are those who learn the Quran and teach it.”', 'Sahih al-Bukhari 5027'],
       [
-        55.02,
+        45.95,
         1,
         '',
         'So do not leave it on the shelf to gather dust. One page a day, with its meaning. And if you have never opened it, there is a copy in this hall. Open it today.',
         ''
       ],
-      [69.37, 1, '', 'O Allah, make the Quran the spring of our hearts.', '']
+      [56.74, 1, '', 'O Allah, make the Quran the spring of our hearts.', '']
     ]
   ],
   [
-    61,
+    53,
     'Modesty',
     [
       [0.4, 1, '', 'All praise is for Allah, who clothed the children of Adam and honoured them.', ''],
-      [5.86, 1, 'الْحَيَاءَ مِنَ الإِيمَانِ', 'The Messenger of Allah ﷺ said: “Modesty is part of faith.”', 'Sahih al-Bukhari 24'],
+      [5.88, 1, 'الْحَيَاءَ مِنَ الإِيمَانِ', 'The Messenger of Allah ﷺ said: “Modesty is part of faith.”', 'Sahih al-Bukhari 24'],
       [
-        12.17,
+        10.57,
         1,
         'قُل لِّلۡمُؤۡمِنِينَ يَغُضُّواْ مِنۡ أَبۡصَٰرِهِمۡ وَيَحۡفَظُواْ فُرُوجَهُمۡۚ',
         'Allah spoke to the men first: “Tell the believing men to reduce some of their vision and guard their private parts.”',
         'Quran 24:30'
       ],
-      [19.86, 1, 'وَلۡيَضۡرِبۡنَ بِخُمُرِهِنَّ عَلَىٰ جُيُوبِهِنَّۖ', 'Then He told the believing women to guard their eyes too, and to draw their headcovers over their chests.', 'Quran 24:31'],
+      [17.73, 1, 'وَلۡيَضۡرِبۡنَ بِخُمُرِهِنَّ عَلَىٰ جُيُوبِهِنَّۖ', 'Then He told the believing women to guard their eyes too, and to draw their headcovers over their chests.', 'Quran 24:31'],
       [
-        27.25,
+        24.43,
         1,
         '',
         'Do not think this began with us. The book of the Christians asks a woman to cover her head in prayer, and in many churches of Georgia she is still asked to do so today.',
         '1 Corinthians 11:5-6'
       ],
       [
-        39.51,
+        35.02,
         1,
         '',
         "So, my brothers, begin with your own eyes before you speak about your sister's scarf. And my sisters, when you cover, you follow a path that believing women walked before you, and you do it for Allah.",
         ''
       ],
-      [55.02, 1, '', 'O Allah, make faith beautiful in our hearts, and adorn us with modesty.', '']
+      [47.42, 1, '', 'O Allah, make faith beautiful in our hearts, and adorn us with modesty.', '']
     ]
   ],
   [
-    126.3,
+    99,
     'Justice in our history',
     [
       [
@@ -426,51 +426,51 @@ const JUM_TALKS = [
         'All praise is for Allah, who commands justice. He says: “Do not let the hatred of a people prevent you from being just. Be just; that is nearer to righteousness.”',
         'Quran 5:8'
       ],
-      [14.88, 1, '', 'Hear how those before us lived by this verse, and where some fell short of it.', ''],
+      [11.4, 1, '', 'Hear how those before us lived by this verse, and where some fell short of it.', ''],
       [
-        20.47,
+        16.88,
         1,
         'مَرَّتْ بِهِ جَنَازَةٌ فَقَامَ فَقِيلَ لَهُ إِنَّهَا جَنَازَةُ يَهُودِيٍّ. فَقَالَ أَلَيْسَتْ نَفْسًا',
         'A funeral passed the Prophet ﷺ, and he stood. They said: it is the funeral of a Jew. He said: “Is it not a soul?”',
         'Sahih al-Bukhari 1312'
       ],
       [
-        33.02,
+        25.22,
         1,
         '',
         'In Madinah he made a covenant with the Jewish tribes, each to help the other. Some of them later broke it, and there was war. We do not hide that. But he began with a covenant.',
         'Ibn Ishaq, As-Sirah'
       ],
       [
-        48.32,
+        37.34,
         1,
         '',
         'Umar entered Jerusalem, and Christian historians write that he would not pray inside their great church, so that no one after him would take it from them. And the Jews, whom Rome had kept out, could live there again.',
         'Eutychius; Cairo Geniza'
       ],
       [
-        63.89,
+        50.48,
         1,
         '',
         'When Salahuddin took Jerusalem in 1187, there was no massacre like the one of 1099. People left for a ransom, though thousands who could not pay were taken as captives. And he let the Jews return.',
         ''
       ],
       [
-        81.11,
+        63.06,
         1,
         '',
         'Maimonides, the great scholar of the Jews, had fled from harsh Muslim rulers in Spain. In Egypt he found safety, and he became a physician at the court of Salahuddin.',
         ''
       ],
-      [94.77, 1, '', 'In 1492 Spain told its Jews to be baptised or leave, and Sultan Bayezid opened his lands to them.', ''],
+      [74.4, 1, '', 'In 1492 Spain told its Jews to be baptised or leave, and Sultan Bayezid opened his lands to them.', ''],
       [
-        103.4,
+        81.27,
         1,
         '',
         'In 1942 a Muslim librarian in Sarajevo, Derviš Korkut, hid a sacred book of the Jews from the Nazis, and with his wife he hid a Jewish girl in their home.',
         'Yad Vashem'
       ],
-      [115.6, 1, '', 'So when you are angry, remember the verse. Justice is not a gift for our friends. It is a debt we owe to Allah.', '']
+      [90.9, 1, '', 'So when you are angry, remember the verse. Justice is not a gift for our friends. It is a debt we owe to Allah.', '']
     ]
   ]
 ];

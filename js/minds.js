@@ -348,7 +348,7 @@ const KICTEMPER = {
     'I do not know, and I am sorry. Let us find somebody who does.',
     'Take care of yourself, please. Peace be with you.'
   ],
-  cheerful: ['Look who is back! Welcome, welcome.', 'Ei, that one is too big for me. Somebody here will know.', 'Go well! Come again soon.'],
+  cheerful: ['Look who is back! Welcome, welcome.', 'That one is too big for me. Somebody here will know.', 'Go well! Come again soon.'],
   worrier: [
     'Oh good, it is you. I thought I had said something wrong last time.',
     'I do not know. Is that bad? I think it is better than guessing.',
