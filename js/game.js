@@ -1355,6 +1355,15 @@ const tmpB = new V3();
 /* ---------- character creator ---------- */
 const SK2 = [0x3d261a, 0x4a2f20, 0x5a3a28, 0x6b4630, 0x7a5138, 0x94674a, 0xb98a68, 0xd9b08f];
 const CL = [0xf4f1ea, 0x17181a, 0xc8372d, 0xe27a2c, 0xf0c43a, 0x2f8a4c, 0x2f6fb0, 0x24477f, 0x7b4a9e, 0xf1b6c4, 0x66b3b0, 0x8a7a5c];
+const robedDay = d => {
+  const { robeC, scarfC } = d;
+  if (!d.robe) return d;
+  d = robed({ ...d });
+  d.robeC = d.shirt = d.legs = robeC;
+  d.scarfC = scarfC;
+  if (d.fem) d.hair = scarfC;
+  return d;
+};
 function robed(d) {
   // the figure under a robe takes its colours, so nothing else shows at the neck, wrists or ankles
   if (!d.robe) return d;
@@ -1721,7 +1730,7 @@ function drawTalk() {
 }
 
 /* ---------- people: the reciters on the carpet, the sisters upstairs and a few visitors on the drive ---------- */
-const CREW = { rec: 1, peer: 28, walk: 40, wud: 48, all: 51 },
+const CREW = { rec: 1, peer: 28, walk: 40, wud: 48, day: 51, all: 66 },
   visitors = [];
 const RECITER_SHIRT = [0xf1ede2, 0x9c8f7c, 0x3b4a66, 0xe9e4d6, 0x7d6a52, 0x2f3f6b, 0xb9b4a6, 0x4f3f3a, 0xf4f1ea, 0x5f7d9a];
 function dressReciters() {
@@ -1935,6 +1944,7 @@ function shoes(off) {
 function roomTick(dt) {
   const inside = KIC.indoors(KIC.local(P.x, P.z), barefoot);
   if (inside !== barefoot) shoes(inside);
+  kicDayTick(dt);
   wuduTick(dt);
 }
 
@@ -1961,7 +1971,8 @@ function kicNearby(r = 1.9) {
         b = kicWho(q, CREW.rec + k, 'r' + k, () => q.y, 0.62);
       }
     });
-  return b;
+  const q = dayNearby(d);
+  return q ? kicWho(q.o, q.i, q.key, () => q.o.y, q.h) : b;
 }
 function answerTo(t) {
   const w = kicNearby(5);
@@ -2145,7 +2156,18 @@ const LOOK0 = {
 };
 let me = Object.assign({}, LOOK0, save.look || {});
 const fileUrl = async f => f,
-  WHO = i => (i === 900 ? (me.fem ? 'meF' : 'meM') : i >= 700 ? (femOf(i - 700) ? 'pF' : 'pM') + ((i - 700) % 4) : i >= CREW.walk ? 'v' + (i - CREW.walk) : 'r' + (i - CREW.rec)); // whose recordings
+  WHO = i =>
+    i === 900
+      ? me.fem
+        ? 'meF'
+        : 'meM'
+      : i >= 700
+        ? (femOf(i - 700) ? 'pF' : 'pM') + ((i - 700) % 4)
+        : i >= CREW.day
+          ? 'q' + (i - CREW.day)
+          : i >= CREW.walk
+            ? 'v' + (i - CREW.walk)
+            : 'r' + (i - CREW.rec); // whose recordings
 const whoName = (w, i) =>
   KICFOLK[w]
     ? KICFOLK[w].name
@@ -3143,6 +3165,22 @@ async function boot() {
     close: closeSheet
   });
   easeInit(CORE);
+  dayInit({
+    i0: CREW.day,
+    P,
+    scene,
+    rigs,
+    dress: (i, d) => dress(i, robedDay(d)),
+    pose: poseRig,
+    commit: commitRig,
+    hide: hideRig,
+    floorAt,
+    angd,
+    stride: strideRate,
+    jummah: () => JUM.on,
+    dlg: () => !!dlg,
+    hiss
+  });
   wuduInit({
     P,
     scene,
@@ -3219,6 +3257,10 @@ boot().catch(e => {
 });
 if (window.TEST)
   window.GAME = {
+    DAY,
+    dayWhere,
+    dayTask,
+    dayNearby,
     KICENV,
     kicNearby,
     kicMeet,

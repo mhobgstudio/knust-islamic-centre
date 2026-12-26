@@ -2022,6 +2022,7 @@ function seatNear(px, pz, py, solidsBy, circlesBy) {
     for (const h of b.E.ch || [])
       if (Math.abs(h[0] - a) < 1.3 && Math.abs(h[2] - c) < 1.3 && Math.abs(h[1] + L - py) < 0.7) {
         const [x, z] = b.S.w(h[0], h[2]);
+        if (dayTaken(x, z, h[1] + L)) continue;
         chairs.push({ x, z, top: h[1] + L + 0.485, yaw: b.S.rot + h[3] });
       }
     for (const q of b.E.bx)
