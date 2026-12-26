@@ -1451,7 +1451,7 @@ function photoTree(t, W, H, lift = 1) {
   const face = dir => s => {
     s.vertexShader = s.vertexShader.replace(
       '#include <project_vertex>',
-      `vec3 bc = instanceMatrix[3].xyz; float bs = length(instanceMatrix[1].xyz), bf = sin(instanceMatrix[0].x * 40. + bc.x) > 0. ? 1. : -1.; vec2 bd = ${dir}; vec3 bp = bc + vec3(bd.y, 0., -bd.x) * position.x * bs * bf + vec3(0., position.y * bs, 0.); vec4 mvPosition = viewMatrix * vec4(bp, 1.); gl_Position = projectionMatrix * mvPosition;`
+      `vec3 bc = instanceMatrix[3].xyz; float bs = length(instanceMatrix[1].xyz), bf = sin(instanceMatrix[0].x * 40. + bc.x) > 0. ? 1. : -1.; vec2 bd = ${dir}; vec3 bp = bc + vec3(bd.y, 0., -bd.x) * position.x * length(instanceMatrix[0].xyz) * bf + vec3(0., position.y * bs, 0.); vec4 mvPosition = viewMatrix * vec4(bp, 1.); gl_Position = projectionMatrix * mvPosition;`
     );
   };
   t.colorSpace = THREE.SRGBColorSpace;
@@ -1718,7 +1718,7 @@ function buildPlants(scene, ph = {}) {
         c.forEach((t, i) => {
           o.position.set(t.x, pitH(t.x, t.z), t.z);
           o.rotation.y = t.r;
-          o.scale.setScalar(t.s);
+          o.scale.set(t.w || t.s, t.s, t.w || t.s);
           o.updateMatrix();
           I.setMatrixAt(i, o.matrix);
           if (g === K[k].l) I.setColorAt(i, K[k].flat ? new THREE.Color().setScalar(rr(0.78, 1.08)) : new THREE.Color().setHSL(rr(0.2, 0.3), 0.2, rr(0.82, 1)));
@@ -1728,7 +1728,13 @@ function buildPlants(scene, ph = {}) {
         if (K[k].dm) I.customDepthMaterial = K[k].dm;
         I.computeBoundingSphere();
         scene.add(I);
-        plantCells.push({ I, x: (Math.floor(c[0].x / 180) + 0.5) * 180, z: (Math.floor(c[0].z / 180) + 0.5) * 180, sh: I.castShadow, r: k === 'shrub' ? 0.5 : K[k].flat ? 9 : 1 });
+        plantCells.push({
+          I,
+          x: (Math.floor(c[0].x / 180) + 0.5) * 180,
+          z: (Math.floor(c[0].z / 180) + 0.5) * 180,
+          sh: I.castShadow,
+          r: k === 'shrub' ? 0.5 : K[k].flat && g === K[k].l ? 9 : 1
+        });
       }
   }
   // simple rounded crowns stand in for trees that are far away

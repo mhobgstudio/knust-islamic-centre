@@ -265,8 +265,8 @@ function prayEnd(c, done) {
 function prayActs(c, acts) {
   // true while the lesson runs
   if (PRAY.on) {
-    acts.push(['E', 'Next step', () => prayStep(c, PRAY.on.st + 1)], ['X', 'Stop', () => prayEnd(c)]);
-    if (PRAY.on.st) acts.push(['Q', 'Step back', () => prayStep(c, PRAY.on.st - 1)]);
+    acts.push(['E', 'Next step', () => PRAY.on && prayStep(c, PRAY.on.st + 1)], ['X', 'Stop', () => prayEnd(c)]);
+    if (PRAY.on.st) acts.push(['Q', 'Step back', () => PRAY.on && prayStep(c, PRAY.on.st - 1)]);
     return true;
   }
   if (c.canPray()) acts.push(['L', 'Learn how to pray', () => prayBegin(c)]);

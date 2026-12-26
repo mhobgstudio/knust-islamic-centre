@@ -170,3 +170,4 @@ body.touch #talk.open #log{max-height:62px}
 /* captions and larger text */
 #caps{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:14;max-width:min(760px,92vw);background:rgba(0,0,0,.82);color:#fff;border-radius:10px;padding:9px 16px;font-size:19px;line-height:1.4;pointer-events:none;text-align:center}#caps b{color:var(--sun)}body.touch #caps{bottom:170px}
 body[data-text="1"] :is(#task,#prompt,#dlg,#toast,#say,#caps,.bub,#where,#khutbah,#log,.sheet:not(#map)>div,.sheet>header,#gm,#pray,#adhan,#navbox div){zoom:1.2}body[data-text="2"] :is(#task,#prompt,#dlg,#toast,#say,#caps,.bub,#where,#khutbah,#log,.sheet:not(#map)>div,.sheet>header,#gm,#pray,#adhan,#navbox div){zoom:1.42}
+/* tablets: the task card under the Jummah button */@media(min-width:621px) and (min-height:481px){body.touch #task{top:70px}}

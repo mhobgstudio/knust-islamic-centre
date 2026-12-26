@@ -142,7 +142,7 @@ const glow = new THREE.InstancedMesh(
       })
     )
   }),
-  420
+  1200
 );
 
 /* ---------- quality ---------- */
@@ -1119,6 +1119,7 @@ function joinRoom(code) {
     sessionStorage.setItem('knust-room', code);
   } catch (e) {}
   net.last = '';
+  if (!net.room) return void netStart();
   net.room.join(code);
   drawExtras();
 }

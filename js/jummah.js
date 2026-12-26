@@ -682,7 +682,8 @@ function jumShow(s, yes) {
 function jumSeats() {
   const K = KIC,
     S = K.S,
-    E = places3D.find(b => b.S === S).E,
+    hall = places3D.find(b => b.S === S),
+    E = (hall.E || openUp(hall), hall.E),
     books = K.reading || [];
   let seed = 7;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
