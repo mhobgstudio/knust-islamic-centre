@@ -670,8 +670,8 @@ function kicReply(e, p, who, t, open) {
       'I am glad you told me. I am only a character in a game, so please tell a real person now. Call a friend, your porter, the counselling centre or the emergency number, 112. You matter.';
   else if (few && is(/^(as)?salam|salaam/)) a = 'Wa alaikumus salam wa rahmatullahi wa barakatuh. ' + (r.n ? '' : kicIam(p));
   else if (few && is(/your name|who are you|about you(rself)?$/)) a = kicIam(p) + ' ' + p.life[0];
-  else if (few && is(/how are you|how far|etesen|you good|what.?s up|how is it going/)) a = 'I am well, alhamdulillah. ' + p.life[r.s];
-  else if (few && is(/thank|jazak|medaase/)) a = 'You are welcome.';
+  else if (few && is(/how are you|how far|you good|what.?s up|how is it going/)) a = 'I am well, alhamdulillah. ' + p.life[r.s];
+  else if (few && is(/thank|jazak/)) a = 'You are welcome.';
   else if (few && is(/^(hi|hello|hey|good (morning|afternoon|evening))\b/)) a = p.hi;
   else if (few && is(/^(my name is|i am called|call me)\b/)) a = kicIam(p) + ' You are welcome.';
   else if (few && is(/\b(bye|see you|ma.?a salama|later)\b/)) a = T0[2];

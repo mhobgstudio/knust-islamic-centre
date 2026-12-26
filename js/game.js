@@ -1640,15 +1640,15 @@ const peerB = o =>
 const plainWords = t =>
   t
     .replace(/^[^()]*\(([^)]*)\)\s+/, '$1. ')
-    .replace(/\s*Yɛbɛhyia bio\.?/g, '')
     .replace(/ɛ/g, 'e')
     .replace(/Ɛ/g, 'E')
     .replace(/ɔ/g, 'o')
     .replace(/["“”]/g, '')
     .trim();
+const NATURAL_VOICE = /natural|neural|premium|enhanced|siri/i;
 function deviceVoices() {
-  // the device's English voices, women and men apart where their names tell
-  const l = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  // the device's natural English voices, women and men apart where their names tell
+  const l = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && NATURAL_VOICE.test(v.name));
   if (!l.length) return false;
   if (speech.n === l.length) return true;
   speech.n = l.length;
