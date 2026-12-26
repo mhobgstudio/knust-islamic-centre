@@ -75,20 +75,30 @@
   <div class="mp" data-t="Controls"><div class="mc"><h3>Walking</h3><dl class="keys"><div><dt><kbd>W A S D</kbd></dt><dd>Walk</dd></div><div><dt><kbd>Mouse</kbd></dt><dd>Look around</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Walk faster</dd></div><div><dt><kbd>Space</kbd></dt><dd>Jump</dd></div><div><dt><kbd>X</kbd></dt><dd>Sit down or stand up</dd></div></dl></div><div class="mc"><h3>People and friends</h3><dl class="keys"><div><dt><kbd>E</kbd></dt><dd>Talk to somebody near you</dd></div><div><dt><kbd>1 to 9</kbd></dt><dd>Choose an answer</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Speak</dd></div><div><dt><kbd>B</kbd></dt><dd>Microphone on or off</dd></div></dl></div><div class="mc"><h3>Special</h3><dl class="keys"><div><dt><kbd>E</kbd></dt><dd>Use what is near you</dd></div><div><dt><kbd>Q</kbd></dt><dd>Read the signs at a stand</dd></div><div><dt><kbd>F</kbd></dt><dd>Take a book at a stand</dd></div><div><dt><kbd>K</kbd></dt><dd>Jummah or a normal day</dd></div></dl></div><div class="mc"><h3>Screen and world</h3><dl class="keys"><div><dt><kbd>O</kbd></dt><dd>Menu</dd></div><div><dt><kbd>V</kbd></dt><dd>Change the view</dd></div><div><dt><kbd>T</kbd></dt><dd>Skip 3 hours</dd></div><div><dt><kbd>G</kbd></dt><dd>Change the weather</dd></div></dl></div></div>
   </div></div></section>
 <section class="sheet" id="me" hidden><header><h2>Your character</h2><button data-x>Done</button></header><div id="meopts"></div></section>
-<script src="vendor/three.min.js?v=ccabb6c3"></script>
-<script src="js/place.js?v=0f2ef713"></script>
-<script src="js/scenery.js?v=66489d88"></script>
-<script src="js/signs.js?v=851418b6"></script>
-<script src="js/centre.js?v=80236802"></script>
-<script src="js/people.js?v=88992fdb"></script>
-<script src="js/quran.js?v=9b91470c"></script>
-<script src="js/jummah.js?v=fb46329c"></script>
-<script src="js/wudu.js?v=ebda3ee9"></script>
-<script src="js/vox.js?v=13039816"></script>
-<script src="js/ease.js?v=3889bbdf"></script>
-<script src="js/minds.js?v=71c73ccd"></script>
-<script src="js/prayer.js?v=07d42dde"></script>
-<script src="js/friends.js?v=2cd913f2"></script>
-<script src="js/game.js?v=7d9103c2"></script>
+<!--game files--><script>
+/* Loads the game's files and never waits without end. A file that stops arriving is asked for again, a start that fails is tried once more, and then the page says what is wrong. */
+(() => {
+  const FILES = [["vendor/three.min.js?v=ccabb6c3",669884],["js/place.js?v=0f2ef713",5752],["js/scenery.js?v=66489d88",82539],["js/signs.js?v=851418b6",29320],["js/centre.js?v=80236802",176842],["js/people.js?v=88992fdb",49573],["js/quran.js?v=9b91470c",15761],["js/jummah.js?v=fb46329c",62033],["js/wudu.js?v=ebda3ee9",45050],["js/vox.js?v=13039816",9286],["js/ease.js?v=1d78bc49",17697],["js/minds.js?v=71c73ccd",88714],["js/prayer.js?v=07d42dde",21460],["js/friends.js?v=2cd913f2",12561],["js/game.js?v=5be8e22c",114803]], V = 'b75b6565', go = document.querySelector('#go'), words = go.textContent, why = document.createElement('p'), S = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+  why.id = 'goWhy'; why.setAttribute('role', 'status'); why.style.cssText = 'margin:10px 0 0;max-width:36em'; go.closest('.row').after(why); const back = !!S.get('knust-resume'); if (back) document.querySelectorAll('#sex,#halls,#title p:not(#goWhy)').forEach(q => { q.style.display = 'none'; }), why.textContent = 'The game is being updated. You will be back where you were in a moment.';
+  const wait = ms => new Promise(r => setTimeout(r, ms)), all = FILES.reduce((n, f) => n + f[1], 0); let got = 0, bad = null, failed = false;
+  const BOOT = window.BOOT = {
+    v: V, ok() { S.set('knust-again', null); why.textContent = ''; },
+    fail(text) { if (failed) return; failed = true; if (!S.get('knust-again')) { S.set('knust-again', '1'); go.textContent = 'Trying again…'; return void setTimeout(() => location.reload(), 1200); }
+      S.set('knust-again', null); why.textContent = text; go.textContent = 'Try again'; go.disabled = false; go.onclick = () => location.reload(); addEventListener('online', () => location.reload(), { once: true }); } };
+  const show = () => { go.textContent = 'Loading the game, ' + Math.min(99, Math.round(got / all * 100)) + ' %'; };
+  async function get(f, n = 0) { // no bytes for 10 seconds counts as stuck
+    const c = new AbortController(); let t, mine = 0; const arm = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 10000); };
+    try { arm(); const r = await fetch(f[0] + (n ? '&again=' + n : ''), { signal: c.signal, ...(n ? { cache: 'reload' } : {}) }); if (!r.ok || /html/.test(r.headers.get('content-type') || '')) throw new Error('status ' + r.status);
+      const rd = r.body.getReader(), l = []; for (;;) { const { done, value } = await rd.read(); if (done) break; arm(); l.push(value); mine += value.length; got += value.length; show(); } clearTimeout(t); return await new Blob(l).text(); }
+    catch (e) { clearTimeout(t); got -= mine; show(); if (n >= 4) throw e; await wait(500 * 2 ** n); return get(f, n + 1); }
+  }
+  (async () => {
+    let text; try { text = await Promise.all(FILES.map(f => get(f))); } catch (e) { return BOOT.fail('The internet connection broke off while the game was loading. Check it, then try again.'); }
+    go.textContent = words; await wait(30); const hear = e => { bad ||= e.error || e.message || 'error'; }; addEventListener('error', hear);
+    for (let i = 0; i < FILES.length && !bad; i++) { const s = document.createElement('script'); s.textContent = text[i] + '\n//# sourceURL=' + new URL(FILES[i][0], location.href).href; document.body.append(s); text[i] = ''; }
+    removeEventListener('error', hear); if (bad) BOOT.fail(window.NO3D ? 'This browser could not start 3D pictures. Close other tabs with games or videos and try again. If that does not help, open the browser’s settings, look under System for “Use graphics acceleration when available”, turn it on and restart the browser.' : 'The game could not start in this browser. Try again, or use a new version of Chrome, Edge, Firefox or Safari.');
+  })();
+})();
+</script><!--/game files-->
 </body>
 </html>

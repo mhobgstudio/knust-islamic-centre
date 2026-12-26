@@ -20,7 +20,7 @@ const store = () => {
   } catch (e) {}
 };
 const cv = $('#c');
-const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+const renderer = start3D(cv);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.86;
@@ -3396,17 +3396,18 @@ function frame() {
 }
 
 /* ---------- start ---------- */
-function begin() {
+function begin(r) {
   $('#title').hidden = true;
   $('#hud').hidden = $('#touch').hidden = false;
   playing = true;
   const [x, z] = KIC.S.w(3, 41);
-  warp(x, z, KIC.S.rot + Math.PI);
+  if (r) warp(r.x, r.z, r.yaw, r.y);
+  else warp(x, z, KIC.S.rot + Math.PI);
   wearMe();
   store();
   task();
   cv.focus();
-  toast(SALAM, touch ? 'Use the stick to walk and swipe the screen to look around.' : 'WASD to walk, mouse to look, E to use things.', 6);
+  if (!r) toast(SALAM, touch ? 'Use the stick to walk and swipe the screen to look around.' : 'WASD to walk, mouse to look, E to use things.', 6);
 }
 $('#sex').replaceChildren(
   ...[
@@ -3429,18 +3430,20 @@ async function boot() {
     ph = {},
     go = $('#go'),
     names = ['s_lawn', 's_asphalt', 's_paver', 's_paverGrey', 's_concWalk', ...Object.values(REAL).map(r => 'r_' + r[0]), 't_palm', 't_shade', 't_big', 't_mast'];
-  let n = 0;
-  await Promise.all(
-    names.map(k =>
-      L.loadAsync('tex/' + k + (k[0] === 't' ? '.webp' : '.jpg'))
-        .then(t => {
-          t.colorSpace = THREE.SRGBColorSpace;
-          t.anisotropy = 8;
-          ph[k.replace(/^s_/, '')] = t;
-        })
-        .catch(() => {})
-        .finally(() => (go.textContent = 'Loading pictures ' + ++n + ' of ' + names.length))
-    )
+  const get = (k, q) =>
+    L.loadAsync('tex/' + k + (k[0] === 't' ? '.webp' : '.jpg') + (q ? '?again=' + q : '')).then(t => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      ph[k.replace(/^s_/, '')] = t;
+    });
+  await firstPics(
+    names.map(
+      k => q =>
+        get(k, q)
+          .catch(() => get(k, q + 2))
+          .catch(() => {})
+    ),
+    (n, all) => (go.textContent = 'Loading pictures ' + n + ' of ' + all)
   );
   try {
     await Promise.race([document.fonts.load('800 40px Archivo'), new Promise(r => setTimeout(r, 2500))]);
@@ -3573,11 +3576,38 @@ async function boot() {
     lock();
     netStart();
   };
+  window.BOOT?.ok();
+  live3D(cv, renderer.getContext());
+  const r = liveBack();
+  liveInit({
+    toast,
+    store,
+    playing: () => playing,
+    busy: () => !!(dlg || sheet || P.busy || PRAY.on || WUDU.on || mic.live || talk.open || quran.now || (JUM.on && P.sitting)),
+    snap: () => ({ x: P.x, y: P.y, z: P.z, yaw: look.yaw, hour, fp, jum: JUM.want })
+  });
+  if (r) {
+    hour = r.hour;
+    night = setTime(hour);
+    if (!r.jum) JUM.want = false;
+    begin(r);
+    fp = !!r.fp;
+    netStart();
+    const wake = () => {
+      audio();
+      AC?.resume?.().catch(() => {});
+      removeEventListener('pointerdown', wake);
+      removeEventListener('keydown', wake);
+    };
+    addEventListener('pointerdown', wake);
+    addEventListener('keydown', wake);
+  } // sound may start only after a touch or a key
   if (!window.TEST) renderer.setAnimationLoop(frame);
 }
 if (!renderer.getContext()) $('#go').textContent = 'This browser cannot show 3D';
 boot().catch(e => {
   console.error(e);
+  if (window.BOOT) return BOOT.fail('Something went wrong while the building was being made.');
   $('#go').textContent = 'Something failed to load. Refresh to try again.';
 });
 if (window.TEST)

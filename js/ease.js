@@ -423,3 +423,117 @@ function easeInit(c) {
     if (document.hidden) easePush(c, 1);
   });
 }
+
+/* ---------- the start and updates ---------- */
+/* The first pictures: each job fetches one and never fails. When nothing comes for 9 seconds the missing ones are asked for again, after 25 the game goes on without them. */
+function firstPics(jobs, tell) {
+  return new Promise(ok => {
+    const open = new Set(jobs);
+    let n = 0,
+      last = Date.now(),
+      again = 0;
+    const done = j => {
+      if (!open.delete(j)) return;
+      last = Date.now();
+      tell(++n, jobs.length);
+      if (!open.size) {
+        clearInterval(t);
+        ok();
+      }
+    };
+    const t = setInterval(() => {
+      const s = Date.now() - last;
+      if (s > 25000) {
+        clearInterval(t);
+        ok();
+      } else if (s > 9000 && !again) {
+        again = 1;
+        for (const j of open) j(1).then(() => done(j));
+      }
+    }, 1000);
+    for (const j of jobs) j(0).then(() => done(j));
+  });
+}
+
+/* 3D that does not start with the best settings gets a second chance with plain ones; window.NO3D tells the page why it stopped */
+function start3D(canvas) {
+  for (const o of [{ antialias: true, powerPreference: 'high-performance' }, { antialias: false }])
+    try {
+      return new THREE.WebGLRenderer({ canvas, ...o });
+    } catch (e) {}
+  window.NO3D = 1;
+  throw new Error('no 3D');
+}
+
+/* A new version on the website: the open game notices it within half a minute, fetches the new files, waits until the player is not in the middle of something, and starts again at the same spot. */
+const LIVE = { e: null, next: null, told: 0, near: 0, tried: {} };
+const liveStore = (k, v) => {
+  try {
+    if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || 'null');
+    v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v));
+  } catch (e) {}
+  return null;
+};
+const liveBack = () => {
+  const r = liveStore('knust-resume');
+  liveStore('knust-resume', null);
+  return r && Date.now() - r.t < 6e5 ? r : null;
+};
+function liveInit(e) {
+  // e: playing, busy (in the middle of something), snap (what to keep), toast
+  LIVE.e = e;
+  if (!window.BOOT?.v) return;
+  LIVE.tried = liveStore('knust-tried') || {};
+  setInterval(liveLook, 30000);
+  setInterval(liveTry, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) liveLook();
+  });
+}
+async function liveLook() {
+  if (LIVE.next || LIVE.asking) return;
+  LIVE.asking = 1;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }),
+      j = r.ok ? await r.json() : null;
+    if (j?.v && j.v !== BOOT.v && !(Date.now() - (LIVE.tried[j.v] || 0) < 3e5)) {
+      await Promise.all(j.files.map(f => fetch(f).then(r => r.arrayBuffer())));
+      LIVE.next = j.v;
+      LIVE.near = 0;
+    }
+  } catch (e) {}
+  LIVE.asking = 0;
+}
+function liveTry() {
+  if (!LIVE.next || LIVE.going) return;
+  const e = LIVE.e;
+  if (!e.playing()) return liveGo();
+  if (e.busy()) {
+    LIVE.near = 0;
+    if (!LIVE.told) {
+      LIVE.told = 1;
+      e.toast('An update is ready', 'It loads by itself when you finish what you are doing.', 5);
+    }
+    return;
+  }
+  if (!LIVE.near) e.toast('The game is updating', 'New things are ready. You will be back here in a moment.', 4);
+  if (++LIVE.near > 3 || document.hidden) liveGo();
+}
+function liveGo() {
+  LIVE.going = 1;
+  if (LIVE.next) liveStore('knust-tried', { ...LIVE.tried, [LIVE.next]: Date.now() });
+  if (LIVE.e.playing()) liveStore('knust-resume', { ...LIVE.e.snap(), t: Date.now() });
+  LIVE.e.store();
+  location.reload();
+}
+
+/* the graphics chip took the picture away and does not give it back: start again at the same spot */
+function live3D(canvas, gl) {
+  canvas.addEventListener('webglcontextlost', () =>
+    setTimeout(() => {
+      if (!gl.isContextLost() || !window.BOOT || Date.now() - (liveStore('knust-lost') || 0) < 12e4) return;
+      liveStore('knust-lost', Date.now());
+      liveGo();
+    }, 5000)
+  );
+}
