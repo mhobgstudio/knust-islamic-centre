@@ -1277,6 +1277,7 @@ function standDress(i, k) {
         }
   );
 }
+const standOpen = (w, e) => !e.jummah() || (w.far && STAND_FEM.includes(w.k));
 function standTick(dt) {
   const e = STAND.env;
   if (!e || !STAND.l) return;
@@ -1285,7 +1286,7 @@ function standTick(dt) {
   STAND.t += dt;
   const want = STAND.l
     .map(w => [w, Math.hypot(w.p0[0] - P.x, w.p0[1] - P.z) + Math.abs(w.s.y - P.y) * 2])
-    .filter(q => q[1] < 45 && (q[0].far || !e.jummah()))
+    .filter(q => q[1] < 45 && standOpen(q[0], e))
     .sort((a, b) => a[1] - b[1])
     .slice(0, 8)
     .map(q => q[0]);
@@ -1340,7 +1341,7 @@ function standNearby(r) {
   let b = null;
   if (P)
     for (const w of STAND.use)
-      if (w?.on && Math.abs(w.y - P.y) < 1.2 && (w.far || !STAND.env.jummah())) {
+      if (w?.on && Math.abs(w.y - P.y) < 1.2 && standOpen(w, STAND.env)) {
         const d = Math.min(Math.hypot(w.x - P.x, w.z - P.z), Math.hypot(w.p0[0] - P.x, w.p0[1] - P.z));
         if (d < Math.max(r, 2.1)) {
           r = d;
