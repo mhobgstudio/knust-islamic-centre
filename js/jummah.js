@@ -416,7 +416,7 @@ const JUM_TALKS = [
     ]
   ],
   [
-    99,
+    103.5,
     'Justice in our history',
     [
       [
@@ -456,21 +456,21 @@ const JUM_TALKS = [
         ''
       ],
       [
-        63.06,
+        65.13,
         1,
         '',
         'Maimonides, the great scholar of the Jews, had fled from harsh Muslim rulers in Spain. In Egypt he found safety, and he became a physician at the court of Salahuddin.',
         ''
       ],
-      [74.4, 1, '', 'In 1492 Spain told its Jews to be baptised or leave, and Sultan Bayezid opened his lands to them.', ''],
+      [76.46, 1, '', 'In 1492 Spain told its Jews to be baptised or leave, and Sultan Bayezid opened his lands to them.', ''],
       [
-        81.27,
+        84.3,
         1,
         '',
         'In 1942 a Muslim librarian in Sarajevo, Derviš Korkut, hid a sacred book of the Jews from the Nazis, and with his wife he hid a Jewish girl in their home.',
         'Yad Vashem'
       ],
-      [90.9, 1, '', 'So when you are angry, remember the verse. Justice is not a gift for our friends. It is a debt we owe to Allah.', '']
+      [95.44, 1, '', 'So when you are angry, remember the verse. Justice is not a gift for our friends. It is a debt we owe to Allah.', '']
     ]
   ]
 ];
