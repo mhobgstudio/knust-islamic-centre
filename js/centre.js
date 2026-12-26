@@ -408,6 +408,7 @@ function kicMats() {
   real('kicScroll', null, [1.1, 1.06, 1.02], 0.2);
   real('kicVerse', null, [1.15, 1.12, 1.08], 0.25);
   real('kicGuide', null, [1.1, 1.1, 1.1], 0.25);
+  real('kicSalah', null, [1.1, 1.1, 1.1], 0.25);
   real('kicCband', null, [1.05, 1.05, 1.05], 0.22);
   real('kicFin', [0.95, 6.6], [1.22, 1.2, 1.16]);
   if (M.kicBrick.mat.map) {
@@ -2897,27 +2898,28 @@ function kicInside(E, b) {
   mushaf(2.9, zw - 0.21, G + 0.46, 1);
   mushaf(-6.5, zi - 0.21, F2 + 0.44, 1);
   mushaf(0, zi - 0.21, F2 + 0.44, 1);
-  // "A Brief Illustrated Guide to Understanding Islam", standing with its cover to the room: [x, z, foot, way it faces]; read it in #guide
+  // "A Brief Illustrated Guide to Understanding Islam" and the prayer booklet of Tenfold, standing with their covers to the room: [x, z, foot, way it faces]; read it in #guide
   KIC.guide = [];
-  const guide = (x, z, y, ry, fy) => {
+  const guide = (x, z, y, ry, fy, cover = 'kicGuide') => {
     KIC.guide.push([x, z, fy]);
     const lean = g => g.rotateX(-0.14).rotateY(ry);
     S.put('kCream', lean(new THREE.BoxGeometry(0.18, 0.278, 0.022)), x, y + 0.139, z);
-    S.put('kicGuide', lean(new THREE.PlaneGeometry(0.18, 0.278).translate(0, 0, 0.0125)), x, y + 0.139, z);
+    S.put(cover, lean(new THREE.PlaneGeometry(0.18, 0.278).translate(0, 0, 0.0125)), x, y + 0.139, z);
   };
-  for (const o of [0, 0.24]) {
-    guide(hn + 0.24, K.B1 - 1.3 - o, G + 0.46, P / 2, G);
-    guide(hs - 0.24, K.B1 - 1.3 - o, G + 0.46, -P / 2, G);
-    guide(1.3 + o, zw - 0.24, G + 0.46, P, G);
-    guide(1.1 + o, zi - 0.24, F2 + 0.44, P, F2);
-    guide(-4.63, -13.2 - o, B + 1.12, P / 2, B);
-    guide(-0.55, -11.2 - o, B + 1.12, -P / 2, B);
+  for (const o of [0, 0.24, 0.48]) {
+    const c = o > 0.4 ? 'kicSalah' : 'kicGuide';
+    guide(hn + 0.24, K.B1 - 1.3 - o, G + 0.46, P / 2, G, c);
+    guide(hs - 0.24, K.B1 - 1.3 - o, G + 0.46, -P / 2, G, c);
+    guide(1.3 + o, zw - 0.24, G + 0.46, P, G, c);
+    guide(1.1 + o, zi - 0.24, F2 + 0.44, P, F2, c);
+    guide(-4.63, -13.2 - o, B + 1.12, P / 2, B, c);
+    guide(-0.55, -11.2 - o, B + 1.12, -P / 2, B, c);
   }
   for (const [a, c] of [
     [-4.7, -13.32],
     [-0.62, -11.32]
   ])
-    bx('kShelf', a, a + 0.14, B + 1.09, B + 1.12, c - 0.3, c + 0.3);
+    bx('kShelf', a, a + 0.14, B + 1.09, B + 1.12, c - 0.54, c + 0.3);
   // mihrab: teal and red script frame, white moulding, dark arabesque over the niche, a script band round the niche, the carved pulpit
   {
     const z = ze - 0.93,

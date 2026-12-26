@@ -119,6 +119,124 @@ real|Are you real?|real robot ai computer bot game human person character|I am a
   });
 const BOOK = Object.fromEntries(KICBOOK.map(b => [b.id, b]));
 
+/* what follows from each entry: a question that its second answer answers | related entries | a question for an open talk with the AI */
+const KICNEXT = Object.fromEntries(
+  `
+where_library||visitor,knowledge|Which book should I read there first?
+where_wudu||wudu,where_sisters|What do I do at the tap?
+where_offices||visitor,building|What does the GMSA do?
+where_sisters||separate,building|May I go up and see it?
+where_shoes||building,visitor|Why do shoes have to come off?
+visitor|What can I take home with me?|start,shake|How do I behave during the prayer?
+islam|Is it a new religion?|pillars,allah|What changes in daily life for a Muslim?
+pillars|Is that all there is to it?|pray,belief|Which of the five is the hardest?
+belief|Where does that list come from?|allah,prophets|Which of them is the hardest to believe?
+allah|How would you describe Him in a few words?|samegod,madegod|How can somebody feel close to Allah?
+samegod|So where do you differ?|trinity,jesus|Can a Muslim and a Christian pray side by side?
+muhammad|What was he like as a person?|worshipmuhammad,hadith|What was the hardest time of his life?
+quran|How do I begin with it?|written,preserved|What is it mostly about?
+preserved|Can I test that myself?|written,arabic|Who first wrote it down?
+arabic|Must I know Arabic to be a Muslim?|reciteq,learnpray|Can I pray in my own language too?
+jesus|How do Muslims speak of him?|mary,crucified|Which miracles of Jesus are in the Quran?
+mary|Where can I read about her?|jesus,women|Why is she so important to Muslims?
+prophets|Who is named most often?|bible,muhammad|Why were so many prophets sent?
+bible|Do Muslims read it?|jesus,prophets|What do the Bible and the Quran share?
+pray|What does it do for you?|five,learnpray|What do you think about while you pray?
+five|When are the five prayers?|missed,time|How do students fit them between lectures?
+learnpray|I do not know any Arabic. Is that a problem?|wudu,small|What are the first words I should learn?
+missed|What if I have missed many?|five,forgive|How do you wake up for the dawn prayer?
+qibla|How do I find the direction in here?|cube,building|What if I do not know the direction?
+wudu|Does it do anything else?|pray,where_wudu|What breaks the wudu?
+friday|Can I see it?|adhan,priest|What does the imam talk about?
+ramadan|May I join you one evening?|fastsick,eid|How do you study while you are fasting?
+fastsick|What should I do in my own case?|ramadan,zakat|What about somebody who is travelling?
+zakat|What if I have nothing to give?|charity,interest|Who is the money given to?
+hajj|What do people say when they come back?|cube,race|What do the pilgrims do there?
+eid|What happens on campus?|ramadan,food|How many Eids are there?
+hijab|Who can tell me more?|women,hijabsister|Do men have rules for clothing as well?
+hijabsister|Is it not too hot?|hijab,women|What do your classmates say about it?
+women|Then why are some women treated badly?|marriage,wives|Were there famous Muslim women scholars?
+separate|Is upstairs a worse place?|women,where_sisters|Was it like this in the time of the Prophet?
+forced|What if I only want to argue?|nonmuslim,convert|What if my friend keeps pushing me?
+violence|What does jihad have to do with it?|jihad,nonmuslim|What do you say to people who are afraid of Muslims?
+nonmuslim|How is that on this campus?|neighbour,samegod|May Muslims and Christians be close friends?
+race|Can I see that here?|ghana,hajj|Is there a story about that from the Prophet’s time?
+sects|Who can explain the history fairly?|ruling,hadith|Do they pray together?
+science|How do the two fit together?|universe,knowledge|What about evolution?
+universe|Is that science or faith?|science,proof|Which verse about nature do you like best?
+written|What did people think of him before?|muhammad,preserved|Could he read and write?
+madegod|How do I answer a child who asks that?|proof,allah|Why does there have to be a beginning?
+hadith|Why do you always give a number?|quran,muhammad|How did they know which sayings were true?
+worshipmuhammad|Is that why there are no pictures of him?|muhammad,prophets|Then why do you say peace be upon him?
+cube|Then why do people kiss the stone?|qibla,hajj|Who built it?
+trinity|But Christians also say God is one.|jesus,samegod|What does the Quran say about it?
+crucified|Is there anything you agree on?|jesusreturn,jesus|What does the verse say exactly?
+jesusreturn|So we wait for the same person?|crucified,earth|What will he do then?
+original|What happened to Adam and his wife?|forgive,goodperson|What about a child who dies young?
+hellnon|Should I be afraid?|manyreligions,forgive|What about people who never heard of Islam?
+apostasy|Who may judge about that?|forced,doubt|Does the Quran name a punishment for it here?
+polygamy|How can anybody be that fair?|marriage,women|Is it common in Ghana?
+wives|What if somebody is being hurt at home?|women,marriage|How did the Prophet treat his family?
+slavery|Did Muslims own slaves?|race,ghana|How did it end?
+aisha|What does the law say today?|marriage,women|What is she remembered for?
+gay|What if this is about me?|forgive,ruling|How should a Muslim treat a gay friend?
+sharia|Does it clash with the law of Ghana?|ruling,violence|Who decides what it says?
+jihad|What is a small jihad in your life?|violence,anger|What did the Prophet call the best jihad?
+spread|How do you know faith was not forced?|ghana,forced|How did Islam come to West Africa?
+halalmeat|What is not allowed when you slaughter?|food,animals|May I eat meat from a Christian friend?
+jinn|What if somebody thinks a jinn troubles them?|satan,sad|What does the Quran say jinn are made of?
+satan|What was his first sin?|jinn,anger|Can he force people to do wrong?
+priest|Then who may lead the prayer?|friday,learnpray|How does somebody become an imam?
+newstart|How much must I learn at once?|learnpray,family|Do I have to change my name?
+family|Who can help me with that?|parents,newstart|How did others tell their parents?
+mother|What do the fathers say to that?|parents,women|Is there a story behind that saying?
+goodperson|Where can I read about it?|belief,charity|What about good people without a religion?
+manyreligions|So how do I find out for myself?|proof,quran|What convinced you?
+start|How should I read it?|quran,reciteq|Which surah do you love most?
+earth|What about people I have hurt?|after,paradise|Will everybody be judged the same way?
+proof|Can you prove it?|universe,manyreligions|What changed in you?
+doubt|What should I do with my doubts?|proof,sad|Did the prophets ever ask for a sign?
+purpose|Does that include studying?|suffering,after|What if I feel no purpose at all?
+suffering|What do you say to somebody in pain?|destiny,hardship|Why do children fall ill?
+destiny|Then why study for the exam?|suffering,exam|Do I really choose anything?
+after|What does that change for you now?|paradise,earth|What do Muslims do when somebody dies?
+paradise|So what do you imagine?|after,goodperson|Who will be there?
+forgive|What if I harmed somebody?|original,small|How do I ask for forgiveness?
+sad|What if it stays heavy?|hardship,suffering|Which verse helps you when you are sad?
+hardship|What should I do first?|sad,suffering|How do you keep patience?
+exam|Is praying enough?|knowledge,cheat|What do you say before you open the paper?
+knowledge|Does my walk to class count?|science,time|Which Muslim scholars should I know about?
+cheat|Would you rather fail?|exam,forgive|What if everybody else does it?
+parents|What is one small thing I can do?|mother,family|What if my parents are wrong?
+neighbour|What does that mean in a hostel?|nonmuslim,tongue|What if my neighbour is difficult?
+anger|What do you do yourself?|tongue,forgive|How do I say sorry afterwards?
+tongue|What about group chats?|anger,neighbour|What if the thing I say is true?
+food|What is safe to eat here?|alcohol,halalmeat|What if I ate something by mistake?
+alcohol|What about betting?|food,forgive|Is it hard at student parties?
+interest|What about my bank account?|zakat,cheat|How do Muslims borrow money then?
+marriage|Must a wedding be expensive?|women,polygamy|May the woman say no?
+animals|Do you like the cats here?|halalmeat,charity|What about dogs?
+salam|What do I answer?|shake,neighbour|May I say it if I am not Muslim?
+shake|Should I feel insulted?|salam,separate|How shall I greet you then?
+adhan|Is it the same at dawn?|five,friday|Who gives the call here?
+building|What is the best place to stand?|where_library,qibla|What is on the other floors?
+reciteq|Can you teach me now?|arabic,start|How long does it take?
+convert|What if I am not sure yet?|newstart,family|What are the words, and what do they mean?
+small|Where do I begin?|learnpray,missed|What if I stop again?
+charity|Is there something I can join?|zakat,neighbour|What did the Prophet say about giving in secret?
+ghana|How do families live with two religions?|spread,nonmuslim|Where do most Muslims in Ghana live?
+time|How do the prayers help with that?|five,knowledge|How do you stop wasting time?
+ruling|Whom should I ask?|sharia,hadith|Why do scholars sometimes disagree?
+real|Whom should I talk to about my life?|visitor,where_offices|How do you know the answers?
+`
+    .trim()
+    .split('\n')
+    .map(l => {
+      const [id, more, rel, open] = l.split('|');
+      return [id, { more, rel: rel.split(','), open }];
+    })
+);
+
 /* key | name | who | temper | what they say first | what is going on, in three steps | what they know best */
 const KICFOLK = Object.fromEntries(
   `
@@ -344,57 +462,112 @@ function kicAnswer(e, p, b, more) {
   return more ? b.m : (p.key === 'v0' && !/^where_|visitor|real/.test(b.id) ? KICGUEST + ' ' : '') + b.a;
 }
 
-/* the talk with choices */
-function kicTalk(e, p, who) {
+/* the choices under what somebody said: first what follows from the last answer, then the way to something else */
+function kicMenu(e, p, who) {
   const r = kicMind(e, p.key),
-    first = kicHello(e, p),
-    fem = who.fem;
-  const say = (t, b, next) => {
+    path = (p.path ||= []);
+  const say = (t, b, q) => {
+    if (q) kicPast(p, q, t);
     e.say(who, t, b ? kicCite(b) : '');
-    e.box(p.name, t, kicCite(b || {}), next);
+    e.box(p.name, t, kicCite(b || {}), menu());
   };
+  const entry = (q, b, more) => [
+      q,
+      () => {
+        p.next = null;
+        if (!path.includes(b.id)) path.push(b.id);
+        say(kicAnswer(e, p, b, more), b, q);
+      }
+    ],
+    open = q => [
+      q,
+      () => {
+        path.push(q);
+        kicReply(e, p, who, q, 1);
+      }
+    ];
   const menu = () => {
-    const l = [],
-      left = p.know.filter(k => !r.asked.includes(k)),
-      other = KICBOOK.filter(b => !r.asked.includes(b.id) && !p.know.includes(b.id) && !/^where_|ruling|hijabsister/.test(b.id));
-    if (p.more && BOOK[p.last]?.m) l.push(['Tell me more', () => say(kicAnswer(e, p, BOOK[p.last], 1), BOOK[p.last], menu())]);
-    for (const b of [...left.map(k => BOOK[k]), ...(left.length < 2 ? [other[(r.n * 7 + p.name.length) % Math.max(1, other.length)]] : [])]
-      .filter(Boolean)
-      .slice(0, l.length ? 1 : 2))
-      l.push([b.q, () => say(kicAnswer(e, p, b), b, menu())]);
-    l.push(
-      [
-        'How are things with you?',
-        () => {
-          p.more = false;
-          p.last = 'life';
-          say(p.life[r.s], null, menu());
-        }
-      ],
-      [
-        'Ask something yourself',
-        () => {
-          who.v && (who.v.talk = 25);
-          e.ask();
-        }
-      ],
-      [
+      const l = [],
+        N = KICNEXT[p.last],
+        fits = k => BOOK[k] && !path.includes(k) && (k !== 'hijabsister' || who.fem) && (k !== 'hijab' || !who.fem);
+      if (p.next?.length)
+        l.push(...p.next.slice(0, 2).map(open)); // the AI's own idea of where this may go
+      else if (p.last === 'life') {
+        if (e.online()) l.push(...['What happened next?', 'How did you feel about that?'].filter(q => !path.includes(q)).map(open));
+      } else if (N) {
+        if (p.more && BOOK[p.last].m) l.push(entry(N.more, BOOK[p.last], 1));
+        const k = N.rel.filter(fits);
+        if (e.online() && !path.includes(N.open)) l.push(open(N.open));
+        l.push(...k.slice(0, 3 - l.length).map(x => entry(BOOK[x].q, BOOK[x])));
+      }
+      if (l.length) {
+        if (l.length < 3 && e.online() && !path.includes('Give me an example.')) l.push(open('Give me an example.'));
+        l.push(ask(), [
+          'Talk about something else',
+          () => {
+            p.last = '';
+            p.next = null;
+            p.more = false;
+            e.box(p.name, 'What would you like to talk about?', '', menu());
+          }
+        ]);
+      } else {
+        const left = p.know.filter(k => !r.asked.includes(k)),
+          other = KICBOOK.filter(b => !r.asked.includes(b.id) && !p.know.includes(b.id) && !/^where_|ruling|hijabsister/.test(b.id));
+        for (const b of [...left.map(k => BOOK[k]), ...(left.length < 2 ? [other[(r.n * 7 + p.name.length) % Math.max(1, other.length)]] : [])].filter(Boolean).slice(0, 2))
+          l.push(entry(b.q, b));
+        l.push(
+          [
+            'How are things with you?',
+            () => {
+              p.more = false;
+              p.next = null;
+              p.last = 'life';
+              say(p.life[r.s], null, 'How are things with you?');
+            }
+          ],
+          ask()
+        );
+      }
+      l.push([
         'Goodbye',
         () => {
           const t = KICTEMPER[p.temper][2];
+          p.path = [];
           e.say(who, t, '');
           who.v && (who.v.talk = 3);
         }
-      ]
-    );
-    return l;
-  };
+      ]);
+      return l;
+    },
+    ask = () => [
+      'Ask your own question',
+      () => {
+        who.v && (who.v.talk = 25);
+        e.ask();
+      }
+    ];
+  return { say, menu };
+}
+function kicPast(p, q, t) {
+  (p.past ||= []).push([q, t]);
+  if (p.past.length > 6) p.past.shift();
+}
+
+/* the talk with choices */
+function kicTalk(e, p, who) {
+  const first = kicHello(e, p);
+  const { say } = kicMenu(e, p, who);
   p.more = false;
-  say(first, null, menu());
+  p.last = '';
+  p.next = null;
+  p.path = [];
+  say(first, null);
 }
 
 /* what the player typed or said: small talk and follow-ups at once, the rest with the AI and the pages of the book that fit */
-function kicReply(e, p, who, t) {
+function kicReply(e, p, who, t, open) {
+  // open: a follow-up that has no prepared answer
   const r = kicMind(e, p.key),
     w = t.toLowerCase().trim(),
     is = x => x.test(w),
@@ -416,7 +589,7 @@ function kicReply(e, p, who, t) {
   else if (few && is(/^(hi|hello|hey|good (morning|afternoon|evening))\b/)) a = p.hi;
   else if (few && is(/^(my name is|i am called|call me)\b/)) a = kicIam(p) + ' You are welcome.';
   else if (few && is(/\b(bye|see you|ma.?a salama|later)\b/)) a = T0[2];
-  else if (few && back && is(/^(why|how|more|and|really|go on|tell me more|explain|what do you mean|ok(ay)?|continue)\b/) && !(top && top[1] > 0.5)) {
+  else if (back && is(/^(why|how|more|and|really|go on|tell me more|explain|what do you mean|ok(ay)?|continue|please (explain|give))\b/) && !(top && top[1] > 0.5)) {
     b = back;
     a = p.more ? kicAnswer(e, p, b, 1) : '';
     sure = a ? 1 : 0;
@@ -432,13 +605,17 @@ function kicReply(e, p, who, t) {
   r.n ||= 1;
   r.at = Date.now();
   e.store();
-  const told = (x, src, own) => {
-    (p.past ||= []).push([t, x]);
-    if (p.past.length > 5) p.past.shift();
+  const told = (x, src, own, next) => {
+    kicPast(p, t, x);
+    if (b) p.last = b.id;
+    p.next = next || null;
+    if (own) p.more = false;
     e.say(who, x, src, own);
+    e.box(p.name, x, src || '', kicMenu(e, p, who).menu());
   };
-  if (sure || !e.online()) return told(a, kicCite(b || {}));
+  if ((sure && !open) || !e.online()) return told(a, kicCite(b || {}));
   e.wait(who);
+  e.box(p.name, 'Let me think.', '', [['Never mind', () => e.stop()]]);
   e.think({
     kic: 1,
     q: t,
@@ -460,6 +637,6 @@ function kicReply(e, p, who, t) {
     }
   }).then(x => {
     if (x === null) return;
-    x?.a ? told(x.a, x.r || '', 1) : told(a, kicCite(b || {}));
+    x?.a ? told(x.a, x.r || '', 1, x.next) : told(a, kicCite(b || {}));
   });
 }

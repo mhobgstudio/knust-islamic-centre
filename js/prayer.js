@@ -37,6 +37,42 @@ const ADHAN = [
   ['لَا إِلٰهَ إِلَّا الله', 'There is no god but Allah']
 ];
 
+/* longer words, line by line: Arabic, how it sounds, what it means. The opening surah with the second at which each verse begins in snd/quran/ar/001.mp3 (the first line is said before the surah) */
+const FATIHA = [
+  ['أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', 'Audhu billahi minash shaytanir rajim', 'I seek refuge with Allah from Satan, the accursed', 0, 'said before the surah'],
+  ['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 'Bismillahir rahmanir rahim', 'In the name of Allah, the Entirely Merciful, the Especially Merciful', 6.4],
+  ['الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', 'Alhamdu lillahi rabbil alamin', 'All praise is due to Allah, Lord of the worlds', 12.8],
+  ['الرَّحْمَٰنِ الرَّحِيمِ', 'Ar rahmanir rahim', 'The Entirely Merciful, the Especially Merciful', 18.7],
+  ['مَالِكِ يَوْمِ الدِّينِ', 'Maliki yawmid din', 'Sovereign of the Day of Recompense', 23],
+  ['إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', 'Iyyaka nabudu wa iyyaka nastain', 'It is You we worship and You we ask for help', 28.4],
+  ['اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', 'Ihdinas siratal mustaqim', 'Guide us to the straight path', 35.1],
+  [
+    'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ',
+    'Siratal ladhina anamta alayhim, ghayril maghdubi alayhim wa lad dallin',
+    'The path of those upon whom You have bestowed favor, not of those who have evoked Your anger or of those who are astray',
+    40.2
+  ]
+].map((l, i) => [l[0], l[1], l[2], l[3], i ? 'Quran 1:' + i : l[4]]);
+const TASHAHHUD = [
+  ['التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ', 'At tahiyyatu lillahi was salawatu wat tayyibat', 'All greetings, prayers and good things are for Allah'],
+  [
+    'السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ',
+    'As salamu alayka ayyuhan nabiyyu wa rahmatullahi wa barakatuh',
+    'Peace be upon you, O Prophet, and the mercy of Allah and His blessings'
+  ],
+  ['السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ', 'As salamu alayna wa ala ibadillahis salihin', 'Peace be upon us and upon the righteous servants of Allah'],
+  ['أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللَّهُ', 'Ashhadu an la ilaha illallah', 'I bear witness that there is no god but Allah'],
+  ['وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ', 'Wa ashhadu anna Muhammadan abduhu wa rasuluh', 'And I bear witness that Muhammad is His servant and Messenger']
+].map((l, i) => [...l, i * 5]);
+const SALAWAT = [
+  ['اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ', 'Allahumma salli ala Muhammad, wa ala ali Muhammad', 'O Allah, send prayers upon Muhammad and the family of Muhammad'],
+  ['كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ', 'Kama sallayta ala Ibrahim, wa ala ali Ibrahim', 'as You sent prayers upon Abraham and the family of Abraham'],
+  ['إِنَّكَ حَمِيدٌ مَجِيدٌ', 'Innaka hamidun majid', 'You are worthy of praise, full of glory'],
+  ['اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ', 'Allahumma barik ala Muhammad, wa ala ali Muhammad', 'O Allah, bless Muhammad and the family of Muhammad'],
+  ['كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ', 'Kama barakta ala Ibrahim, wa ala ali Ibrahim', 'as You blessed Abraham and the family of Abraham'],
+  ['إِنَّكَ حَمِيدٌ مَجِيدٌ', 'Innaka hamidun majid', 'You are worthy of praise, full of glory']
+].map((l, i) => [...l, i * 5]);
+
 /* what is said and done; the order of the movements is the hadith in Sahih al-Bukhari 757. Sources stand with each step */
 const PRAY_STEPS = [
   {
@@ -56,20 +92,10 @@ const PRAY_STEPS = [
     p: 'up',
     s: 7
   },
-  {
-    t: 'Stand and recite al-Fatiha',
-    d: 'Right hand over the left. Recite the opening surah of the Quran, then a few verses you know.',
-    ar: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
-    la: 'Alhamdu lillahi rabbil alamin',
-    en: 'Praise be to Allah, Lord of the worlds',
-    r: 'Quran 1:2, Sahih al-Bukhari 756',
-    p: 8,
-    s: 16,
-    quran: 1
-  },
+  { t: 'Stand and recite al-Fatiha', d: 'Right hand over the left. After it, recite a few verses you know.', r: 'Sahih al-Bukhari 756', p: 8, s: 57, quran: 1, l: FATIHA },
   {
     t: 'Bow',
-    d: 'Hands on your knees, back level. Stay until you are still.',
+    d: 'Say Allahu akbar and bow. Hands on your knees, back level. Stay until you are still.',
     ar: 'سُبْحَانَ رَبِّيَ الْعَظِيم',
     la: 'Subhana rabbiyal azim',
     en: 'Glory to my Lord, the Magnificent',
@@ -80,7 +106,7 @@ const PRAY_STEPS = [
   },
   {
     t: 'Rise',
-    d: 'Stand up straight again.',
+    d: 'Stand up straight again, until you are still.',
     ar: 'سَمِعَ اللهُ لِمَنْ حَمِدَه، رَبَّنَا وَلَكَ الْحَمْد',
     la: 'Samiallahu liman hamidah. Rabbana wa lakal hamd',
     en: 'Allah hears the one who praises Him. Our Lord, to You is the praise',
@@ -90,7 +116,7 @@ const PRAY_STEPS = [
   },
   {
     t: 'Prostrate',
-    d: 'Forehead with nose, both hands, both knees and the toes of both feet on the floor.',
+    d: 'Say Allahu akbar and go down. Forehead with nose, both hands, both knees and the toes of both feet on the floor.',
     ar: 'سُبْحَانَ رَبِّيَ الْأَعْلَى',
     la: 'Subhana rabbiyal ala',
     en: 'Glory to my Lord, the Most High',
@@ -99,10 +125,19 @@ const PRAY_STEPS = [
     p: 6,
     s: 10
   },
-  { t: 'Sit', d: 'Sit up until you are still, and ask for forgiveness.', ar: 'رَبِّ اغْفِرْ لِي', la: 'Rabbighfir li', en: 'My Lord, forgive me', r: 'Sunan Ibn Majah 897', p: 12, s: 7 },
+  {
+    t: 'Sit',
+    d: 'Say Allahu akbar, sit up until you are still, and ask for forgiveness.',
+    ar: 'رَبِّ اغْفِرْ لِي',
+    la: 'Rabbighfir li',
+    en: 'My Lord, forgive me',
+    r: 'Sunan Ibn Majah 897',
+    p: 12,
+    s: 7
+  },
   {
     t: 'Prostrate again',
-    d: 'The same as before. That was one rakah.',
+    d: 'Say Allahu akbar and go down again, the same as before. That was one rakah.',
     ar: 'سُبْحَانَ رَبِّيَ الْأَعْلَى',
     la: 'Subhana rabbiyal ala',
     en: 'Glory to my Lord, the Most High',
@@ -111,38 +146,91 @@ const PRAY_STEPS = [
     p: 6,
     s: 9
   },
-  { t: 'Second rakah: stand and recite', d: 'Stand up and do the same again: al-Fatiha and some verses.', r: 'Sahih al-Bukhari 757', p: 8, s: 9 },
-  { t: 'Bow and rise', d: 'As before.', r: 'Sahih al-Bukhari 757', p: 11, s: 6 },
-  { t: 'Prostrate twice', d: 'As before, with a short sitting between them.', r: 'Sahih al-Bukhari 757', p: 6, s: 8 },
   {
-    t: 'Sit and bear witness',
-    d: 'The tashahhud. It ends with these words, and the finger of the right hand points.',
-    ar: 'أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُه',
-    la: 'Ashhadu an la ilaha illallah, wa ashhadu anna Muhammadan abduhu wa rasuluh',
-    en: 'I bear witness that there is no god but Allah, and that Muhammad is His servant and Messenger',
-    r: 'Sahih al-Bukhari 831',
-    p: 12,
-    s: 12
+    t: 'Rise for the second rakah',
+    d: 'Say it while you stand up. The first rakah is complete.',
+    ar: 'اللهُ أَكْبَر',
+    la: 'Allahu akbar',
+    en: 'Allah is the Greatest',
+    r: 'Sahih al-Bukhari 757, 789',
+    p: 0,
+    s: 6
+  },
+  { t: 'Second rakah: recite al-Fatiha', d: 'Right hand over the left. After it, a few verses you know.', r: 'Sahih al-Bukhari 756, 757', p: 8, s: 57, quran: 1, l: FATIHA },
+  {
+    t: 'Bow',
+    d: 'Second rakah. Say Allahu akbar and bow. Hands on your knees, back level. Stay until you are still.',
+    ar: 'سُبْحَانَ رَبِّيَ الْعَظِيم',
+    la: 'Subhana rabbiyal azim',
+    en: 'Glory to my Lord, the Magnificent',
+    r: 'Sahih Muslim 772',
+    n: 'three times',
+    p: 11,
+    s: 9
   },
   {
-    t: 'Blessings on the Prophet',
-    d: 'Ask for blessings on Muhammad and his family, as on Abraham and his family. Then your own prayer.',
-    ar: 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّد',
-    la: 'Allahumma salli ala Muhammad, wa ala ali Muhammad',
-    en: 'O Allah, bless Muhammad and the family of Muhammad',
-    r: 'Sahih al-Bukhari 3370',
-    p: 12,
+    t: 'Rise',
+    d: 'Second rakah. Stand up straight again, until you are still.',
+    ar: 'سَمِعَ اللهُ لِمَنْ حَمِدَه، رَبَّنَا وَلَكَ الْحَمْد',
+    la: 'Samiallahu liman hamidah. Rabbana wa lakal hamd',
+    en: 'Allah hears the one who praises Him. Our Lord, to You is the praise',
+    r: 'Sahih al-Bukhari 789',
+    p: 0,
+    s: 8
+  },
+  {
+    t: 'Prostrate',
+    d: 'Second rakah, first prostration. Say Allahu akbar and go down. Forehead with nose, both hands, both knees and the toes of both feet on the floor.',
+    ar: 'سُبْحَانَ رَبِّيَ الْأَعْلَى',
+    la: 'Subhana rabbiyal ala',
+    en: 'Glory to my Lord, the Most High',
+    r: 'Sahih Muslim 772, Sahih al-Bukhari 812',
+    n: 'three times',
+    p: 6,
     s: 10
   },
   {
-    t: 'Finish',
-    d: 'Turn your face to the right and say it, then to the left.',
+    t: 'Sit',
+    d: 'Second rakah. Say Allahu akbar, sit up until you are still, and ask for forgiveness.',
+    ar: 'رَبِّ اغْفِرْ لِي',
+    la: 'Rabbighfir li',
+    en: 'My Lord, forgive me',
+    r: 'Sunan Ibn Majah 897',
+    p: 12,
+    s: 7
+  },
+  {
+    t: 'Prostrate again',
+    d: 'Second rakah, second prostration. Say Allahu akbar and go down again.',
+    ar: 'سُبْحَانَ رَبِّيَ الْأَعْلَى',
+    la: 'Subhana rabbiyal ala',
+    en: 'Glory to my Lord, the Most High',
+    r: 'Sahih al-Bukhari 757',
+    n: 'three times',
+    p: 6,
+    s: 9
+  },
+  { t: 'Sit and bear witness', d: 'Say Allahu akbar and sit. This is the tashahhud. The finger of the right hand points.', r: 'Sahih al-Bukhari 831', p: 12, s: 25, l: TASHAHHUD },
+  { t: 'Blessings on the Prophet', d: 'Stay sitting. After these words you may ask Allah for what you need.', r: 'Sahih al-Bukhari 3370', p: 12, s: 30, l: SALAWAT },
+  {
+    t: 'Salam to the right',
+    d: 'Turn your face to the right and say it.',
     ar: 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ الله',
     la: 'Assalamu alaikum wa rahmatullah',
     en: 'Peace be upon you, and the mercy of Allah',
     r: 'Sunan Abi Dawud 996',
-    p: 'turn',
-    s: 9
+    p: 'right',
+    s: 5
+  },
+  {
+    t: 'Salam to the left',
+    d: 'Turn your face to the left and say it again. The prayer is complete.',
+    ar: 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ الله',
+    la: 'Assalamu alaikum wa rahmatullah',
+    en: 'Peace be upon you, and the mercy of Allah',
+    r: 'Sunan Abi Dawud 996',
+    p: 'left',
+    s: 6
   }
 ];
 
@@ -184,6 +272,7 @@ function prayPose(R, y, pose, t) {
 function prayCard(c) {
   const o = PRAY.on;
   let u = PRAY.ui;
+  document.body.classList.toggle('praying', !!o);
   if (!o) {
     if (u) u.hidden = true;
     return;
@@ -207,11 +296,13 @@ function prayCard(c) {
       mk('div', 'Prayer of two rakahs, step ' + (o.st + 1) + ' of ' + PRAY_STEPS.length, 'font-size:13px;color:#ffd97a'),
       mk('b', s.t, 'display:block;font-size:20px;margin:1px 0 3px')
     ];
-  if (s.ar) {
-    const a = mk('p', s.ar, 'margin:4px 0 2px;font-size:23px;line-height:1.8;text-align:right');
+  const q = s.l ? s.l[o.ln || 0] : [s.ar, s.la, s.en];
+  if (s.l) l.push(mk('div', (q[4] ? q[4] + ', ' : '') + 'line ' + ((o.ln || 0) + 1) + ' of ' + s.l.length, 'font-size:13px;opacity:.85'));
+  if (q[0]) {
+    const a = mk('p', q[0], 'margin:4px 0 2px;font-size:23px;line-height:1.8;text-align:right');
     a.lang = 'ar';
     a.dir = 'rtl';
-    l.push(a, mk('div', s.la + (s.n ? ', ' + s.n : ''), 'font-weight:750;color:#ffd97a'), mk('div', s.en, 'margin-bottom:5px'));
+    l.push(a, mk('div', q[1] + (s.n ? ', ' + s.n : ''), 'font-weight:750;color:#ffd97a'), mk('div', q[2], 'margin-bottom:5px'));
   }
   l.push(mk('div', s.d), mk('div', s.r, 'font-size:12.5px;opacity:.8;margin-top:4px'));
   if (o.st === PRAY_STEPS.length - 1) l.push(mk('div', 'Small details differ between the schools. An imam can show you.', 'font-size:12.5px;margin-top:4px'));
@@ -234,7 +325,7 @@ function prayStep(c, k) {
   if (!o) return;
   if (k >= PRAY_STEPS.length) return prayEnd(c, 1);
   o.st = Math.max(0, k);
-  o.t = 0;
+  o.t = o.ln = 0;
   const s = PRAY_STEPS[o.st];
   if (PRAY.au) {
     PRAY.au.pause();
@@ -244,7 +335,6 @@ function prayStep(c, k) {
     PRAY.au = new Audio(c.fatiha);
     PRAY.au.volume = 0.7;
     PRAY.au.play().catch(() => {});
-    s.s = 48;
   }
   prayCard(c);
 }
@@ -277,7 +367,7 @@ function prayFigure(c, R) {
   const o = PRAY.on,
     s = PRAY_STEPS[o.st];
   R.turn = 0;
-  return typeof s.p === 'number' ? s.p : s.p === 'turn' ? 12 : 0;
+  return typeof s.p === 'number' ? s.p : s.p === 'right' || s.p === 'left' ? 12 : 0;
 }
 function prayAfter(c, R) {
   const o = PRAY.on,
@@ -292,7 +382,7 @@ function prayAfter(c, R) {
       R['fa' + q].rotation.set(-2.35 * k, 0, 0);
     }
   }
-  if (s.p === 'turn') R.head.rotation.set(0.1, o.t < 1 ? 0 : o.t < 4.2 ? -1.05 : 1.05, 0);
+  if (s.p === 'right' || s.p === 'left') R.head.rotation.set(0.1, Math.min(1, o.t / 0.8) * (s.p === 'right' ? -1.05 : 1.05), 0);
   if (s.p === 12 && /witness/.test(s.t)) R.faR.rotation.x = -0.8;
 }
 function prayTick(c, dt) {
@@ -303,7 +393,21 @@ function prayTick(c, dt) {
     else {
       o.t += dt;
       P.yaw = c.qibla();
-      if (o.t > PRAY_STEPS[o.st].s) prayStep(c, o.st + 1);
+      const s = PRAY_STEPS[o.st],
+        a = PRAY.au,
+        on = a && !a.error && a.currentTime > 0; // with sound the recitation itself is the clock, and the step lasts until its end
+      if (s.l) {
+        const t = on ? a.currentTime + 0.15 : o.t,
+          n = Math.max(
+            0,
+            s.l.findLastIndex(q => q[3] <= t)
+          );
+        if (n !== o.ln) {
+          o.ln = n;
+          prayCard(c);
+        }
+      }
+      if (on ? a.ended : o.t > s.s) prayStep(c, o.st + 1);
     }
   }
   if (!c.playing()) return;
@@ -395,6 +499,7 @@ function prayOpen(c) {
       ' min. Worked out from the sun (Muslim World League angles). The mosque’s own notice comes first.',
     [
       ['Learn how to pray', () => c.lesson()],
+      ['Read the prayer booklet', () => c.booklet()],
       ['Close', null]
     ]
   );

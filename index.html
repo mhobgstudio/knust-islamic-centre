@@ -8,7 +8,7 @@
 <meta property="og:title" content="KNUST Islamic Centre">
 <meta property="og:image" content="preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=cdfbbbd2">
+<link rel="stylesheet" href="style.css?v=67dd2512">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
@@ -37,13 +37,16 @@
   <blockquote><p id="sAr" lang="ar" dir="rtl"></p><p id="sEn"></p><cite id="sRef"></cite></blockquote>
   <b id="sNowT"></b><p id="sNow"></p><b id="sNoteT"></b><p id="sNote"></p><p id="sAsk"></p>
   <div class="row"><button id="sPrev" class="q">Back</button><button id="sNext">Next</button><span id="sCount" role="status"></span></div>
-  <div id="sMore" hidden><div class="row"><button id="sQuran">Open the Quran</button><button id="sGift">Take a Quran</button><button id="sGuide">Read the short guide</button><button id="sListen" class="q">Go and listen</button><button id="sAgain" class="q">Start again</button></div><div id="sLinks"></div></div>
+  <div id="sMore" hidden><div class="row"><button id="sQuran">Open the Quran</button><button id="sGift">Take a Quran</button><button id="sGuide">Read the short guide</button><button id="sSalah">Read the prayer booklet</button><button id="sListen" class="q">Go and listen</button><button id="sAgain" class="q">Start again</button></div><div id="sLinks"></div></div>
 </div></section>
-<section class="sheet" id="gift" hidden><header><h2>Take a Quran</h2><button data-x>Close</button></header><div>
+<section class="sheet" id="gift" hidden><header><h2>Take a book</h2><button data-x>Close</button></header><div>
   <p>The whole Quran in Arabic, with the meaning in your language under each verse. It is free to keep and to share.</p>
   <label for="gLang">Choose your language</label><select id="gLang"></select>
   <a id="gGet" class="btn" target="_blank" rel="noopener"></a><p id="gWho"></p><p id="gSay" role="status"></p>
-  <p>New to it? Read surah 1 first, then 112, 19 (Mary) and 55.</p><div class="row"><button id="gSigns" class="q">Read the signs</button></div>
+  <p>New to it? Read surah 1 first, then 112, 19 (Mary) and 55.</p>
+  <b>Learn to pray</b><p>My Prayer, a step-by-step prayer guide for men and women by the Tenfold Initiative: washing, every movement, the words and seven short surahs. PDF, 3 MB.</p>
+  <a id="pGet" class="btn" target="_blank" rel="noopener">Download the prayer booklet</a><p id="pSay" role="status"></p>
+  <div class="row"><button id="pRead" class="q">Read it here</button><button id="gSigns" class="q">Read the signs</button></div>
 </div></section>
 <section class="sheet" id="guide" hidden><header><h2>A Brief Illustrated Guide to Understanding Islam</h2><button data-x>Close</button></header><div>
   <div class="qbar"><button id="gPrev">Previous page</button><button id="gNext">Next page</button><button id="gToc" class="q">Contents</button><label>Page <select id="gPage"></select></label></div>
@@ -64,18 +67,18 @@
 <section class="sheet" id="me" hidden><header><h2>Your character</h2><button data-x>Done</button></header><div id="meopts"></div></section>
 <script src="vendor/three.min.js?v=ccabb6c3"></script>
 <script src="js/place.js?v=0f2ef713"></script>
-<script src="js/scenery.js?v=f09c53ce"></script>
-<script src="js/signs.js?v=53b7c021"></script>
-<script src="js/centre.js?v=8eafa5a0"></script>
+<script src="js/scenery.js?v=88b386b5"></script>
+<script src="js/signs.js?v=cee3c533"></script>
+<script src="js/centre.js?v=80236802"></script>
 <script src="js/people.js?v=88992fdb"></script>
-<script src="js/quran.js?v=5ffe6e38"></script>
+<script src="js/quran.js?v=9b91470c"></script>
 <script src="js/jummah.js?v=fb46329c"></script>
 <script src="js/wudu.js?v=2f0d60f4"></script>
-<script src="js/vox.js?v=5329ead6"></script>
+<script src="js/vox.js?v=94abdad3"></script>
 <script src="js/ease.js?v=b3796292"></script>
-<script src="js/minds.js?v=773fa44f"></script>
-<script src="js/prayer.js?v=7f53bf6f"></script>
+<script src="js/minds.js?v=f8650de7"></script>
+<script src="js/prayer.js?v=07d42dde"></script>
 <script src="js/friends.js?v=8f69b48e"></script>
-<script src="js/game.js?v=980d8e80"></script>
+<script src="js/game.js?v=baef4aca"></script>
 </body>
 </html>

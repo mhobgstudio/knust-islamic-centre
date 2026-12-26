@@ -326,7 +326,7 @@ function signsDraw() {
   if (end) signs.env.done?.();
 }
 function signsInit(env) {
-  // env: { open(sheet), close(), sit(), done() }
+  // env: { open(sheet), read(booklet), close(), sit(), done() }
   signs.env = env;
   const $ = q => document.querySelector(q),
     go = d => {
@@ -337,7 +337,8 @@ function signsInit(env) {
   $('#sPrev').onclick = () => go(-1);
   $('#sNext').onclick = () => go(1);
   $('#sQuran').onclick = () => env.open('quran');
-  $('#sGuide').onclick = () => env.open('guide');
+  $('#sGuide').onclick = () => env.read('islam');
+  $('#sSalah').onclick = $('#pRead').onclick = () => env.read('salah');
   $('#sListen').onclick = () => env.close();
   $('#sAgain').onclick = () => go(-99);
   $('#bSigns').onclick = () => env.open('signs');
@@ -374,7 +375,8 @@ const GIFTS = [
   ['zh', '中文', 'Chinese', 'quran-arabic-chinese.pdf', 'Ma Jian', 10]
 ];
 const gift = { l: 'en', busy: false };
-const giftUrl = g => (location.hostname === 'mhobgstudio.github.io' || typeof VISIT !== 'undefined' ? '' : GIFT_AT) + 'books/quran/' + g[3];
+const SALAH_PDF = ['salah', '', 'the prayer booklet', 'my-prayer-guide.pdf', 'Tenfold Initiative', 2.6];
+const giftUrl = g => (location.hostname === 'mhobgstudio.github.io' || typeof VISIT !== 'undefined' ? '' : GIFT_AT) + (g === SALAH_PDF ? 'books/salah/' : 'books/quran/') + g[3];
 function giftDraw() {
   const $ = q => document.querySelector(q),
     g = GIFTS.find(g => g[0] === gift.l),
@@ -385,16 +387,15 @@ function giftDraw() {
   a.textContent = 'Download in Arabic and ' + g[2];
   $('#gWho').textContent = 'PDF, ' + g[5] + ' MB. Translation: ' + g[4] + '.';
 }
-async function giftGet(e) {
+async function giftGet(e, g, name, at) {
   // on another address the browser would only open the file, so fetch it first and then save it
-  const g = GIFTS.find(g => g[0] === gift.l),
-    say = t => (document.querySelector('#gSay').textContent = t);
-  if (e.currentTarget.href.startsWith(location.origin)) return say('Your Quran is downloading. Look in your downloads.');
-  if (!/(^|\.)knust-open-world\.pages\.dev$|^localhost$|^127\./.test(location.hostname)) return say('The Quran opens in a new tab. Save it from there.');
+  const say = t => (document.querySelector(at).textContent = t);
+  if (e.currentTarget.href.startsWith(location.origin)) return say('Your ' + name + ' is downloading. Look in your downloads.');
+  if (!/(^|\.)knust-open-world\.pages\.dev$|^localhost$|^127\./.test(location.hostname)) return say('The ' + name + ' opens in a new tab. Save it from there.');
   e.preventDefault();
   if (gift.busy) return;
   gift.busy = true;
-  say('Getting your Quran.');
+  say('Getting your ' + name + '.');
   try {
     const r = await fetch(giftUrl(g));
     if (!r.ok) throw 0;
@@ -407,7 +408,7 @@ async function giftGet(e) {
       if (done) break;
       parts.push(value);
       n += value.length;
-      say('Getting your Quran: ' + Math.min(99, Math.floor((n / all) * 100)) + '%');
+      say('Getting your ' + name + ': ' + Math.min(99, Math.floor((n / all) * 100)) + '%');
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(parts, { type: 'application/pdf' }));
@@ -439,7 +440,16 @@ function giftInit() {
     $('#gSay').textContent = '';
     giftDraw();
   };
-  $('#gGet').onclick = giftGet;
+  $('#gGet').onclick = e =>
+    giftGet(
+      e,
+      GIFTS.find(g => g[0] === gift.l),
+      'Quran',
+      '#gSay'
+    );
+  $('#pGet').href = giftUrl(SALAH_PDF);
+  $('#pGet').download = SALAH_PDF[3];
+  $('#pGet').onclick = e => giftGet(e, SALAH_PDF, 'booklet', '#pSay');
   $('#sGift').onclick = $('#bGift').onclick = () => signs.env.open('gift');
   $('#gSigns').onclick = () => signs.env.open('signs');
   giftDraw();
@@ -453,7 +463,7 @@ function signsActs(acts, p, y, open) {
     !(KIC.far || []).some(s => Math.abs(y - s[2]) < 1 && Math.hypot(w[0] - s[0], w[1] - s[1]) < 1.8)
   )
     return false;
-  acts.push(['E', 'Read the signs', () => open('signs')], ['Q', 'Take a Quran', () => open('gift')]);
+  acts.push(['E', 'Read the signs', () => open('signs')], ['Q', 'Take a book', () => open('gift')]);
   return true;
 }
 

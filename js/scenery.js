@@ -535,6 +535,7 @@ function varied(m, amt) {
 // Real walls: flattened to scale out of the university's own tour panoramas. [file, metres wide, metres high, separate ground-floor wall]
 const REAL = {
   kicGuide: ['kicGuide', 1, 1],
+  kicSalah: ['kicSalah', 1, 1],
   kicBand: ['kicBand', 1, 1],
   kicBrick: ['kicBrick', 1, 1],
   kicCarpet: ['kicCarpet', 1, 1],

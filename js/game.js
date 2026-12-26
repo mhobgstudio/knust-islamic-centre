@@ -548,6 +548,24 @@ function talkBox(who, text, opts) {
   );
   d.querySelector('button')?.focus();
 }
+function dlgKey(e) {
+  // arrows, W and S walk through the choices, Enter or Space takes one, a number takes it at once; true when the key was used
+  const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code),
+    d = /^(ArrowDown|ArrowRight|KeyS)$/.test(e.code) ? 1 : /^(ArrowUp|ArrowLeft|KeyW)$/.test(e.code) ? -1 : 0,
+    l = [...document.querySelectorAll('#dlg button')];
+  if (!dlg || !l.length) return false;
+  const at = l.indexOf(document.activeElement);
+  if (n) pickOpt(n[1] - 1);
+  else if (d) {
+    const b = l[at < 0 ? (d > 0 ? 0 : l.length - 1) : (at + d + l.length) % l.length];
+    b.focus();
+    b.scrollIntoView({ block: 'nearest' });
+  } else if (e.code === 'Enter' || e.code === 'Space') {
+    if (!e.repeat) pickOpt(Math.max(0, at));
+  } else return false;
+  e.preventDefault();
+  return true;
+}
 function pickOpt(i) {
   const o = dlg?.[i];
   if (!o) return;
@@ -642,7 +660,7 @@ function birdsong() {
 }
 
 /* ---------- the Quran reader, sitting down in the Islamic Centre, and the recitation heard around it ---------- */
-const quran = { n: 0, au: null, q: [], lang: '', now: 0 };
+const quran = { n: 0, au: null, q: [], lang: '', now: 0, part: 0, at: -2, tm: 0 };
 let quranLoad = null;
 const quranText = () =>
   window.QURAN_TEXT
@@ -717,16 +735,110 @@ function renderQuran() {
   if (lang !== 'en' && n !== 1 && n !== 9) out.push(mk('p', 'qbis', window.QURAN_TEXT[0][3][0][0], 1));
   vs.forEach(([a, e], i) => {
     const row = mk('div', 'qv');
+    row.dataset.v = i;
     if (lang !== 'en') row.append(mk('p', 'qar', arabic(a) + ' \u06dd' + String(i + 1).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[x]), 1));
     if (lang !== 'ar') row.append(mk('p', 'qen', i + 1 + '. ' + e));
     out.push(row);
   });
   box.replaceChildren(...out);
+  quran.at = 0;
 }
 function openSurah(n) {
   quran.n = clamp(n, 0, 114);
   renderQuran();
   $('#quran').scrollTop = 0;
+}
+function hallVerse() {
+  // what the reciter in the hall is at, for somebody inside the building: [surah, verse from 0, how much is over]
+  const a = hallSound.a?.[0];
+  if (!a || a.paused || hallSound.v < 0.12 || sheet || JUM.on || !window.QURAN_TEXT || !KIC.S || !(a.duration > 0)) return null;
+  const p = kicAt();
+  if (Math.abs(p[0]) > 17 || Math.abs(p[1]) > 17 || P.y < KIC.B + 2.4) return null;
+  const l = HALLREADS[hallSound.n],
+    t = a.currentTime;
+  let i = 0;
+  while (i + 1 < l.length && l[i + 1][0] <= t) i++;
+  return [l[i][1], l[i][2] - 1, clamp((t - l[i][0]) / ((l[i + 1]?.[0] ?? a.duration) - l[i][0]), 0, 1)];
+}
+
+/* the verse being recited: on the open page it is marked and kept in view, anywhere else it stands on the screen until the next one begins. QTIMES (quran.js) holds the second at which each verse begins */
+function verseNow() {
+  // the verse from 0, -1 for the words before the first one, and how much of it is over, 0 to 1
+  const n = quran.now,
+    a = quran.au,
+    vs = window.QURAN_TEXT?.[n - 1]?.[3];
+  if (!n || !a || !vs || !(a.duration > 0)) return null;
+  const t = a.currentTime;
+  if (quran.parts > 1) return [quran.part, t / a.duration];
+  const l =
+    QTIMES[quran.lang]?.[n] ||
+    (quran.guess =
+      quran.guess?.n === n
+        ? quran.guess
+        : Object.assign([], {
+            n,
+            l: (s => {
+              let c = 45;
+              const at = vs.map(v => {
+                const x = c;
+                c += v[0].length + 12;
+                return x;
+              });
+              return at.map(x => (x / c) * a.duration);
+            })()
+          })).l;
+  let i = -1;
+  while (i + 1 < l.length && l[i + 1] <= t + 0.12) i++;
+  const from = i < 0 ? 0 : l[i],
+    to = l[i + 1] ?? a.duration;
+  return [i, clamp((t - from) / Math.max(0.1, to - from), 0, 1)];
+}
+function verseTick() {
+  const own = verseNow(),
+    hall = own ? null : hallVerse(),
+    sur = own ? quran.now : hall?.[0],
+    v = own || (hall && hall.slice(1)),
+    id = v && sur + ':' + v[0] + (sheet === 'quran' ? 'p' : '');
+  let u = $('#verse');
+  if (!v || (!playing && !sheet) || dlg) {
+    if (u) u.hidden = true;
+    quran.at = 0;
+    return;
+  }
+  if (!u) {
+    u = el('div');
+    u.id = 'verse';
+    $('#hud').append(u);
+  }
+  if (id !== quran.at) {
+    quran.at = id;
+    const [n, , name, vs] = window.QURAN_TEXT[sur - 1],
+      w = vs[v[0]],
+      lang = quranLang(),
+      mk = (c, x, ar) => {
+        const e = el('p', c, x);
+        if (ar) {
+          e.lang = 'ar';
+          e.dir = 'rtl';
+        }
+        return e;
+      };
+    for (const e of document.querySelectorAll('#qContent .qv')) e.classList.toggle('now', quran.n === n && +e.dataset.v === v[0]);
+    if (sheet === 'quran' && quran.n === n) $('#qContent .now')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    u.replaceChildren(
+      ...(w
+        ? [
+            ...(lang !== 'en' || hall || quran.lang === 'ar' ? [mk('qar', arabic(w[0]), 1)] : []),
+            ...(lang !== 'ar' || (own && quran.lang === 'en') ? [mk('qen', w[1])] : []),
+            mk('src', name + ', Quran ' + n + ':' + (v[0] + 1))
+          ]
+        : [mk('qar', arabic(window.QURAN_TEXT[0][3][0][0]), 1), mk('qen', window.QURAN_TEXT[0][3][0][1]), mk('src', name)])
+    );
+    u.scrollTop = 0;
+  }
+  u.hidden = sheet === 'quran';
+  u.classList.toggle('low', !own);
+  if (u.scrollHeight > u.clientHeight + 4) u.scrollTop = clamp(v[1] * 1.25 - 0.15, 0, 1) * (u.scrollHeight - u.clientHeight); // a long verse rolls on with the voice
 }
 function quranStop() {
   quran.q = [];
@@ -742,6 +854,8 @@ function quranPlay(lang) {
   const from = quran.n || 1;
   quranStop();
   quran.lang = lang;
+  quranText().catch(() => {});
+  quran.tm ||= setInterval(verseTick, 200);
   quran.q = SURAHS.map(s => s[0]).filter(s => s >= from && hasReading(s, lang));
   quranNext(from);
 }
@@ -754,21 +868,24 @@ function quranNext(at) {
   }
   quran.now = n;
   const a = (quran.au ||= new Audio());
-  const files = readingFiles(n, quran.lang),
-    play = () => {
-      const f = files.shift();
-      if (!f) return quranNext();
-      Promise.resolve(f)
-        .then(u => {
-          if (quran.now !== n) return;
-          a.src = u;
-          a.volume = 1;
-          return a.play();
-        })
-        .catch(e => {
-          if (e?.name !== 'AbortError' && quran.now === n) a.onerror?.();
-        });
-    };
+  const files = readingFiles(n, quran.lang);
+  quran.parts = files.length;
+  quran.part = -1;
+  const play = () => {
+    const f = files.shift();
+    if (!f) return quranNext();
+    quran.part++;
+    Promise.resolve(f)
+      .then(u => {
+        if (quran.now !== n) return;
+        a.src = u;
+        a.volume = 1;
+        return a.play();
+      })
+      .catch(e => {
+        if (e?.name !== 'AbortError' && quran.now === n) a.onerror?.();
+      });
+  };
   a.onended = play;
   a.onerror = () => {
     quranStop();
@@ -790,10 +907,52 @@ $('#qLang').onchange = () => {
 };
 $('#bQuran').onclick = () => openSheet('quran');
 
-/* the guide on the Islamic Centre's shelves: all 80 pages as printed, four side by side in each file of books/guide. It may be copied only whole and unchanged, so do not crop, drop or reword a page. */
-const guide = { n: 1, of: 80 };
-const guideFile = n => 'books/guide/' + String(Math.ceil(n / 4)).padStart(2, '0') + '.webp';
-const guideName = n => (n < 2 ? 'Front cover' : n > 79 ? 'Back cover' : n < 5 ? 'Opening page ' + (n - 1) : n < 79 ? String(n - 4) : 'Last page');
+/* the two booklets on the Islamic Centre's shelves, whole and unchanged, four pages side by side in each file. The guide (80 pages) may be copied only so; the prayer booklet (38 pages) is by Tenfold. Do not crop, drop or reword a page. */
+const READS = {
+  islam: {
+    dir: 'books/guide/',
+    of: 80,
+    toc: 5,
+    tocT: 'Contents',
+    w: 952,
+    h: 1467,
+    t: 'A Brief Illustrated Guide to Understanding Islam',
+    by: 'Second edition, by I. A. Ibrahim. Copyright 1997, 1996 I. A. Abu-Harb. Shown whole and unchanged, as the book permits. Website of the book: www.islam-guide.com',
+    name: n => (n < 2 ? 'Front cover' : n > 79 ? 'Back cover' : n < 5 ? 'Opening page ' + (n - 1) : n < 79 ? String(n - 4) : 'Last page')
+  },
+  salah: {
+    dir: 'books/salah/',
+    of: 38,
+    toc: 18,
+    tocT: 'The prayer, step by step',
+    w: 851,
+    h: 1208,
+    t: 'My Prayer: a step-by-step prayer guide',
+    by: 'By the Tenfold Initiative, www.tenfold.ngo. Shown whole and unchanged.',
+    name: n => (n < 2 ? 'Front cover' : n > 37 ? 'Back cover' : n < 3 ? 'Inside cover' : String(n - 2))
+  }
+};
+const guide = { b: 'islam', n: 1, of: 80, at: {} };
+const guideFile = n => READS[guide.b].dir + String(Math.ceil(n / 4)).padStart(2, '0') + '.webp';
+const guideName = n => READS[guide.b].name(n);
+function readBook(b) {
+  // take this booklet from the shelf, open where it was left
+  if (guide.b !== b) {
+    guide.at[guide.b] = guide.n;
+    const r = READS[(guide.b = b)],
+      im = $('#gImg');
+    guide.of = r.of;
+    guide.n = guide.at[b] || 1;
+    $('#gPage').replaceChildren();
+    $('#guide h2').textContent = r.t;
+    $('#guide .qcred').textContent = r.by;
+    $('#gToc').textContent = r.tocT;
+    im.width = r.w;
+    im.height = r.h;
+    im.style.aspectRatio = r.w + '/' + r.h;
+  }
+  openSheet('guide');
+}
 function openGuide(n) {
   n = guide.n = clamp(n, 1, guide.of);
   const im = $('#gImg'),
@@ -802,7 +961,7 @@ function openGuide(n) {
   sel.value = n;
   $('#gPrev').disabled = n < 2;
   $('#gNext').disabled = n >= guide.of;
-  im.alt = 'A Brief Illustrated Guide to Understanding Islam, ' + (+guideName(n) ? 'page ' : '') + guideName(n);
+  im.alt = READS[guide.b].t + ', ' + (+guideName(n) ? 'page ' : '') + guideName(n);
   {
     const u = guideFile(n);
     im.style.objectPosition = (((n - 1) % 4) / 3) * 100 + '% 0';
@@ -817,7 +976,7 @@ function openGuide(n) {
 $('#gImg').onerror = () => delete $('#gImg').dataset.f && toast('The page did not load', 'Check your connection, then turn the page again.', 4);
 $('#gPrev').onclick = () => openGuide(guide.n - 1);
 $('#gNext').onclick = () => openGuide(guide.n + 1);
-$('#gToc').onclick = () => openGuide(5);
+$('#gToc').onclick = () => openGuide(READS[guide.b].toc);
 $('#gPage').onchange = e => {
   openGuide(+e.target.value);
   e.target.blur();
@@ -877,33 +1036,46 @@ function standUp() {
   if (sheet !== 'quran') quranStop();
 }
 
-/* the recitation carries out of the building: full within 24 m, fading to nothing at 90 m, low while the reader is playing */
-const hallSound = { a: null, v: 0 };
+/* the recitation carries out of the building: at its loudest within 24 m, fading to nothing at 90 m. It stops while somebody talks with the player, while the player writes, while the reader plays and during the prayer lesson, and comes back softly a little later */
+const hallSound = { a: null, v: 0, hold: 0 };
+const talking = () => !!dlg || talk.open || speech.busy > 0 || VOX.on.size > 0 || !!PRAY.on || quran.now > 0;
 function hallRecite(dt) {
   jumSound(dt);
   const S = KIC.S;
   if (!S || !AC) return;
   const d = Math.hypot(P.x - S.x, P.z - S.z);
   let t = clamp((90 - d) / 66, 0, 1);
-  t = playing && save.sound && !document.hidden && !JUM.on ? t * t * (3 - 2 * t) * (quran.now ? 0.12 : 1) : 0;
-  hallSound.v += (t - hallSound.v) * (1 - Math.exp(-dt * 2.2));
+  t = playing && save.sound && !document.hidden && !JUM.on ? t * t * (3 - 2 * t) * 0.38 : 0;
+  hallSound.hold = talking() ? 2.5 : Math.max(0, hallSound.hold - dt);
+  if (hallSound.hold) t = 0;
+  hallSound.v += (t - hallSound.v) * (1 - Math.exp(-dt * (hallSound.hold ? 6 : 0.9)));
   if (t < 0.002 && hallSound.v < 0.004) {
     if (hallSound.a) for (const a of hallSound.a) if (!a.paused) a.pause();
     return;
   }
-  hallSound.a ||= [1, 2, 3, 4, 5].map(i => {
+  if (!hallSound.a) {
+    // one voice at a time, so that the words can be followed; the five recordings take turns
     const a = new Audio();
-    a.loop = true;
     a.preload = 'auto';
-    a.max = i === 3 ? 0.5 : 0.85;
-    a.volume = 0;
     a.hold = 1;
-    a.src = 'snd/radio/radio' + i + '.mp3';
-    a.hold = 0;
-    return a;
-  });
+    hallSound.a = [a];
+    const next = () => {
+      hallSound.n = ((hallSound.n ?? Math.floor(Math.random() * 5)) + 1) % 5;
+      a.hold = 1;
+      a.src = 'snd/radio/radio' + (hallSound.n + 1) + '.mp3';
+      a.hold = 0;
+    };
+    a.onended = next;
+    a.onerror = () => {
+      a.hold = 1;
+      setTimeout(next, 8000);
+    };
+    next();
+    quranText().catch(() => {});
+    quran.tm ||= setInterval(verseTick, 200);
+  }
   for (const a of hallSound.a) {
-    a.volume = clamp(hallSound.v * a.max, 0, 1);
+    a.volume = clamp(hallSound.v * (hallSound.n === 2 ? 0.6 : 0.9), 0, 1);
     if (a.paused && !a.hold) {
       a.hold = 1;
       a.play().then(
@@ -991,6 +1163,7 @@ const KICENV = {
     kicSay(who, t, src, own);
   },
   wait: who => bubble(who.at, '…', 9),
+  stop: () => quiet(),
   ask: () => chatOpen(true),
   box(n, t, src, l) {
     talkBox(n, t, l);
@@ -1834,16 +2007,19 @@ function findActs() {
         v = visitors.find(v => crowd.vis[v.i] && Math.hypot(v.x - P.x, v.z - P.z) < 2.2);
       if (Math.min(dq, dg) < 1.7)
         acts.push(
-          dg < dq
+          ...(dg < dq
             ? [
-                'E',
-                'Read the guide to Islam',
-                () => {
-                  tick('guide');
-                  openSheet('guide');
-                }
+                [
+                  'E',
+                  'Read the guide to Islam',
+                  () => {
+                    tick('guide');
+                    readBook('islam');
+                  }
+                ],
+                ['Q', 'Read the prayer booklet', () => readBook('salah')]
               ]
-            : ['E', 'Open the Quran', () => openSheet('quran')]
+            : [['E', 'Open the Quran', () => openSheet('quran')]])
         );
       else if (
         signsActs(acts, p, P.y, n => {
@@ -2389,8 +2565,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && !sheet) e.preventDefault();
   if (e.repeat) return;
   if (dlg && !sheet) {
-    const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-    if (n) return pickOpt(n[1] - 1);
+    if (dlgKey(e)) return;
     if (e.code === 'Escape') return pickOpt(dlg.length - 1);
   }
   if (sheet) {
@@ -2579,7 +2754,8 @@ const CORE = {
       warp(x, z, this.qibla(), KIC.G);
     }
     prayBegin(this);
-  }
+  },
+  booklet: () => readBook('salah')
 }; // the lesson needs a quiet hall, so it switches to a normal day
 function drawPrayers() {
   const p = el('p'),
@@ -2592,7 +2768,9 @@ function drawPrayers() {
       p.textContent = h + ': ' + t;
     }
   });
-  $('#prayers').replaceChildren(p, b);
+  const r = el('button', 'q', 'Read the prayer booklet');
+  r.onclick = () => readBook('salah');
+  $('#prayers').replaceChildren(p, b, r);
 }
 
 /* ---------- one step of the world ---------- */
@@ -2956,7 +3134,14 @@ async function boot() {
   buildPeople();
   wetInit();
   wearMe();
-  signsInit({ open: openSheet, close: closeSheet });
+  signsInit({
+    open: openSheet,
+    read: b => {
+      if (b === 'islam') tick('guide');
+      readBook(b);
+    },
+    close: closeSheet
+  });
   easeInit(CORE);
   wuduInit({
     P,
