@@ -1198,16 +1198,20 @@ function sayAloud(text, fem, i, vol = 1, who = WHO(i)) {
   if (!save.sound) return Promise.resolve(false);
   const run = speech.run;
   speech.busy++;
+  if (chosenVoice(who)) {
+    speech.busy--;
+    return deviceSay(text, fem, i, vol, who);
+  }
   return voxSay(AC, master, who, text.startsWith('Looking for the photo spots?') ? SAY.photo : text, vol, fileUrl, () => run === speech.run && !khutbah())
     .finally(() => speech.busy--)
-    .then(ok => (ok || run !== speech.run ? ok : deviceSay(text, fem, i, vol)))
+    .then(ok => (ok || run !== speech.run ? ok : deviceSay(text, fem, i, vol, who)))
     .then(ok => {
       if (!ok && ttsCap && AC && run === speech.run && vol > 0.5)
         ttsCap.speak(text, { voice: (fem ? ['airy', 'glassy'] : ['rounded', 'buttery'])[i % 2], language: 'en' }).catch(() => {});
       return ok;
     });
 }
-function deviceSay(text, fem, i, vol) {
+function deviceSay(text, fem, i, vol, who) {
   try {
     if (!deviceVoices()) return Promise.resolve(false);
   } catch (e) {
@@ -1229,6 +1233,13 @@ function deviceSay(text, fem, i, vol) {
     u.lang = u.voice.lang;
     u.pitch = (fem ? 1 : 0.86) + h2(i, 6) * 0.14;
     u.rate = 0.92 + h2(i, 7) * 0.2;
+    const own = chosenVoice(who);
+    if (own) {
+      u.voice = own.v;
+      u.lang = own.v.lang;
+      u.pitch = own.p;
+      u.rate = own.r;
+    }
     u.volume = Math.min(1, vol);
     u.onend = () => end(true);
     u.onerror = () => end(false);

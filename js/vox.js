@@ -130,3 +130,27 @@ async function voxSay(AC, out, who, text, vol, url, alive) {
 function voxQuiet() {
   for (const o of [...VOX.on]) o.stop();
 }
+
+/* The chosen voices, 14 men and 15 women, shared out to everybody: name, pitch, speed. No two people have the same three. Microsoft Edge has these
+   voices built in, so there everybody speaks with them; other browsers play the recordings. */
+const VOICE_OF =
+  'abena:Neerja,1,1 akos:Aria,1,1 clerk:Prabhat,1,1 coconut:AndrewMultilingual,1,1 dean:Andrew,1,1 efua:AvaMultilingual,1,1 guide:Ava,1,1 kojo:BrianMultilingual,1,1 porter:Brian,1,1 prof:EmmaMultilingual,1,1 seller:Emma,1,1 serwaa:Jenny,1,1 c0:Michelle,1,1 c1:Christopher,1,1 c2:Natasha,1,1 c3:Eric,1,1 d0:Guy,1,1 d1:Clara,1,1 d2:Roger,1,1 d3:Steffan,1,1 g0:WilliamMultilingual,1,1 g1:Libby,1,1 g2:Liam,1,1 g3:Ryan,1,1 l0:Thomas,1,1 l1:Sonia,1,1 l2:Prabhat,0.92,1.05 l3:NeerjaExpressive,1,1 w0:AndrewMultilingual,0.92,1.05 w1:Ana,1,1 w2:Andrew,0.92,1.05 w3:BrianMultilingual,0.92,1.05 w4:Maisie,1,1 w5:Brian,0.92,1.05 s1:Christopher,0.92,1.05 s10:Eric,0.92,1.05 s11:Guy,0.92,1.05 s12:Roger,0.92,1.05 s13:Steffan,0.92,1.05 s14:WilliamMultilingual,0.92,1.05 s15:Neerja,0.92,1.05 s16:Liam,0.92,1.05 s17:Ryan,0.92,1.05 s18:Thomas,0.92,1.05 s19:Aria,0.92,1.05 s2:Prabhat,1.09,0.96 s20:AndrewMultilingual,1.09,0.96 s21:AvaMultilingual,0.92,1.05 s22:Ava,0.92,1.05 s23:EmmaMultilingual,0.92,1.05 s24:Andrew,1.09,0.96 s25:Emma,0.92,1.05 s26:BrianMultilingual,1.09,0.96 s27:Jenny,0.92,1.05 s28:Brian,1.09,0.96 s29:Michelle,0.92,1.05 s3:Christopher,1.09,0.96 s30:Natasha,0.92,1.05 s31:Clara,0.92,1.05 s32:Libby,0.92,1.05 s33:Eric,1.09,0.96 s34:Guy,1.09,0.96 s35:Roger,1.09,0.96 s36:Sonia,0.92,1.05 s37:Steffan,1.09,0.96 s38:WilliamMultilingual,1.09,0.96 s39:Liam,1.09,0.96 s4:Ryan,1.09,0.96 s40:Thomas,1.09,0.96 s41:NeerjaExpressive,0.92,1.05 s42:Prabhat,0.86,0.97 s43:Ana,0.92,1.05 s44:Maisie,0.92,1.05 s45:Neerja,1.09,0.96 s46:Aria,1.09,0.96 s47:AvaMultilingual,1.09,0.96 s48:Ava,1.09,0.96 s49:AndrewMultilingual,0.86,0.97 s5:Andrew,0.86,0.97 s50:EmmaMultilingual,1.09,0.96 s51:Emma,1.09,0.96 s52:BrianMultilingual,0.86,0.97 s53:Brian,0.86,0.97 s54:Christopher,0.86,0.97 s55:Jenny,1.09,0.96 s56:Michelle,1.09,0.96 s57:Eric,0.86,0.97 s58:Guy,0.86,0.97 s59:Roger,0.86,0.97 s6:Natasha,1.09,0.96 s60:Clara,1.09,0.96 s61:Steffan,0.86,0.97 s62:WilliamMultilingual,0.86,0.97 s63:Liam,0.86,0.97 s64:Ryan,0.86,0.97 s7:Libby,1.09,0.96 s8:Sonia,1.09,0.96 s9:Thomas,0.86,0.97 v0:Prabhat,1.15,1.04 v1:NeerjaExpressive,1.09,0.96 v2:AndrewMultilingual,1.15,1.04 v3:Ana,1.09,0.96 v4:Andrew,1.15,1.04 v5:Maisie,1.09,0.96 r0:BrianMultilingual,1.15,1.04 r1:Brian,1.15,1.04 r10:Christopher,1.15,1.04 r11:Eric,1.15,1.04 r12:Guy,1.15,1.04 r13:Roger,1.15,1.04 r14:Steffan,1.15,1.04 r15:WilliamMultilingual,1.15,1.04 r16:Liam,1.15,1.04 r17:Ryan,1.15,1.04 r18:Neerja,0.86,0.97 r19:Aria,0.86,0.97 r2:Thomas,1.15,1.04 r20:AvaMultilingual,0.86,0.97 r21:Ava,0.86,0.97 r22:EmmaMultilingual,0.86,0.97 r23:Emma,0.86,0.97 r24:Jenny,0.86,0.97 r25:Michelle,0.86,0.97 r3:Prabhat,0.96,0.9 r4:AndrewMultilingual,0.96,0.9 r5:Andrew,0.96,0.9 r6:BrianMultilingual,0.96,0.9 r7:Brian,0.96,0.9 r8:Christopher,0.96,0.9 r9:Eric,0.96,0.9 rival:Guy,0.96,0.9 ama:Natasha,0.86,0.97 esi:Clara,0.86,0.97 joe:Roger,0.96,0.9 meF:Libby,0.86,0.97 meM:Steffan,0.96,0.9 pF0:Sonia,0.86,0.97 pF1:NeerjaExpressive,0.86,0.97 pF2:Ana,0.86,0.97 pF3:Maisie,0.86,0.97 pM0:WilliamMultilingual,0.96,0.9 pM1:Liam,0.96,0.9 pM2:Ryan,0.96,0.9 pM3:Thomas,0.96,0.9 yaw:Prabhat,1.05,1.1'
+    .split(' ')
+    .reduce((o, q) => {
+      const [w, l] = q.split(':'),
+        [n, p, r] = l.split(',');
+      o[w] = { n, p: +p, r: +r };
+      return o;
+    }, {});
+function chosenVoice(who) {
+  // this person's voice as the browser offers it, or null
+  const c = VOICE_OF[who];
+  if (!c || typeof speechSynthesis === 'undefined') return null;
+  const l = speechSynthesis.getVoices(),
+    has = n => l.find(v => v.name.startsWith('Microsoft ' + n + ' Online'));
+  const v =
+    c.n === 'NeerjaExpressive'
+      ? l.find(v => /^Microsoft Neerja(Expressive)? Online.*Preview/.test(v.name)) || has('NeerjaExpressive') || has('Neerja')
+      : has(c.n) || has(c.n.replace('Multilingual', ''));
+  return v ? { v, p: c.p, r: c.r } : null;
+}
