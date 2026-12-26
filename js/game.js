@@ -530,6 +530,7 @@ const hideRig = i => {
 /* ---------- conversation panel ---------- */
 let dlg = null;
 function talkBox(who, text, opts) {
+  $('#dlg').className = '';
   document.exitPointerLock?.();
   for (const k in keys) keys[k] = 0;
   const d = $('#dlg');
@@ -552,7 +553,7 @@ function dlgKey(e) {
   // arrows, W and S walk through the choices, Enter or Space takes one, a number takes it at once; true when the key was used
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code),
     d = /^(ArrowDown|ArrowRight|KeyS)$/.test(e.code) ? 1 : /^(ArrowUp|ArrowLeft|KeyW)$/.test(e.code) ? -1 : 0,
-    l = [...document.querySelectorAll('#dlg button')];
+    l = [...document.querySelectorAll('#dlg button:not(.send), #dlg input')];
   if (!dlg || !l.length) return false;
   const at = l.indexOf(document.activeElement);
   if (n) pickOpt(n[1] - 1);
@@ -973,7 +974,15 @@ function openGuide(n) {
   if (n < guide.of - 3) new Image().src = guideFile(n + 4);
   $('#guide').scrollTop = 0;
 }
-$('#gImg').onerror = () => delete $('#gImg').dataset.f && toast('The page did not load', 'Check your connection, then turn the page again.', 4);
+$('#gImg').onerror = () =>
+  delete $('#gImg').dataset.f &&
+  toast(
+    'The page did not load',
+    guide.b === 'salah' && !/pages\.dev|github\.io/.test(location.host)
+      ? 'In this copy the prayer booklet has no pages. Read it at knust-open-world.pages.dev.'
+      : 'Check your connection, then turn the page again.',
+    5
+  );
 $('#gPrev').onclick = () => openGuide(guide.n - 1);
 $('#gNext').onclick = () => openGuide(guide.n + 1);
 $('#gToc').onclick = () => openGuide(READS[guide.b].toc);
@@ -1165,9 +1174,10 @@ const KICENV = {
   wait: who => bubble(who.at, '…', 9),
   stop: () => quiet(),
   ask: () => chatOpen(true),
+  up: () => !!dlg,
+  hint: b => easeAsk('ask', b).catch(() => null),
   box(n, t, src, l) {
-    talkBox(n, t, l);
-    if (src) $('#dlg p').append(el('small', 'src', src));
+    talkPanel(n, t, src, l);
   },
   think(b) {
     const run = speech.run;
@@ -1178,6 +1188,114 @@ const KICENV = {
     });
   }
 };
+
+/* A talk without breaks: the panel stays open, shows what was asked, and takes the next question right there, also while an answer is on its way. */
+function talkPanel(n, t, src, l) {
+  const d = $('#dlg'),
+    old = dlg && d.querySelector('input'),
+    had = old && document.activeElement === old,
+    kept = old?.value || '',
+    was = had || talkPanel.typed;
+  talkBox(n, t, l);
+  const p = d.querySelector('p');
+  d.classList.toggle('side', !!STAND.use.some(w => w && KICFOLK[w.key].name === n));
+  if (KICENV.asked) p.before(el('p', 'mine', KICENV.asked));
+  if (!t) {
+    p.className = 'dots';
+    p.append(el('i'), el('i'), el('i'));
+    p.setAttribute('aria-label', n + ' is thinking');
+  }
+  if (src) p.append(el('small', 'src', src));
+  const w = el('div', 'write'),
+    i = el('input'),
+    b = el('button', 'send', 'Ask');
+  i.placeholder = 'Ask ' + n.split(' ').slice(0, 2).join(' ') + ' anything';
+  i.maxLength = 140;
+  i.setAttribute('aria-label', i.placeholder);
+  i.autocomplete = 'off';
+  i.value = kept;
+  w.append(i, b);
+  d.append(w);
+  b.onclick = () => talkSend(i);
+  i.onkeydown = e => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      talkSend(i);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const q = [...d.querySelectorAll('button:not(.send)')];
+      q[e.key === 'ArrowUp' ? q.length - 1 : 0]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cv.focus();
+      pickOpt(dlg.length - 1);
+    }
+  };
+  if (was && (had || !touch)) {
+    i.focus();
+    i.setSelectionRange(kept.length, kept.length);
+  }
+}
+function talkSend(i) {
+  // the player's own words, from the panel straight to the person in front of them; shown, never read aloud
+  const t = chatText(i.value);
+  if (!t || !playing || hushed()) return i.focus();
+  i.value = '';
+  talkPanel.typed = 1;
+  if (canTalk()) {
+    net.say = [Date.now(), t];
+    net.last = '';
+    net.t = 0;
+  }
+  chatLine('You', t);
+  quiet();
+  KICENV.reply?.(t);
+}
+const standEnv = i0 => ({
+  i0,
+  P,
+  rigs,
+  dress: (i, d) => dress(i, robedDay(d)),
+  pose: poseRig,
+  commit: commitRig,
+  hide: hideRig,
+  floorAt,
+  angd,
+  jummah: () => JUM.on,
+  dlg: () => !!dlg,
+  meet: q => {
+    if (hushed()) return;
+    audio();
+    quiet();
+    talkPanel.typed = 0;
+    const w = kicWho(q.o, q.i, q.key, () => q.o.y, 1),
+      a = Math.atan2(q.o.x - P.x, q.o.z - P.z);
+    P.yaw = a;
+    look.yaw = a + (innerWidth > 1000 ? 0.85 : -0.7);
+    look.pitch = 0.1;
+    look.d = 2.6;
+    kicTalk(KICENV, w.p, w);
+  },
+  free: (x, z, y) => {
+    const o = { x, z };
+    resolve(o, 0.27, y);
+    return Math.hypot(o.x - x, o.z - z) < 0.02;
+  },
+  where: (x, z) => {
+    let b = null,
+      d = 160;
+    for (const l of []) {
+      const e = Math.hypot(l.x - x, l.z - z);
+      if (e < d) {
+        d = e;
+        b = l.t;
+      }
+    }
+    return b ? 'near ' + b : 'by the road';
+  }
+});
 const kicWho = (o, i, key, y, h) =>
   KICFOLK[key] && {
     o,
@@ -1730,7 +1848,7 @@ function drawTalk() {
 }
 
 /* ---------- people: the reciters on the carpet, the sisters upstairs and a few visitors on the drive ---------- */
-const CREW = { rec: 1, peer: 28, walk: 40, wud: 48, day: 51, all: 66 },
+const CREW = { rec: 1, peer: 28, walk: 40, wud: 48, day: 51, stand: 66, all: 74 },
   visitors = [];
 const RECITER_SHIRT = [0xf1ede2, 0x9c8f7c, 0x3b4a66, 0xe9e4d6, 0x7d6a52, 0x2f3f6b, 0xb9b4a6, 0x4f3f3a, 0xf4f1ea, 0x5f7d9a];
 function dressReciters() {
@@ -1945,6 +2063,7 @@ function roomTick(dt) {
   const inside = KIC.indoors(KIC.local(P.x, P.z), barefoot);
   if (inside !== barefoot) shoes(inside);
   kicDayTick(dt);
+  standTick(dt);
   wuduTick(dt);
 }
 
@@ -1971,7 +2090,7 @@ function kicNearby(r = 1.9) {
         b = kicWho(q, CREW.rec + k, 'r' + k, () => q.y, 0.62);
       }
     });
-  const q = dayNearby(d);
+  const q = dayNearby(d) || (b ? null : standNearby(r));
   return q ? kicWho(q.o, q.i, q.key, () => q.o.y, q.h) : b;
 }
 function answerTo(t) {
@@ -2163,11 +2282,13 @@ const fileUrl = async f => f,
         : 'meM'
       : i >= 700
         ? (femOf(i - 700) ? 'pF' : 'pM') + ((i - 700) % 4)
-        : i >= CREW.day
-          ? 'q' + (i - CREW.day)
-          : i >= CREW.walk
-            ? 'v' + (i - CREW.walk)
-            : 'r' + (i - CREW.rec); // whose recordings
+        : i >= CREW.stand
+          ? 't' + STAND.use[i - CREW.stand]?.k
+          : i >= CREW.day
+            ? 'q' + (i - CREW.day)
+            : i >= CREW.walk
+              ? 'v' + (i - CREW.walk)
+              : 'r' + (i - CREW.rec); // whose recordings
 const whoName = (w, i) =>
   KICFOLK[w]
     ? KICFOLK[w].name
@@ -3181,6 +3302,7 @@ async function boot() {
     dlg: () => !!dlg,
     hiss
   });
+  standInit(standEnv(CREW.stand));
   wuduInit({
     P,
     scene,
@@ -3257,6 +3379,7 @@ boot().catch(e => {
 });
 if (window.TEST)
   window.GAME = {
+    STAND,
     DAY,
     dayWhere,
     dayTask,

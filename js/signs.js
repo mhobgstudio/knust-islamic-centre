@@ -463,12 +463,25 @@ function signsActs(acts, p, y, open) {
     !(KIC.far || []).some(s => Math.abs(y - s[2]) < 1 && Math.hypot(w[0] - s[0], w[1] - s[1]) < 1.8)
   )
     return false;
-  acts.push(['E', 'Read the signs', () => open('signs')], ['Q', 'Take a book', () => open('gift')]);
+  const who = standNear(1.9);
+  acts.push(
+    ...(who
+      ? [
+          ['E', 'Ask ' + who.name + ' a question', who.meet],
+          ['Q', 'Read the signs', () => open('signs')],
+          ['F', 'Take a book', () => open('gift')]
+        ]
+      : [
+          ['E', 'Read the signs', () => open('signs')],
+          ['Q', 'Take a book', () => open('gift')]
+        ])
+  );
   return true;
 }
 
 /* a stand: a tall printed board on two feet, with a small table of Qurans beside it. f: the way it faces (0 front, 1 south, -1 north); both: printed on the back too */
 function signsStand(S, bx, G, x, z, f = 0, both = false) {
+  (KIC.posts ||= []).push({ S, x, z, y: G, f, far: S !== KIC.S });
   if (S === KIC.S) (KIC.signs ||= []).push([x, z, G, f, f ? 0 : 1]);
   else (KIC.far ||= []).push([...S.w(x + f * 0.4, z + (f ? 0 : 0.4)), G]);
   const k = paintSign('kSigns', 420, 960, (g, w, h) => {

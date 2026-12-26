@@ -1194,3 +1194,168 @@ function dayNearby(r) {
   p.place = b.place || (b.sit ? (b.fem ? 'upstairs, behind the glass, after the prayer' : 'on the carpet of the prayer hall, after the prayer') : '');
   return { o: b, key: b.key, i: b.i, d: r, h: b.pose === 9 || b.sit ? 0.72 : 1 };
 }
+
+/* The people at the stands. Every stand with free Qurans has somebody of its own who knows a lot and has time: eleven at the Islamic Centre (t0 to t10,
+   on a normal day only, because nobody talks during the khutbah) and one at every stand on the campus (t11 to t25, always). Only the nearest eight are drawn. */
+const STAND = { l: null, use: Array(8).fill(null), env: null, t: 0 };
+const STAND_FEM = [1, 3, 7, 10, 11, 13, 15, 17, 19, 21, 23, 25];
+const STAND_OLD = [2, 7, 12, 15, 24];
+const STAND_AT = [
+  [0.84, -0.5],
+  [1.52, 0.06],
+  [-0.82, 0.2],
+  [0.84, 0.62],
+  [-0.82, -0.3],
+  [1.7, 0.5],
+  [-1.2, 0.5],
+  [0, 0.75]
+];
+function standInit(e) {
+  // as dayInit; free(x, z, y): nothing stands there; far(x, z): where that is on the campus
+  STAND.env = e;
+  let near = 0,
+    far = 11;
+  STAND.l = (KIC.posts || [])
+    .map(s => ({ s, far: s.far, k: s.far ? far++ : near++ }))
+    .filter(w => KICFOLK['t' + w.k] && (w.far || w.k < 11))
+    .map(w => {
+      const { S, x, z, f } = w.s,
+        at = (u, d) => S.w(...(f ? [x + f * d, z - f * u] : [x + u, z + d]));
+      return { ...w, st: 1, key: 't' + w.k, at, p0: at(0.4, 0), yaw0: S.rot + (f * Math.PI) / 2, on: false };
+    });
+  for (const w of STAND.l) {
+    [w.x, w.z] = w.at(...STAND_AT[0]);
+    w.y = w.s.y;
+    w.yaw = w.yaw0;
+  }
+}
+function standDress(i, k) {
+  const f = STAND_FEM.includes(k),
+    old = STAND_OLD.includes(k),
+    skin = SKIN[(k * 3 + 1) % 5],
+    c = [0xf6f3ea, 0x2f5f8a, 0x7d6a52, 0x3f6b4f, 0xe9e4d6, 0x8a3b32, 0xf1ede2, 0x3b4a66][k % 8],
+    thobe = k % 3 !== 1,
+    in3 = k > 7 && k < 11; // the last three stands of the centre are indoors, where nobody wears shoes
+  STAND.env.dress(
+    i,
+    f
+      ? {
+          fem: true,
+          sk: false,
+          hs: 1,
+          face: 0,
+          cut: 0,
+          h: 0.93 + (k % 4) * 0.01,
+          skin,
+          shirt: KIC_ROBE[(k + 1) % 5],
+          legs: KIC_ROBE[(k + 1) % 5],
+          shoe: in3 ? skin : 0x2a221c,
+          hair: KIC_SCARF[(k >> 1) % 5],
+          bag: 0,
+          hasBag: false,
+          robe: 'abaya',
+          robeC: KIC_ROBE[(k + 1) % 5],
+          scarfC: KIC_SCARF[(k >> 1) % 5]
+        }
+      : {
+          fem: false,
+          sk: false,
+          hs: 0,
+          face: old || k % 2 ? 1 : 0,
+          cut: k % 3,
+          h: 0.97 + (k % 5) * 0.014,
+          skin,
+          shirt: c,
+          legs: thobe ? c : 0x24262c,
+          shoe: in3 ? skin : 0x3a2a1e,
+          hair: old ? 0x8a8886 : 0x17120f,
+          bag: 0,
+          hasBag: false,
+          robe: thobe ? 'thobe' : 0,
+          robeC: c,
+          scarfC: 0xf6f3ea
+        }
+  );
+}
+function standTick(dt) {
+  const e = STAND.env;
+  if (!e || !STAND.l) return;
+  const P = e.P,
+    busy = e.dlg();
+  STAND.t += dt;
+  const want = STAND.l
+    .map(w => [w, Math.hypot(w.p0[0] - P.x, w.p0[1] - P.z) + Math.abs(w.s.y - P.y) * 2])
+    .filter(q => q[1] < 45 && (q[0].far || !e.jummah()))
+    .sort((a, b) => a[1] - b[1])
+    .slice(0, 8)
+    .map(q => q[0]);
+  STAND.use.forEach((w, n) => {
+    if (w && !want.includes(w)) {
+      e.hide(e.i0 + n);
+      w.on = false;
+      STAND.use[n] = null;
+    }
+  });
+  for (const w of want) {
+    let n = STAND.use.indexOf(w);
+    if (n < 0) {
+      n = STAND.use.indexOf(null);
+      STAND.use[n] = w;
+      w.i = e.i0 + n;
+      standDress(w.i, w.k);
+      w.on = true;
+    }
+    if (!w.set && Math.hypot(w.p0[0] - P.x, w.p0[1] - P.z) < 30) {
+      w.set = 1;
+      const a = STAND_AT.find(a => e.free(...w.at(...a), w.s.y)) || STAND_AT[0];
+      [w.x, w.z] = w.at(...a);
+      w.spot = STAND_AT.indexOf(a);
+      const g = e.floorAt(w.x, w.z, w.s.y + 0.1);
+      if (Math.abs(g - w.s.y) < 0.4) w.y = g;
+    }
+    const R = e.rigs[w.i],
+      d = Math.hypot(w.x - P.x, w.z - P.z),
+      near = d < 5 && Math.abs(P.y - w.y) < 1.3,
+      T = STAND.t + w.k * 1.7;
+    w.yaw += e.angd(w.yaw, near ? Math.atan2(P.x - w.x, P.z - w.z) : w.yaw0 + Math.sin(T * 0.21) * 0.5) * Math.min(1, dt * 4);
+    e.pose(R, w.x, w.y, w.z, w.yaw, 0, 0, 0);
+    R.torso.rotation.x += Math.sin(T * 1.3) * 0.012;
+    if (near && busy) {
+      R.uaR.rotation.x = -0.62 + Math.sin(T * 2.6) * 0.15;
+      R.faR.rotation.x = -0.8;
+      R.head.rotation.x = 0.05 + Math.sin(T * 1.9) * 0.05;
+    } else if (near && d < 3.6 && !w.hi) {
+      const t = (w.wave = (w.wave || 0) + dt);
+      R.uaR.rotation.set(-0.4, 0, -2.3);
+      R.faR.rotation.set(0, 0, -0.35 + Math.sin(t * 9) * 0.3);
+      if (t > 1.7) w.hi = 1;
+    }
+    if (d > 14) w.hi = w.wave = 0;
+    e.commit(w.i);
+  } // a wave for whoever comes up to the stand
+}
+function standNearby(r) {
+  // who is at the stand beside the player
+  const P = STAND.env?.P;
+  let b = null;
+  if (P)
+    for (const w of STAND.use)
+      if (w?.on && Math.abs(w.y - P.y) < 1.2 && (w.far || !STAND.env.jummah())) {
+        const d = Math.min(Math.hypot(w.x - P.x, w.z - P.z), Math.hypot(w.p0[0] - P.x, w.p0[1] - P.z));
+        if (d < Math.max(r, 2.1)) {
+          r = d;
+          b = w;
+        }
+      }
+  if (!b) return null;
+  const p = KICFOLK[b.key];
+  p.now = '';
+  p.place =
+    'standing at the stand with free Qurans, ' +
+    (b.far ? 'on the KNUST campus, ' + STAND.env.where(b.x, b.z) : ['outside, at the front of the centre', 'inside the centre'][+(b.k > 7)]);
+  return { o: b, key: b.key, i: b.i, d: r, h: 1 };
+}
+function standNear(r) {
+  const q = standNearby(r);
+  return q && { name: KICFOLK[q.key].name, meet: () => STAND.env.meet(q) };
+}

@@ -58,6 +58,8 @@ original|Are we born sinful?|born sinful original sin adam eve apple baby guilt|
 hellnon|Will I go to hell if I am not Muslim?|hell non-muslim unbeliever kafir condemned save saved salvation good people|I am not your judge, and nobody in this hall is. Allah is just, and He says He would never punish until He sent a messenger. My part is to tell you honestly what I believe is true. |Quran 17:15|So do not be afraid of me. Read, ask, and pray to the One who made you that He shows you what is right.
 apostasy|What if a Muslim leaves Islam?|leave islam apostasy apostate change religion quit punishment|I will be honest, that is a hard subject. Classical judges treated it as a grave crime against the community, and many scholars today discuss it differently. The Quran says there is no compulsion in religion. |Quran 2:256|It is never for a person in the street to judge. Ask a scholar for the whole history.
 polygamy|Why can a man have four wives?|four wives polygamy polygyny many marry several|The Quran put a limit where there had been none, and a condition on top. If you fear that you will not be just, then only one. Most Muslims have one. |Quran 4:3|And in the same surah it says how hard that justice is.
+prophetwives|How many wives did the Prophet have?|how many wives prophet muhammad married khadija eleven nine|For about twenty-five years he had one wife, Khadija. After she died he married others, eleven in all by the usual count, and nine were living when he died. The limit of four is for the rest of us. The Quran gave him a rule of his own. |Quran 33:50, Sahih al-Bukhari 5068|Many of them were widows, and people learned the religion from them for years after him.
+bilal|Who was Bilal?|bilal muezzin first caller slave freed ethiopia abyssinian|He was a slave in Makkah who was tortured for believing in one God and would not take it back. Abu Bakr bought him and set him free. Later the Prophet chose him to give the call to prayer. |Sahih al-Bukhari 3754|Umar used to say that Abu Bakr is our chief, and that he freed our chief. He meant Bilal.
 wives|Can a Muslim man hit his wife?|hit beat beating wife abuse domestic violence husband|The Quran tells men to live with their wives in kindness, and the best of you is the best to his family. Verse 34 of Surah An-Nisa is debated, and no scholar I respect reads it as leave to abuse anyone. |Quran 4:19, Jami at-Tirmidhi 3895|If somebody is being hurt at home, she needs safety first. In Ghana the police have a unit for that, called DOVVSU.
 slavery|What does Islam say about slavery?|slave slavery slaves free own trade|Slavery was everywhere in that world. The Quran made freeing a slave one of the best deeds and a way to make up for sins. |Quran 90:12-13|Muslims did own and trade slaves, also here in West Africa. We should say that plainly and be ashamed of it.
 aisha|How old was Aisha when she married?|aisha age young married child bride prophet wife|The hadith collections give a young age, and some writers today work out a higher one. She became one of the greatest teachers of our religion. A historian can take you through it better than I can. ||In Ghana the law says eighteen, and we follow it.
@@ -176,6 +178,8 @@ original|What happened to Adam and his wife?|forgive,goodperson|What about a chi
 hellnon|Should I be afraid?|manyreligions,forgive|What about people who never heard of Islam?
 apostasy|Who may judge about that?|forced,doubt|Does the Quran name a punishment for it here?
 polygamy|How can anybody be that fair?|marriage,women|Is it common in Ghana?
+prophetwives|Who was Khadija?|polygamy,women|Why did he marry again after her?
+bilal|Who set him free?|adhan,slavery|What did he do after the Prophet died?
 wives|What if somebody is being hurt at home?|women,marriage|How did the Prophet treat his family?
 slavery|Did Muslims own slaves?|race,ghana|How did it end?
 aisha|What does the law say today?|marriage,women|What is she remembered for?
@@ -287,6 +291,32 @@ q11|Hafsa|third year, Optometry, from Wa|curious|Assalamu alaikum! I like meetin
 q12|Samira|first year, Architecture, from Ho|worrier|Hi, salam! Do I look as if I know where I am going?|I built a model of a school, and I forgot the doors.~The new model has doors. It has no roof yet, but I am hopeful.~My model stands in the corridor. A visitor tried to open the door, so I am happy.|where_sisters building learnpray doubt
 q13|Ayisha|final year, Midwifery, from Bolgatanga|gentle|Peace be with you. Come, there is space beside me.|I helped with my first delivery this week. I counted the fingers three times.~Eleven babies so far. One has my name, and her mother asked me first.~I passed my last exam. I go home to Bolgatanga to work, and I am ready.|mother tongue goodperson after
 q14|Latifa|runs a small bakery at Ayigya, from Techiman|cheerful|Salam! I smell of bread, I know. People follow me.|I bake from four in the morning, and I pray in between with flour on my sleeves.~I hired two girls from my street. One of them makes better bread than I do.~We sell out by nine. The bread that is left goes to the orphanage, so I make sure that some is left.|food parents zakat interest
+t0|Ustaz Luqman|teacher of new Muslims, welcomes visitors at the front stand|wise|Welcome. The stand is mine to look after, and so are your questions.|I bring the boxes of Qurans down every morning. My back has started to complain.~A student now carries the boxes. He says it counts as charity, and I do not argue.~We ran out of French copies on Friday. I never thought I would be glad about an empty shelf.|islam allah convert quran newstart start
+t1|Munira|third year, Law, volunteers between lectures|debater|Hello! Go on, ask me the hard one. Everybody has a hard one.|I have a moot court next week, and I am defending the side I disagree with.~I won with the side I disagree with. It taught me to listen better.~My lecturer asked me to coach the first years. Now they all argue with me.|women sharia forced separate hijabsister apostasy
+t2|Abu Bakr Sadiq|retired physics teacher from Kumasi|elder|Good to see you. I taught for thirty-four years, so no question frightens me.|My old pupils keep stopping here, and I pretend to remember all their names.~One of my old pupils is a professor now. He carried my chair for me.~I have started writing the names down in the evening. It works.|universe science proof earth madegod doubt
+t3|Salma|nurse at a clinic in Kumasi, here on her free days|gentle|You are welcome. Take your time, I am in no hurry.|I had a night shift, and a small boy held my finger until he slept.~The small boy went home. His mother brought me oranges.~I still think of him when I am tired. Then I am less tired.|suffering sad hardship after mother destiny
+t4|Mahmud|final year, Geomatic Engineering, from Bolgatanga|curious|Hi. You can read the board, or you can ask me. I talk faster.|I am mapping the footpaths near my hostel, and half of them are on no map.~The map is finished. I found a path that saves seven minutes.~Now everybody uses my path, and it is crowded.|qibla pray cube five ramadan hajj
+t5|Kwabena Yahya|became a Muslim four years ago, sells building materials|cheerful|Welcome, my friend! I stood here once myself, with a list of nineteen questions.|My mother still cooks for me on Sundays, and I still eat too much.~My mother asked me to teach her how we say grace. I nearly dropped the plate.~She came to eat with us in Ramadan. She fasted half a day, only to see.|convert family newstart jesus bible trinity
+t6|Ridwan|second year, Agriculture, keeps bees|quiet|Peace. There is a little shade here if you want to stand.|One of my hives is empty, and I do not know where the bees went.~A new swarm moved in by itself. I only opened the door.~I got eleven bottles of honey. You learn patience from bees, and also from stings.|animals food earth halalmeat purpose
+t7|Hajia Sakina|runs a small school for girls, a grandmother of six|elder|Come closer, my child, my ears are not what they were.|One of my girls wants to be a pilot, and her uncle laughed at her.~The uncle has stopped laughing. She came first in mathematics.~We painted an aeroplane on the wall of the classroom. She chose the colour.|parents marriage women knowledge neighbour mother
+t8|Anas|MPhil student of history, reads old manuscripts|serious|Good day. If you want to know where a thing comes from, ask me.|I am reading letters that traders carried from Timbuktu to Salaga.~One letter only complains about the price of kola nuts. Three hundred years, and nothing has changed.~I sent my chapter in. My supervisor wrote one word on it, more.|preserved written hadith bilal slavery spread
+t9|Yunus|first year, Mathematics, the youngest volunteer|joker|Assalamu alaikum! I am new here, but the answers are old, so relax.|I failed my first quiz. Me, who came to study numbers.~I passed the second quiz by one mark. One is also a number.~I got the best mark in the group, and I have told only everybody.|exam cheat pray missed anger salam
+t10|Ustaza Ramatu|teaches the sisters on the upper floor|wise|Welcome, my sister or my brother in humanity. What would you like to know?|I teach reading on this floor in the evenings, and tonight two new students are coming.~The two new students can read a whole line already. They were so proud.~One of them has started to teach her little sister. That is how it goes on.|hijabsister women quran reciteq mary prophetwives
+t11|Bilkis|second year, Pharmacy, from Yendi|cheerful|Hello there! The books are free, and so are the answers.|I am trying to give up sugar, and the coconut toffee seller stands right there.~Nine days without sugar. On the tenth there was a birthday.~I have made peace with one toffee a week.|food alcohol fastsick ramadan wudu
+t12|Jafar|taxi driver who studied theology in the evenings|wise|You are welcome. I have heard every question there is, at every traffic light in Kumasi.|My taxi is at the mechanic, so today my passengers walk past me.~The taxi came back with a new sound. The mechanic says that it is free.~A passenger left a purse in my car. It took me two days to find her.|manyreligions samegod goodperson hellnon nonmuslim islam
+t13|Dr. Nafisa|lecturer in the game, teaches statistics and public health|serious|Good day. I like precise questions, but the other kind is welcome too.|I am marking two hundred scripts, and I hide here for an hour.~A hundred to go. Somebody wrote me a poem in place of an answer.~All marked. I gave the poem one mark, for courage.|science proof women alcohol knowledge doubt
+t14|Sulemana Junior|final year, Actuarial Science, from Techiman|debater|Morning, or whatever it is. Convince me, or let me convince you.|I argue with my roommate about everything. He is Presbyterian, and he cooks better than I do.~We agreed on something, that the hostel water is cold.~He came with me to a wedding, and I went with him to church to hear him sing.|jesus trinity bible crucified nonmuslim samegod
+t15|Mama Adiza|sells smock cloth, has made the hajj once|elder|Welcome, welcome. Stand here, the sun is kinder on this side.|I saved for nineteen years for my hajj, coin by coin.~People ask me what I saw there. I say, everybody.~My neighbour has begun to save too. I gave him my old tin.|hajj cube race zakat charity eid
+t16|Tijani|third year, Computer Engineering, from Tamale|curious|Hi! I was only going to stand here for ten minutes. That was in September.|I am writing a prayer times app, and it is wrong by four minutes.~I found the four minutes. The error was mine, as always.~Eleven people use the app. Nine of them are my cousins.|five missed time learnpray adhan qibla
+t17|Rabiatu|final year, Social Work, listens for a living|gentle|Hello. You do not need a clever question. A plain one is good.|I sit with old people in Bantama on Saturdays, and they ask after my marriage plans.~An old man there taught me to play draughts. I have not won yet.~I won. I think that he let me.|sad forgive tongue neighbour hardship charity
+t18|Ishaq|carpenter, learned the Quran by heart as a boy|quiet|Peace be upon you. Ask, and I will answer what I know.|I built this kind of stand myself. The third one was the first straight one.~I am making a cradle for my brother. The wood is odum.~The baby sleeps in the cradle, and my brother does not sleep at all.|quran arabic reciteq preserved knowledge
+t19|Naima|second year, Architecture, sketches while she waits|curious|Oh, hello! Hold on, let me close my sketchbook.|I am drawing every arch on this campus, and I keep finding new ones.~My lecturer said that my arches look tired. So was I.~My drawings hang in the corridor. Somebody drew a moustache on one.|building science earth hijab universe
+t20|Saeed|works at the post office, reads philosophy|debater|Good day. You ask, I answer, and then I ask you one. Fair?|I am reading al-Ghazali on the bus, and I miss my stop every second day.~I finished the book. The driver was relieved.~I began the book again. The second time it argued back.|madegod destiny suffering purpose proof universe
+t21|Maryamu|first year, Nursing, from Wa|worrier|Hello. I practised this in the mirror, so please ask something I practised.|It is my first month at this stand, and I was afraid that nobody would come.~Somebody came with a question that I did not know. I said so, and he thanked me.~I now have a notebook for the questions I could not answer. It is half full.|visitor pillars belief learnpray wudu
+t22|Coach Habib|trains a youth football team at the weekend|joker|Welcome! Football questions are half time, faith questions are full time.|My team lost by six goals. We are building character.~We lost by one goal. The character is nearly built.~We won, and nobody knew how to celebrate.|anger race parents fastsick ramadan forgive
+t23|Zuweira|final year, Economics, from Bawku|serious|Good day. Ask me about money and faith, most people do not dare.|I am writing about small savings groups of market women.~The market women know more about credit than my textbook does.~I read my results to the women first. They corrected two of them.|interest zakat charity women sharia ghana
+t24|Papa Dauda|night watchman, awake for every dawn prayer|elder|Welcome. I have the night behind me and time in front of me.|I hear the first birds before anybody else on this campus.~A student walks with me at night now and revises aloud. I know a lot of chemistry.~He passed the chemistry. I feel that I passed too.|adhan forgive paradise after sad five
+t25|Amatullah|MPhil student of Botany, grew up in Accra|gentle|Hello, and welcome. Have you seen how the light falls through that tree?|I am counting the trees that were here before the university.~I found one that is older than my grandmother. I told it so.~My thesis has a dedication, and it is to a tree.|earth animals universe jinn paradise purpose
 `
     .trim()
     .split('\n')
@@ -482,7 +512,11 @@ function kicAnswer(e, p, b, more) {
 function kicMenu(e, p, who) {
   const r = kicMind(e, p.key),
     path = (p.path ||= []);
+  e.reply = t => kicReply(e, p, who, t); // what the player writes into the panel
   const say = (t, b, q) => {
+    p.turn = (p.turn || 0) + 1;
+    p.ai = 0;
+    e.asked = q || '';
     if (q) kicPast(p, q, t);
     e.say(who, t, b ? kicCite(b) : '');
     e.box(p.name, t, kicCite(b || {}), menu());
@@ -503,81 +537,117 @@ function kicMenu(e, p, who) {
       }
     ];
   const menu = () => {
-      const l = [],
-        N = KICNEXT[p.last],
-        fits = k => BOOK[k] && !path.includes(k) && (k !== 'hijabsister' || who.fem) && (k !== 'hijab' || !who.fem);
-      if (p.next?.length)
-        l.push(...p.next.slice(0, 2).map(open)); // the AI's own idea of where this may go
-      else if (p.last === 'life') {
-        if (e.online()) l.push(...['What happened next?', 'How did you feel about that?'].filter(q => !path.includes(q)).map(open));
-      } else if (N) {
-        if (p.more && BOOK[p.last].m) l.push(entry(N.more, BOOK[p.last], 1));
-        const k = N.rel.filter(fits);
-        if (e.online() && !path.includes(N.open)) l.push(open(N.open));
-        l.push(...k.slice(0, 3 - l.length).map(x => entry(BOOK[x].q, BOOK[x])));
-      }
-      if (l.length) {
-        if (l.length < 3 && e.online() && !path.includes('Give me an example.')) l.push(open('Give me an example.'));
-        l.push(ask(), [
-          'Talk about something else',
-          () => {
-            p.last = '';
-            p.next = null;
-            p.more = false;
-            e.box(p.name, 'What would you like to talk about?', '', menu());
-          }
-        ]);
-      } else {
-        const left = p.know.filter(k => !r.asked.includes(k)),
-          other = KICBOOK.filter(b => !r.asked.includes(b.id) && !p.know.includes(b.id) && !/^where_|ruling|hijabsister/.test(b.id));
-        for (const b of [...left.map(k => BOOK[k]), ...(left.length < 2 ? [other[(r.n * 7 + p.name.length) % Math.max(1, other.length)]] : [])].filter(Boolean).slice(0, 2))
-          l.push(entry(b.q, b));
-        l.push(
-          [
-            'How are things with you?',
-            () => {
-              p.more = false;
-              p.next = null;
-              p.last = 'life';
-              say(p.life[r.s], null, 'How are things with you?');
-            }
-          ],
-          ask()
-        );
-      }
+    const l = [],
+      N = KICNEXT[p.last],
+      fits = k => BOOK[k] && !path.includes(k) && (k !== 'hijabsister' || who.fem) && (k !== 'hijab' || !who.fem);
+    if (p.next?.length)
+      l.push(...p.next.slice(0, 3).map(open)); // the AI's own idea of where this may go
+    else if (p.last === 'life') {
+      if (e.online()) l.push(...['What happened next?', 'How did you feel about that?'].filter(q => !path.includes(q)).map(open));
+    } else if (N) {
+      if (p.more && BOOK[p.last].m) l.push(entry(N.more, BOOK[p.last], 1));
+      const k = N.rel.filter(fits);
+      if (e.online() && !path.includes(N.open)) l.push(open(N.open));
+      l.push(...k.slice(0, 3 - l.length).map(x => entry(BOOK[x].q, BOOK[x])));
+    }
+    if (l.length) {
+      if (l.length < 2 && e.online() && !path.includes('Give me an example.')) l.push(open('Give me an example.'));
       l.push([
-        'Goodbye',
+        'Talk about something else',
         () => {
-          const t = KICTEMPER[p.temper][2];
-          p.path = [];
-          e.say(who, t, '');
-          who.v && (who.v.talk = 3);
+          e.asked = '';
+          p.last = '';
+          p.next = null;
+          p.more = false;
+          e.box(p.name, 'What would you like to talk about?', '', menu());
         }
       ]);
-      return l;
-    },
-    ask = () => [
-      'Ask your own question',
+    } else {
+      const left = p.know.filter(k => !r.asked.includes(k)),
+        other = KICBOOK.filter(b => !r.asked.includes(b.id) && !p.know.includes(b.id) && !/^where_|ruling|hijabsister/.test(b.id));
+      for (const b of [...left.map(k => BOOK[k]), ...(left.length < 2 ? [other[(r.n * 7 + p.name.length) % Math.max(1, other.length)]] : [])].filter(Boolean).slice(0, 2))
+        l.push(entry(b.q, b));
+      l.push([
+        'How are things with you?',
+        () => {
+          p.more = false;
+          p.next = null;
+          p.last = 'life';
+          say(p.life[r.s], null, 'How are things with you?');
+        }
+      ]);
+    }
+    l.push([
+      'Goodbye',
       () => {
-        who.v && (who.v.talk = 25);
-        e.ask();
+        const t = KICTEMPER[p.temper][2];
+        p.path = [];
+        e.say(who, t, '');
+        who.v && (who.v.talk = 3);
       }
-    ];
+    ]);
+    return l;
+  };
   return { say, menu };
 }
+const kicSame = (a, b) => {
+  const w = t =>
+      new Set(
+        t
+          .toLowerCase()
+          .replace(/[^a-z0-9 ]/g, '')
+          .split(' ')
+          .filter(x => x && !/^(the|a|an|is|are|do|does|did|of|in|to|i|you|it|that|this)$/.test(x))
+      ),
+    A = w(a),
+    B = w(b),
+    n = [...A].filter(x => B.has(x)).length;
+  return !!n && n / Math.min(A.size, B.size) > 0.75;
+};
+function kicFresh(p, l) {
+  // new suggestions only: nothing that was asked already, and not the same three again
+  const old = [...(p.past || []).map(x => x[0]), ...(p.shown || [])],
+    out = [];
+  for (const q of l || []) if (![...old, ...out].some(o => kicSame(o, q))) out.push(q);
+  p.shown = [...(p.shown || []), ...out].slice(-9);
+  return out;
+}
+
+/* After an answer from the book to the player's own words: the answer stands at once, and the suggestions made for exactly this question follow a moment later. */
+function kicHints(e, p, q, a, src, menu) {
+  const n = (p.turn = (p.turn || 0) + 1),
+    all = l => {
+      if (p.turn !== n || !e.up()) return;
+      p.next = l.length ? l : null;
+      e.box(p.name, a, src, menu());
+    };
+  e.box(p.name, a, src, [['Goodbye', menu().pop()[1]]]);
+  Promise.race([e.hint({ hint: 1, q, a, name: p.name, role: p.who, old: (p.past || []).map(x => x[0]) }), new Promise(ok => setTimeout(ok, 2800))]).then(x =>
+    all(kicFresh(p, x?.next))
+  );
+}
+const KICWIDE = ['Why is that?', 'Can you say more about that?', 'Where can I read about it?'];
 function kicPast(p, q, t) {
+  p.at = Date.now();
   (p.past ||= []).push([q, t]);
   if (p.past.length > 6) p.past.shift();
 }
 
 /* the talk with choices */
 function kicTalk(e, p, who) {
+  const last = p.past?.length && Date.now() - p.at < 9e5 && p.past[p.past.length - 1][0]; // back within a quarter of an hour: the talk goes on where it stopped
+  if (last) {
+    p.path ||= [];
+    const { say } = kicMenu(e, p, who);
+    return say('Welcome back. ' + (/\?$/.test(last) ? 'You had asked me, “' + last + '”' : 'Let us go on.'), null);
+  }
   const first = kicHello(e, p);
   const { say } = kicMenu(e, p, who);
   p.more = false;
   p.last = '';
   p.next = null;
   p.path = [];
+  p.shown = [];
   say(first, null);
 }
 
@@ -589,7 +659,7 @@ function kicReply(e, p, who, t, open) {
     is = x => x.test(w),
     few = w.split(/\s+/).length < 7,
     T0 = KICTEMPER[p.temper],
-    find = kicFind(t, who.fem).filter(f => !(who.fem && f[0].id === 'hijab')),
+    find = kicFind(t, who.fem).filter(f => !(who.o.far && /^where_|^building$/.test(f[0].id)) && !(who.fem && f[0].id === 'hijab')),
     top = find[0],
     back = BOOK[p.last];
   let a = '',
@@ -608,12 +678,17 @@ function kicReply(e, p, who, t, open) {
   else if (back && is(/^(why|how|more|and|really|go on|tell me more|explain|what do you mean|ok(ay)?|continue|please (explain|give))\b/) && !(top && top[1] > 0.5)) {
     b = back;
     a = p.more ? kicAnswer(e, p, b, 1) : '';
-    sure = a ? 1 : 0;
+    sure = a && !p.ai ? 1 : 0;
     a ||= T0[1];
-  } else if (top && top[1] > 0.3) {
+  } else if (top && top[1] > 0.3 && top[1] < 1.2 && !kicWords(t).every(x => KICIDX.idf(x))) {
+    sure = 0;
+    b = top[0];
+    a = T0[1] + ' You may be asking, ' + b.q + ' ' + kicAnswer(e, p, b);
+  } // a word that the book does not know: say so
+  else if (top && top[1] > 0.3 && !(top[1] < 0.62 && find[1] && top[1] - find[1][1] < 0.01)) {
     b = top[0];
     a = kicAnswer(e, p, b);
-    sure = top[1] > 0.62 && few ? 1 : 0;
+    sure = ((top[1] > 0.62 && few) || (top[1] > 1.2 && w.split(/\s+/).length < 11)) && b.id !== 'ruling' && kicWords(t).every(x => KICIDX.idf(x)) ? 1 : 0;
   } else {
     sure = 0;
     a = T0[1] + (top ? ' You may be asking, ' + top[0].q + ' ' + kicAnswer(e, p, (b = top[0])) : '');
@@ -621,17 +696,36 @@ function kicReply(e, p, who, t, open) {
   r.n ||= 1;
   r.at = Date.now();
   e.store();
+  e.asked = t;
+  if (who.v) who.v.talk = 25;
+  const go = !(top && /^where_/.test(top[0].id)) && e.way?.(t); // the way to a place on the campus
+  if (go) {
+    p.turn = (p.turn || 0) + 1;
+    p.ai = 0;
+    p.last = '';
+    p.next = null;
+    kicPast(p, t, go.t);
+    e.say(who, go.t, '');
+    return e.box(p.name, go.t, '', [['Yes, show me the way', go.go], ...kicMenu(e, p, who).menu()]);
+  }
   const told = (x, src, own, next) => {
+    // own: the AI's words, which bring their own suggestions
+    p.turn = (p.turn || 0) + 1;
+    e.asked = t;
+    p.ai = own ? 1 : 0;
+    p.last = b ? b.id : '';
+    const l = kicFresh(p, next);
     kicPast(p, t, x);
-    if (b) p.last = b.id;
-    p.next = next || null;
+    p.next = l.length ? l : (own || !b) && e.online() ? KICWIDE.filter(q => !(p.past || []).some(o => o[0] === q)) : null;
     if (own) p.more = false;
     e.say(who, x, src, own);
-    e.box(p.name, x, src || '', kicMenu(e, p, who).menu());
+    const menu = () => kicMenu(e, p, who).menu();
+    if (e.online() && (!own || !l.length)) kicHints(e, p, t, x, src || '', menu);
+    else e.box(p.name, x, src || '', menu());
   };
   if ((sure && !open) || !e.online()) return told(a, kicCite(b || {}));
   e.wait(who);
-  e.box(p.name, 'Let me think.', '', [['Never mind', () => e.stop()]]);
+  e.box(p.name, '', '', [['Never mind', () => e.stop()]]);
   e.think({
     kic: 1,
     q: t,
