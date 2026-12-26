@@ -36,9 +36,18 @@ function voxLoad(url) {
     }));
 }
 function voxFind(who, text) {
-  // the recordings that make up this text, longest pieces first; null if a part is missing
+  // the recordings that make up this text; Arabic words in the Arabic voice where it is recorded
   const m = VOX.at?.[who];
   if (!m) return null;
+  const l = arSplit(text);
+  if (l.some(q => q.ar)) {
+    const o = l.map(q => (q.ar ? (m.l.has(q.k) ? [q.k] : null) : voxPlain(m, q.t)));
+    if (o.every(Boolean)) return o.flat();
+  }
+  return voxPlain(m, text);
+}
+function voxPlain(m, text) {
+  // longest pieces first; null if a part is missing
   const p = voxParts(text),
     out = [];
   let i = 0;
@@ -151,5 +160,61 @@ function chosenVoice(who) {
     c.n === 'NeerjaExpressive'
       ? l.find(v => /^Microsoft Neerja(Expressive)? Online.*Preview/.test(v.name)) || has('NeerjaExpressive') || has('Neerja')
       : has(c.n) || has(c.n.replace('Multilingual', ''));
+  return v ? { v, p: c.p, r: c.r } : null;
+}
+
+/* Arabic words that people say are written in Latin letters on the screen and spoken by an Arabic voice: Microsoft's 32 Arabic voices, 16 men and 16
+   women, live in Microsoft Edge and as recordings elsewhere. Until those recordings exist the person's own voice says them. Longer phrases first. */
+const ARABIC = [
+  ['wa alaikumus salam wa rahmatullahi wa barakatuh', 'وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ'],
+  ['assalamu alaikum wa rahmatullahi wa barakatuh', 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ'],
+  ['wa alaikumus salam', 'وَعَلَيْكُمُ السَّلَامُ'],
+  ['assalamu alaikum', 'السَّلَامُ عَلَيْكُمْ'],
+  ['jazakallahu khairan', 'جَزَاكَ اللَّهُ خَيْرًا'],
+  ['subhanallah, alhamdulillah and allahu akbar', 'سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَاللَّهُ أَكْبَرُ'],
+  ['subhanallah', 'سُبْحَانَ اللَّهِ'],
+  ['alhamdulillah', 'الْحَمْدُ لِلَّهِ'],
+  ['allahu akbar', 'اللَّهُ أَكْبَرُ'],
+  ['salam', 'سَلَامٌ']
+];
+const AR_RE = new RegExp('\\b(' + ARABIC.map(a => a[0]).join('|') + ')\\b', 'gi');
+function arSplit(text) {
+  // the text in pieces: { t } in the person's own voice, { t, ar, k } in the Arabic one
+  const l = [];
+  let i = 0;
+  const own = t => {
+    t = t.replace(/^[\s,.!?;:]+/, '').trim();
+    if (/[a-z0-9]/i.test(t)) l.push({ t });
+  };
+  for (const m of text.matchAll(AR_RE)) {
+    own(text.slice(i, m.index));
+    const a = ARABIC.find(a => a[0] === m[0].toLowerCase());
+    l.push({ t: m[0], ar: a[1], k: voxKey('ar ' + a[0]) });
+    i = m.index + m[0].length;
+  }
+  own(text.slice(i));
+  return l;
+}
+const AR_VOICE = {
+  m: 'Hamed Shakir Hamdan Ali Ismael Bassel Taim Fahed Rami Omar Jamal Abdullah Moaz Laith Hedi Saleh'.split(' '),
+  f: 'Zariyah Salma Fatima Laila Amina Rana Sana Noura Layla Iman Mouna Aysha Amal Amany Reem Maryam'.split(' ')
+};
+const VOX_F = /^(Neerja|NeerjaExpressive|Natasha|Clara|Libby|Maisie|Sonia|Ana|Aria|AvaMultilingual|Ava|EmmaMultilingual|Emma|Jenny|Michelle)$/;
+const AR_OF = (() => {
+  const o = {},
+    n = { m: 0, f: 0 };
+  for (const w of Object.keys(VOICE_OF)) {
+    const g = VOX_F.test(VOICE_OF[w].n) ? 'f' : 'm',
+      k = n[g]++,
+      t = Math.floor(k / 16);
+    o[w] = { n: AR_VOICE[g][k % 16], p: [0.97, 1.02, 0.92, 0.99, 0.94, 1.04, 0.9][t % 7], r: [0.96, 0.9, 0.98, 0.93, 1, 0.95, 0.91][t % 7] };
+  }
+  return o;
+})();
+function arabicVoice(who) {
+  // this person's Arabic voice as the browser offers it, or null
+  const c = AR_OF[who];
+  if (!c || typeof speechSynthesis === 'undefined') return null;
+  const v = speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang) && v.name.startsWith('Microsoft ' + c.n + ' Online'));
   return v ? { v, p: c.p, r: c.r } : null;
 }

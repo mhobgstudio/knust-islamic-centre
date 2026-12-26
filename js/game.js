@@ -1683,7 +1683,20 @@ function sayAloud(text, fem, i, vol = 1, who = WHO(i)) {
       return ok;
     });
 }
-function deviceSay(text, fem, i, vol, who) {
+async function deviceSay(text, fem, i, vol, who) {
+  // Arabic words by this person's Arabic voice, where the browser has it
+  const av = arabicVoice(who),
+    l = av ? arSplit(text) : null;
+  if (!l?.some(q => q.ar)) return deviceOne(text, fem, i, vol, who);
+  const run = speech.run;
+  let ok = false;
+  for (const q of l) {
+    if (run !== speech.run) return true;
+    ok = (await deviceOne(q.ar || q.t, fem, i, vol, who, q.ar ? av : null)) || ok;
+  }
+  return ok;
+}
+function deviceOne(text, fem, i, vol, who, voice) {
   try {
     if (!deviceVoices()) return Promise.resolve(false);
   } catch (e) {
@@ -1705,7 +1718,7 @@ function deviceSay(text, fem, i, vol, who) {
     u.lang = u.voice.lang;
     u.pitch = (fem ? 1 : 0.86) + h2(i, 6) * 0.14;
     u.rate = 0.92 + h2(i, 7) * 0.2;
-    const own = chosenVoice(who);
+    const own = voice || chosenVoice(who);
     if (own) {
       u.voice = own.v;
       u.lang = own.v.lang;
