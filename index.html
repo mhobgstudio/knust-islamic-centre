@@ -8,7 +8,7 @@
 <meta property="og:title" content="KNUST Islamic Centre">
 <meta property="og:image" content="preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=3ce8d0d3">
+<link rel="stylesheet" href="style.css?v=cdfbbbd2">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
@@ -25,7 +25,7 @@
   <div id="where"><b></b><span></span></div>
   <button id="bJum" hidden>Jummah <kbd>K</kbd></button><div id="khutbah" role="group" aria-label="Words of the khutbah" hidden><p lang="ar" dir="rtl"></p><p></p><small></small></div>
   <div id="talk" hidden><div id="log" role="log" aria-label="Messages from friends"></div><input id="chatIn" maxlength="140" placeholder="Say something, then Enter" aria-label="Say something" autocomplete="off" enterkeyhint="send" hidden><div class="row"><button id="bChat">Speak <kbd>Enter</kbd></button><button id="bMic" aria-pressed="false">Microphone off <kbd>B</kbd></button><span id="speaks" role="status"></span></div></div>
-  <div id="prompt"></div><div id="say" hidden></div><div id="toast" role="status"><b></b><span></span></div>
+  <div id="prompt"></div><div id="dlg" role="dialog" aria-label="Conversation" hidden></div><div id="say" hidden></div><div id="toast" role="status"><b></b><span></span></div>
 </div>
 <div id="touch" hidden><div id="stick"><i></i></div><div id="tb"><button data-k="jump">Jump</button><button data-k="run">Run</button><button data-k="view">View</button></div></div>
 <section class="sheet" id="quran" hidden><header><h2>The Holy Quran</h2><button data-x>Close</button></header><div>
@@ -51,7 +51,7 @@
 </div></section>
 <section class="sheet" id="menu" hidden><header><h2>Menu</h2><button data-x>Resume</button></header><div>
   <b>Your visit</b><div class="row" id="visit"></div>
-  <div class="row"><button id="bQuran">Open the Quran</button><button id="bSigns">Signs: for visitors</button> <button id="bGift">Take a Quran</button><button id="bMe" class="q">Change your character</button></div>
+  <div class="row"><button id="bAsk">Ask somebody about Islam</button> <button id="bQuran">Open the Quran</button><button id="bSigns">Signs: for visitors</button> <button id="bGift">Take a Quran</button><button id="bMe" class="q">Change your character</button></div>
   <div id="keys"><span><kbd>W A S D</kbd>Walk</span><span><kbd>Mouse</kbd>Look around</span><span><kbd>Shift</kbd>Walk faster</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Use what is near</span><span><kbd>X</kbd>Sit or stand up</span><span><kbd>V</kbd>First person view</span><span><kbd>K</kbd>Jummah or a normal day</span><span><kbd>Enter</kbd>Speak</span><span><kbd>B</kbd>Microphone on or off</span><span><kbd>T</kbd>Skip 3 hours</span><span><kbd>G</kbd>Change the weather</span><span><kbd>O</kbd>Menu</span></div>
   <b>Prayer</b><div class="row" id="prayers"></div>
   <b>Friends</b><div class="row" id="friends"></div>
@@ -69,12 +69,13 @@
 <script src="js/centre.js?v=8eafa5a0"></script>
 <script src="js/people.js?v=88992fdb"></script>
 <script src="js/quran.js?v=5ffe6e38"></script>
-<script src="js/jummah.js?v=1ca35980"></script>
+<script src="js/jummah.js?v=fb46329c"></script>
 <script src="js/wudu.js?v=2f0d60f4"></script>
-<script src="js/vox.js?v=a37ad089"></script>
+<script src="js/vox.js?v=5329ead6"></script>
 <script src="js/ease.js?v=b3796292"></script>
+<script src="js/minds.js?v=773fa44f"></script>
 <script src="js/prayer.js?v=7f53bf6f"></script>
 <script src="js/friends.js?v=8f69b48e"></script>
-<script src="js/game.js?v=38ba0401"></script>
+<script src="js/game.js?v=980d8e80"></script>
 </body>
 </html>

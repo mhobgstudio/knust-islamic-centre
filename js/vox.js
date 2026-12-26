@@ -21,9 +21,9 @@ function voxLoad(url) {
       for (const [f, who] of Object.entries(j)) {
         let o = 0;
         for (const [w, l] of Object.entries(who)) {
-          const m = (at[w] = { f, l: new Map() });
+          const m = (at[w] ||= { l: new Map() });
           for (let i = 0; i < l.length; i += 2) {
-            m.l.set(l[i], [o, l[i + 1]]);
+            m.l.set(l[i], [o, l[i + 1], f]);
             o += l[i + 1];
           }
         }
@@ -76,9 +76,8 @@ function voxPack(f, url) {
 function voxBuf(AC, who, k, url) {
   const id = who + k;
   if (VOX.heard.has(id)) return Promise.resolve(VOX.heard.get(id));
-  const m = VOX.at[who],
-    a = m.l.get(k);
-  return voxPack(m.f, url)
+  const a = VOX.at[who].l.get(k);
+  return voxPack(a[2], url)
     .then(b => b && AC.decodeAudioData(b.slice(a[0], a[0] + a[1])))
     .then(b => {
       if (b) {

@@ -529,6 +529,33 @@ const hideRig = i => {
 
 /* ---------- conversation panel ---------- */
 let dlg = null;
+function talkBox(who, text, opts) {
+  document.exitPointerLock?.();
+  for (const k in keys) keys[k] = 0;
+  const d = $('#dlg');
+  dlg = opts;
+  d.hidden = false;
+  d.replaceChildren(
+    el('b', '', who),
+    el('p', '', text),
+    ...opts.map(([t, f], i) => {
+      const b = el('button', i ? 'q' : '', t),
+        kb = el('kbd', '', i + 1);
+      b.prepend(kb);
+      b.onclick = () => pickOpt(i);
+      return b;
+    })
+  );
+  d.querySelector('button')?.focus();
+}
+function pickOpt(i) {
+  const o = dlg?.[i];
+  if (!o) return;
+  dlg = null;
+  $('#dlg').hidden = true;
+  cv.focus();
+  o[1]?.();
+}
 
 /* ---------- sound ---------- */
 let nb;
@@ -800,6 +827,17 @@ addEventListener('keydown', e => {
   if (e.code === 'ArrowRight') openGuide(guide.n + 1);
   if (e.code === 'ArrowLeft') openGuide(guide.n - 1);
 });
+
+/* sitting down: anywhere inside the Islamic Centre */
+function kicAt() {
+  const S = KIC.S;
+  if (!S) return null;
+  const dx = P.x - S.x,
+    dz = P.z - S.z,
+    c = Math.cos(S.rot),
+    s = Math.sin(S.rot);
+  return [dx * c - dz * s, dx * s + dz * c];
+}
 function sitOn(s) {
   P.seat = { x: s.x, z: s.z, y: s.top - 0.41, yaw: s.yaw, out: [P.x, P.z, P.y] };
   P.sitting = true;
@@ -882,6 +920,120 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 let ttsCap = null;
+const ASKED = { off: 0 };
+const canAsk = () => performance.now() > ASKED.off;
+async function sayFree(n, m, t) {
+  // words nobody recorded: a natural voice from the server while the free daily amount lasts, tuned to this person, then the device's own voice
+  caption(m.name, t);
+  if (!save.sound || !AC) return;
+  const run = speech.run,
+    b = ASKED.mute > performance.now() || chosenVoice(n.voice) ? null : await easeAsk('voice', { text: t, fem: m.g, i: m.i });
+  if (run !== speech.run || khutbah()) return;
+  if (!b?.byteLength) {
+    if (!chosenVoice(n.voice)) ASKED.mute = performance.now() + 6e5;
+    return deviceSay(t, !!m.g, m.i, 1, n.voice);
+  }
+  const d = await AC.decodeAudioData(b).catch(() => null);
+  if (!d || run !== speech.run) return;
+  const s = AC.createBufferSource(),
+    g = AC.createGain();
+  s.buffer = d;
+  s.playbackRate.value = 0.93 + h2(m.i, 41) * 0.15;
+  g.gain.value = 1.25;
+  s.connect(g).connect(master);
+  s.start();
+  const o = {
+    stop() {
+      try {
+        s.stop();
+      } catch (e) {}
+      VOX.on.delete(o);
+    }
+  };
+  VOX.on.add(o);
+  s.onended = () => VOX.on.delete(o);
+}
+
+/* the people at the Islamic Centre (kicminds.js): the game's side of a talk with them */
+const kicSoft = t => t.replace(/[“”]/g, '');
+function kicSay(who, t, src, own) {
+  // over the head with its source, then out loud: a recording, a natural voice from the server, or the device
+  who.o.said = t;
+  bubble(who.at, t + (src ? ' [' + src + ']' : ''), 4 + t.length * 0.07);
+  if (own) chatLine(who.p.name.split(' ')[0], t);
+  const key = WHO(who.i),
+    run = speech.run,
+    dev = !!chosenVoice(key);
+  (dev || !AC || !save.sound ? Promise.resolve(1) : voxLoad(fileUrl).then(() => !!voxFind(key, plainWords(t)))).then(ok => {
+    if (run !== speech.run || khutbah()) return;
+    if (ok || !EASE_URL() || t.length > 220) sayAloud(kicSoft(t), who.fem, who.i);
+    else sayFree({ voice: key }, { name: who.p.name, g: who.fem ? 1 : 0, i: who.i }, kicSoft(t));
+  });
+}
+const KICENV = {
+  save,
+  store,
+  online: () => !!EASE_URL() && canAsk(),
+  where: () => {
+    const p = kicAt();
+    return !inB
+      ? 'outside, by the front steps'
+      : P.y > KIC.G + 2
+        ? 'upstairs, behind the glass'
+        : P.y < KIC.G - 1
+          ? 'in the basement corridor'
+          : p && p[1] > 0
+            ? 'in the lobby'
+            : 'on the carpet of the prayer hall';
+  },
+  say: (who, t, src, own) => {
+    quiet();
+    kicSay(who, t, src, own);
+  },
+  wait: who => bubble(who.at, '…', 9),
+  ask: () => chatOpen(true),
+  box(n, t, src, l) {
+    talkBox(n, t, l);
+    if (src) $('#dlg p').append(el('small', 'src', src));
+  },
+  think(b) {
+    const run = speech.run;
+    return easeAsk('ask', b).then(x => {
+      if (run !== speech.run || !playing || khutbah()) return null;
+      if (!x?.a) ASKED.off = performance.now() + (x?.error === 'no more today' ? 36e5 : 2e4);
+      return x || {};
+    });
+  }
+};
+const kicWho = (o, i, key, y, h) =>
+  KICFOLK[key] && {
+    o,
+    i,
+    p: KICFOLK[key],
+    fem: femOf(i),
+    v: o.pts ? o : null,
+    at: (o.kicAt ||= {
+      get x() {
+        return o.x;
+      },
+      get z() {
+        return o.z;
+      },
+      h,
+      Y: () => y() + hillH(o.x, o.z)
+    })
+  };
+function kicMeet(who) {
+  if (hushed()) return;
+  audio();
+  quiet();
+  if (who.v) who.v.talk = 30;
+  const run = speech.run;
+  mySay('Assalamu alaikum wa rahmatullahi wa barakatuh.', 1);
+  setTimeout(() => {
+    if (run === speech.run && playing && !khutbah()) kicTalk(KICENV, who.p, who);
+  }, 900);
+}
 
 /* ---------- weather ---------- */
 const WXN = { auto: 'Changing', clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', harmattan: 'Harmattan' };
@@ -1308,14 +1460,10 @@ function chatSend(t) {
   audio();
   quiet();
   const run = speech.run;
-  mySay(t, 1).then(v =>
-    setTimeout(
-      () => {
-        if (run === speech.run && playing && !khutbah()) answerTo(t);
-      },
-      v ? 250 : 1300
-    )
-  );
+  bubble(meB, t, 2.5 + t.length * 0.05);
+  setTimeout(() => {
+    if (run === speech.run && playing && !khutbah()) answerTo(t);
+  }, 600);
 }
 const canTalk = () => net.on && playing && (!!net.site || net.peers.size > 0);
 async function micSet(on) {
@@ -1472,7 +1620,7 @@ function buildPeople() {
       skin = SKIN[k % 5];
     dress(
       CREW.walk + k,
-      robed({
+      (k ? robed : d => d)({
         fem: f,
         sk: f,
         hs: f ? 1 : 0,
@@ -1486,7 +1634,7 @@ function buildPeople() {
         hair: 0x17120f,
         bag: 0,
         hasBag: false,
-        robe: f ? 'abaya' : 'thobe'
+        robe: f ? 'abaya' : k ? 'thobe' : 0
       })
     );
     const pts = l.map(p => KIC.S.w(...p)),
@@ -1534,16 +1682,6 @@ function peopleTick(dt) {
     commitRig(v.i);
   }
 }
-const SALAM = 'Assalamu alaikum wa rahmatullahi wa barakatuh',
-  REPLY = 'Wa alaikumus salam wa rahmatullahi wa barakatuh';
-const SALAAM = [
-  'Is this your first time in a mosque? You are welcome. There is a stand in the lobby for visitors.',
-  'The library is down in the basement.',
-  'Your shoes are safe on the rack by the entrance.',
-  'The sisters pray upstairs, behind the glass.',
-  'The ablution rooms are past the stairs, on every floor.',
-  'Walk round to the back, the mihrab looks good from there.'
-];
 
 /* ---------- the visit: nine things to do, in any order ---------- */
 const VISIT = [
@@ -1627,58 +1765,56 @@ function roomTick(dt) {
   wuduTick(dt);
 }
 
+const SALAM = 'Assalamu alaikum wa rahmatullahi wa barakatuh',
+  REPLY = 'Wa alaikumus salam wa rahmatullahi wa barakatuh';
 /* ---------- greeting people: both speak out loud ---------- */
-const greetable = v =>
-  v && !v.talk
-    ? {
-        v,
-        o: v,
-        i: v.i,
-        x: v.x,
-        z: v.z,
-        h: 1,
-        get y() {
-          return P.y;
-        }
+function kicNearby(r = 1.9) {
+  // the nearest person to talk to, inside or outside
+  let b = null,
+    d = r;
+  for (const v of visitors) {
+    const e = Math.hypot(v.x - P.x, v.z - P.z);
+    if (e < Math.max(d, r > 3 ? 0 : 2.2) && crowd.vis[v.i] && Math.abs(P.y) < 1.4) {
+      d = e;
+      const k = v.i - CREW.walk;
+      b = kicWho(v, v.i, 'v' + k, () => 0, 1);
+    }
+  }
+  if (!JUM.on)
+    reciters.forEach((q, k) => {
+      const e = Math.hypot(q.x - P.x, q.z - P.z);
+      if (e < d && Math.abs(q.y - P.y) < 1) {
+        d = e;
+        b = kicWho(q, CREW.rec + k, 'r' + k, () => q.y, 0.62);
       }
-    : (k => (k < 0 ? null : { o: reciters[k], i: CREW.rec + k, x: reciters[k].x, z: reciters[k].z, y: reciters[k].y, h: 0.62 }))(
-        JUM.on ? -1 : reciters.findIndex(q => Math.abs(q.y - P.y) < 1 && Math.hypot(q.x - P.x, q.z - P.z) < 1.9)
-      );
-function greetBack(g, line) {
-  const l = JUM.on ? SALAAM : SALAAM.concat('The brothers are reciting inside. Go and sit with them.'),
-    t = line || REPLY + '. ' + l[(g.i + ((g.o.met = (g.o.met || 0) + 1) % 2) * 3) % l.length],
-    b = { x: g.x, z: g.z, h: g.h, Y: () => g.y + hillH(g.x, g.z) };
-  bubble(b, t, 3 + t.length * 0.05);
-  sayAloud(t, femOf(g.i), g.i);
+    });
+  return b;
 }
 function answerTo(t) {
-  // the nearest person answers what the player says freely; the words are matched, not understood
-  const g = greetable(visitors.find(v => crowd.vis[v.i] && Math.hypot(v.x - P.x, v.z - P.z) < 5));
-  if (!g) return;
-  const w = t.toLowerCase(),
-    is = x => x.test(w);
-  greetBack(
-    g,
-    is(/salam|salaam/)
-      ? ''
-      : is(/library|book/)
-        ? 'The library is down in the basement.'
-        : is(/shoe/)
-          ? 'Your shoes are safe on the rack by the entrance.'
-          : is(/wudu|ablution|wash|toilet/)
-            ? 'The ablution rooms are past the stairs, on every floor.'
-            : is(/sister|women|ladies/)
-              ? 'The sisters pray upstairs, behind the glass.'
-              : is(/thank|jazak/)
-                ? 'You are welcome.'
-                : is(/how are you|how far/)
-                  ? 'I am well, alhamdulillah. And you?'
-                  : is(/office|imam|gmsa/)
-                    ? 'The offices are down in the basement, side by side.'
-                    : is(/bye|see you/)
-                      ? 'Assalamu alaikum. See you again.'
-                      : 'You are welcome here. Ask at the stand in the lobby if you need anything.'
-  );
+  const w = kicNearby(5);
+  if (w) kicReply(KICENV, w.p, w, t);
+} // the nearest person answers what the player says
+function askSomebody() {
+  // from the menu: straight to somebody who likes questions
+  closeSheet();
+  if (JUM.want || JUM.on) jumToggle(false);
+  const k = me.fem
+      ? Math.max(
+          0,
+          reciters.findIndex((q, k) => KICFOLK['r' + k]?.name === 'Rahma')
+        )
+      : 0,
+    s = reciters[k],
+    a = s.yaw;
+  if (P.sitting) standUp();
+  warp(s.x + Math.sin(a) * 1.4, s.z + Math.cos(a) * 1.4, a + Math.PI, s.y + 0.1);
+  look.yaw = a + Math.PI - 0.5;
+  look.pitch = 0.1;
+  look.d = 2.6;
+  setTimeout(() => {
+    const w = kicNearby(3);
+    if (w) kicMeet(w);
+  }, 500);
 }
 
 /* ---------- what the player can do here ---------- */
@@ -1687,7 +1823,8 @@ let acts = [],
 function findActs() {
   acts = [];
   const p = KIC.local(P.x, P.z);
-  if (PRAY.on) prayActs(CORE, acts);
+  if (dlg) {
+  } else if (PRAY.on) prayActs(CORE, acts);
   else if (!wuduActs(acts)) {
     if (P.sitting) acts.push(['X', 'Stand up', standUp], ...(JUM.on ? [] : [['E', 'Open the Quran', () => openSheet('quran')]]));
     else {
@@ -1715,27 +1852,9 @@ function findActs() {
         })
       );
       else if (acts.length);
-      else if (!khutbah() && greetable(v)) {
-        const g = greetable(v);
-        acts.push([
-          'E',
-          'Say salam',
-          () => {
-            if (hushed()) return;
-            g.v && (g.v.talk = 6);
-            audio();
-            quiet();
-            const run = speech.run;
-            mySay(SALAM, 1).then(k =>
-              setTimeout(
-                () => {
-                  if (run === speech.run && !khutbah()) greetBack(g);
-                },
-                k ? 300 : 1500
-              )
-            );
-          }
-        ]);
+      else {
+        const w = kicNearby();
+        if (khutbah() ? v : w && !dlg) acts.push(khutbah() ? ['E', 'Leave the khutbah and talk', () => jumToggle(false)] : ['E', 'Talk to ' + w.p.name, () => kicMeet(w)]);
       }
       if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
         acts.push(
@@ -1851,7 +1970,16 @@ const LOOK0 = {
 let me = Object.assign({}, LOOK0, save.look || {});
 const fileUrl = async f => f,
   WHO = i => (i === 900 ? (me.fem ? 'meF' : 'meM') : i >= 700 ? (femOf(i - 700) ? 'pF' : 'pM') + ((i - 700) % 4) : i >= CREW.walk ? 'v' + (i - CREW.walk) : 'r' + (i - CREW.rec)); // whose recordings
-const whoName = (w, i) => (w.startsWith('me') ? 'You' : /^p[FM]/.test(w) ? nickOf([...net.peers.values()].find(o => o.i === i - 700)?.s?.n) : femOf(i) ? 'A sister' : 'A brother');
+const whoName = (w, i) =>
+  KICFOLK[w]
+    ? KICFOLK[w].name
+    : w.startsWith('me')
+      ? 'You'
+      : /^p[FM]/.test(w)
+        ? nickOf([...net.peers.values()].find(o => o.i === i - 700)?.s?.n)
+        : femOf(i)
+          ? 'A sister'
+          : 'A brother';
 const wear = () => {
   if (WUDU.on && !me.fem) return wuduWear(me);
   const d = { ...me };
@@ -2260,6 +2388,11 @@ addEventListener('keydown', e => {
   if ((e.target.closest?.('button,select,input') && ['Space', 'Enter'].includes(e.code)) || e.ctrlKey || e.metaKey || !playing) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && !sheet) e.preventDefault();
   if (e.repeat) return;
+  if (dlg && !sheet) {
+    const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+    if (n) return pickOpt(n[1] - 1);
+    if (e.code === 'Escape') return pickOpt(dlg.length - 1);
+  }
   if (sheet) {
     if (e.code === 'Escape' || e.code === 'KeyO') closeSheet();
     return;
@@ -2372,6 +2505,7 @@ function closeSheet() {
   cv.focus();
 }
 for (const b of document.querySelectorAll('[data-x]')) b.onclick = closeSheet;
+$('#bAsk').onclick = askSomebody;
 $('#bMenu').onclick = () => openSheet('menu');
 $('#bMe').onclick = () => openSheet('me');
 $('#bView').onclick = () => {
@@ -2422,7 +2556,7 @@ const CORE = {
   q: () => q,
   hour: () => hour,
   acts: () => acts,
-  dlg: () => null,
+  dlg: () => dlg,
   playing: () => playing,
   view: toggleView,
   horn() {},
@@ -2900,6 +3034,18 @@ boot().catch(e => {
 });
 if (window.TEST)
   window.GAME = {
+    KICENV,
+    kicNearby,
+    kicMeet,
+    kicTalk,
+    kicReply,
+    KICFOLK,
+    askSomebody,
+    answerTo,
+    pickOpt,
+    get dlg() {
+      return dlg;
+    },
     CORE,
     WUDU,
     pace,
