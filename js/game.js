@@ -520,6 +520,25 @@ const el = (t, c, x) => {
   if (x !== undefined) n.textContent = x;
   return n;
 };
+const HM = {
+  walk: 0,
+  ball: 65,
+  sell: 88,
+  cast: 96,
+  peer: 104,
+  all: 116,
+  rec: 116,
+  tot: 142,
+  wud: 142,
+  job: 145,
+  cls: 167,
+  jobEnd: 181,
+  ev: 217,
+  lib: 218,
+  day: 228,
+  stand: 243,
+  end: 251
+};
 const hideRig = i => {
   if (rigs[i]) {
     rigs[i].root.position.y = -50;
@@ -1710,7 +1729,7 @@ const mySay = (t, over) => {
   if (over) bubble(meB, t, 2.5 + t.length * 0.05);
   return sayAloud(t, me.fem, 900, 1);
 };
-const femOf = i => !!rigs[i]?.d?.fem;
+const femOf = i => !!rigs[i >= 800 && i < 900 ? HM.rec + i - 800 : i]?.d?.fem;
 
 /* ---------- talking: typed messages everywhere, voice on the website ---------- */
 const mic = new Mic();
@@ -2319,10 +2338,10 @@ function findActs() {
           openSheet(n);
         })
       );
-      else if (acts.length);
-      else {
-        const w = kicNearby();
-        if (khutbah() ? v : w && !dlg) acts.push(khutbah() ? ['E', 'Leave the khutbah and talk', () => jumToggle(false)] : ['E', 'Talk to ' + w.p.name, () => kicMeet(w)]);
+      {
+        const w = kicNearby(),
+          E = acts.some(a => a[0] === 'E') ? 'F' : 'E';
+        if (khutbah() ? v : w && !dlg) acts.push(khutbah() ? [E, 'Leave the khutbah and talk', () => jumToggle(false)] : [E, 'Talk to ' + w.p.name, () => kicMeet(w)]);
       }
       if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
         acts.push(
@@ -3181,7 +3200,15 @@ function step(dt) {
     P.x *= 150 / far;
     P.z *= 150 / far;
   }
-  if (playing) resolve(P, 0.3, P.y);
+  if (playing) {
+    resolve(P, 0.3, P.y);
+    if (
+      !P.sitting &&
+      !PRAY.on &&
+      salahKeep(P, salahNow([...net.peers].filter(([, o]) => [6, 8, 11, 12].includes(o.s?.u)).map(([id, o]) => ({ id, x: o.x, z: o.z, y: o.y, yaw: o.yaw }))), T, toast)
+    )
+      resolve(P, 0.3, P.y);
+  }
   const gy = floorAt(P.x, P.z, P.y),
     on = P.y <= gy + 0.02;
   if (keys.Space && on && playing) P.vy = 5;

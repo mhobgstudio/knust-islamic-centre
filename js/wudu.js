@@ -784,7 +784,7 @@ function dayPlan(k) {
     walk(wc, { bare: 1, say: 'I am going to get ready for the prayer.' }),
     { k: 'away', s: 16, bare: 1 },
     walk(toTap, { bare: 1, say: 'I am on my way to make wudu.' }),
-    { k: 'wudu', s: wuduLen, bare: 1, tap: tap[0] },
+    { k: 'wudu', s: wuduLen, bare: 1, tap: tap[0], say: 'I am going to get ready for the prayer.' },
     walk([toTap[toTap.length - 1], ...pray], { bare: 1, say: 'My wudu is done, and I am going to pray.' }),
     { k: 'salah', s: DAY_SALAH.reduce((a, b) => a + b[1], 0), bare: 1, at: spot },
     { k: 'dhikr', s: 48, bare: 1, at: spot, say: 'I was saying Subhanallah, Alhamdulillah and Allahu Akbar, thirty-three times each.' },
@@ -1112,7 +1112,7 @@ function kicDayTick(dt) {
     v.y = y;
     dayClothes(v, s.k === 'wudu' ? 'wudu' : s.bare ? 'in' : 'out');
     R = e.rigs[v.i];
-    const close = hold && !v.sit;
+    const close = hold && !v.sit && s.k !== 'wudu';
     if (close) {
       yaw = Math.atan2(P.x - x, P.z - z);
       if (s.k === 'shoes') pose = 0;
@@ -1175,7 +1175,7 @@ function kicDayTick(dt) {
   }
 }
 function dayNearby(r) {
-  // the nearest of them who can be spoken to: nobody is disturbed in the washroom, at the tap or in prayer
+  // the nearest of them who can be spoken to: everybody but those in the washroom or in prayer
   const e = DAY.env;
   if (!e || !DAY.on) return null;
   const P = e.P;
@@ -1358,4 +1358,50 @@ function standNearby(r) {
 function standNear(r) {
   const q = standNearby(r);
   return q && { name: KICFOLK[q.key].name, meet: () => STAND.env.meet(q) };
+}
+
+/* Nobody walks across in front of somebody in prayer. The place from their feet to where the forehead comes down is closed to the player, who can pass behind them or farther ahead.
+   Whoever already stood there when the prayer began may walk out. */
+const SALAH = { on: new Set(), free: new Set(), told: -99, x: 0, z: 0 };
+function salahNow(more) {
+  // everybody in prayer now: visitors of the day, and those the game adds (N Block, friends)
+  const l = more || [];
+  if (DAY.on) for (const v of DAY.l) if (v.on && v.seg?.k === 'salah') l.push({ id: v.key, x: v.x, z: v.z, y: v.y, yaw: v.yaw });
+  return l;
+}
+function salahKeep(P, l, T, toast) {
+  // moves the player back out of the closed places; true if it did
+  const jump = Math.hypot(P.x - SALAH.x, P.z - SALAH.z) > 2,
+    now = new Set();
+  let hit = 0;
+  for (let k = 0; k < 2; k++)
+    for (const w of l) {
+      now.add(w.id);
+      if (Math.abs(P.y - w.y) > 1.6) continue;
+      const c = Math.cos(w.yaw),
+        s = Math.sin(w.yaw),
+        dx = P.x - w.x - s * 0.8,
+        dz = P.z - w.z - c * 0.8,
+        a = dx * c - dz * s,
+        b = dx * s + dz * c,
+        u = 0.62 - Math.abs(a),
+        v = 0.75 - Math.abs(b); // a: to the side, b: ahead
+      if (u <= 0 || v <= 0) SALAH.free.delete(w.id);
+      else if (jump || !SALAH.on.has(w.id) || SALAH.free.has(w.id)) SALAH.free.add(w.id);
+      else {
+        const m = u < v ? u * Math.sign(a) : 0,
+          n = m ? 0 : v * Math.sign(b);
+        P.x += c * m + s * n;
+        P.z += c * n - s * m;
+        hit = 1;
+      }
+    }
+  SALAH.on = now;
+  SALAH.x = P.x;
+  SALAH.z = P.z;
+  if (hit && T - SALAH.told > 12) {
+    SALAH.told = T;
+    toast('Someone is praying', 'Please walk behind them, not in front.', 4);
+  }
+  return !!hit;
 }
