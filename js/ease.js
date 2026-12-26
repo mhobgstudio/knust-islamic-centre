@@ -195,6 +195,23 @@ function menuCard(t, l, k = 'row') {
   c.append(h, r);
   return c;
 }
+
+/* puts the cards into the box and leaves those alone that say the same as before, so that a text field or a button in use is not lost when the list changes */
+function menuCards(box, l) {
+  const old = [...box.children],
+    act = box.contains(document.activeElement) ? document.activeElement : null,
+    words = act?.textContent;
+  l = l.map(c => {
+    c.sig ||= c.textContent;
+    return old.includes(c) ? c : old.find(o => o.sig === c.sig) || c;
+  });
+  for (const o of old) if (!l.includes(o)) o.remove();
+  l.forEach((c, i) => {
+    if (box.children[i] !== c) box.insertBefore(c, box.children[i] || null);
+  });
+  if (act && !act.isConnected)
+    ([...box.querySelectorAll('button')].find(b => b.textContent === words) || document.querySelector('#menu [data-x]') || document.body).focus({ preventScroll: true });
+}
 function menuFriend(n, l) {
   const d = document.createElement('div'),
     b = document.createElement('b');

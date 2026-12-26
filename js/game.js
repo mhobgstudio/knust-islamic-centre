@@ -2549,7 +2549,11 @@ async function netStart() {
   net.room.onVoice(hearPeer);
   net.room.onConnection(c => {
     net.on = c;
-    if (!c && ['out', 'blocked', 'other'].includes(net.room.why)) toast('You left the room', WHY[net.room.why], 7);
+    net.last = '';
+    net.t = 0;
+    if (c && playing) netSend();
+    /* the others know at once who came, also when this page is in the background */ if (!c && ['out', 'blocked', 'other'].includes(net.room.why))
+      toast('You left the room', WHY[net.room.why], 7);
     drawFriends();
   });
   net.room.onPeers(({ peers, left }) => {
@@ -2680,7 +2684,10 @@ function netTick(dt) {
     commitRig(o.i);
     o.tag.position.set(o.x, o.y + (u === 4 || u === 5 ? 1.45 : 2.1), o.z);
   }
-  if (!net.on || !playing || (net.t -= dt) > 0) return;
+  drawRoom();
+  if (net.on && playing && (net.t -= dt) <= 0) netSend();
+}
+function netSend() {
   net.t = 0.1;
   const w = wear(),
     r = n => Math.round(n * 100) / 100;
@@ -2716,10 +2723,11 @@ function netTick(dt) {
   net.room.presence({ k }).catch(() => {});
 }
 function drawFriends() {
+  drawRoom();
+  if (sheet !== 'menu') return;
   const f = $('#friends'),
     ps = [...net.peers.values()],
     code = net.room?.code;
-  if (f.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   const st = el(
     'p',
     '',
@@ -2833,14 +2841,28 @@ function drawFriends() {
   const gone = cur;
   cur = [];
   if (net.on) EMO.forEach((t, i) => but(t, () => sendEmo(i), 1));
-  f.replaceChildren(
+  const card = (t, l, k, id) => {
+    const c = menuCard(t, l, k);
+    c.sig = c.textContent + id;
+    return c;
+  };
+  menuCards(f, [
     menuCard('Your name', [nm]),
     menuCard(net.on && code ? inRoom() : 'Room', row),
     ...(ON_SITE ? [micCard()] : []),
-    ...(people.length ? [menuCard('In the room with you', people, 'ml')] : []),
-    ...(gone.length ? [menuCard('Blocked', gone)] : []),
+    ...(people.length ? [card('In the room with you', people, 'ml', [...net.peers.keys()])] : []),
+    ...(gone.length
+      ? [
+          card(
+            'Blocked',
+            gone,
+            'row',
+            net.room.blocked.map(b => b.id)
+          )
+        ]
+      : []),
     ...(cur.length ? [menuCard('Quick messages', cur)] : [])
-  );
+  ]);
 }
 $('#bChat').onclick = () => chatOpen(!talk.open);
 $('#bMic').onclick = () => {

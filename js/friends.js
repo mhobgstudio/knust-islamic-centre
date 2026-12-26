@@ -48,6 +48,14 @@ const WHY = {
 class SiteRoom {
   constructor() {
     addEventListener('pagehide', () => this.#ws?.close(1000));
+    const back = () => {
+      if (!this.#ws && this.code && !document.hidden) {
+        clearTimeout(this.#timer);
+        this.#open();
+      }
+    };
+    document.addEventListener('visibilitychange', back);
+    addEventListener('online', back);
   } // closing the page takes the player out at once
   order(what, id) {
     if (this.own && this.#ws?.readyState === 1) this.#ws.send(JSON.stringify([what, id]));
