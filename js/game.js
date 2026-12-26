@@ -1010,15 +1010,7 @@ function openGuide(n) {
   if (n < guide.of - 3) new Image().src = guideFile(n + 4);
   $('#guide').scrollTop = 0;
 }
-$('#gImg').onerror = () =>
-  delete $('#gImg').dataset.f &&
-  toast(
-    'The page did not load',
-    guide.b === 'salah' && !/pages\.dev|github\.io/.test(location.host)
-      ? 'In this copy the prayer booklet has no pages. Read it at knust-open-world.pages.dev.'
-      : 'Check your connection, then turn the page again.',
-    5
-  );
+$('#gImg').onerror = () => delete $('#gImg').dataset.f && toast('The page did not load', 'Check your connection, then turn the page again.', 5);
 $('#gPrev').onclick = () => openGuide(guide.n - 1);
 $('#gNext').onclick = () => openGuide(guide.n + 1);
 $('#gToc').onclick = () => openGuide(READS[guide.b].toc);
@@ -2875,7 +2867,8 @@ function findActs() {
       {
         const w = kicNearby(),
           E = acts.some(a => a[0] === 'E') ? 'F' : 'E';
-        if (khutbah() ? v : w && !dlg) acts.push(khutbah() ? [E, 'Leave the khutbah and talk', () => jumToggle(false)] : [E, 'Talk to ' + w.p.name, () => kicMeet(w)]);
+        if (khutbah() ? v : w && !dlg && !acts.some(a => a[1].startsWith('Talk to ')))
+          acts.push(khutbah() ? [E, 'Leave the khutbah and talk', () => jumToggle(false)] : [E, 'Talk to ' + w.p.name, () => kicMeet(w)]);
       }
       if (inB && !KIC.wet(p) && P.y > KIC.B + 0.5 && p[1] < 13 && Math.abs(P.vy) < 0.1)
         acts.push(

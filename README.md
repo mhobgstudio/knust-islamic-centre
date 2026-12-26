@@ -8,7 +8,7 @@ You arrive on the drive and are free to go anywhere: the forecourt, the lobby, t
 
 Visitors who are new to Islam can start at a Signs stand. There are eleven: beside the entrance, at both car parks, on the drive and at the road, on the paths behind the building, in the lobby, by the stairs, in the basement and on the sisters' floor. Each has ten cards, each with a verse of the Quran, what people have found out since, a note on how the verse is read, and a question.
 
-Beside every stand is a table of free Qurans. Choose a language and download the whole Quran in Arabic with that translation: English, French, Spanish, Portuguese, Indonesian, Urdu, Hindi, Bengali or Chinese.
+Beside every stand is a table with all the books of the centre: the Quran, A Brief Illustrated Guide to Understanding Islam and the prayer booklet My Prayer. Read them there or download them. For the Quran, choose a language and download the whole Quran in Arabic with that translation: English, French, Spanish, Portuguese, Indonesian, Urdu, Hindi, Bengali or Chinese.
 
 Up to twelve friends can meet in a room. Open the Menu, choose Make a room and send the link. You see each other walk and sit, and you can type or talk.
 
@@ -49,7 +49,7 @@ python3 -m http.server 8000
 | `js/quran.js`, `js/quran-text.js` | Surah list and the text of the Quran |
 | `js/jummah.js` | Jummah: the worshippers, the imam and the khutbah |
 | `js/wudu.js` | Wudu at the taps: the twelve steps, the figures and the running water |
-| `js/signs.js` | The Signs stands, their cards and the Quran download |
+| `js/signs.js` | The Signs stands, their cards and the shelf of books |
 | `books/quran/` | The Quran as PDF, Arabic with one of nine translations |
 | `js/friends.js`, `voice-worklet.js` | Rooms and voice for friends |
 | `js/game.js` | Sky, weather, sound, readers, the visit and the controls |

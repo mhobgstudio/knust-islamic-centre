@@ -376,7 +376,11 @@ const GIFTS = [
 ];
 const gift = { l: 'en', busy: false };
 const SALAH_PDF = ['salah', '', 'the prayer booklet', 'my-prayer-guide.pdf', 'Tenfold Initiative', 2.6];
-const giftUrl = g => (location.hostname === 'mhobgstudio.github.io' || typeof VISIT !== 'undefined' ? '' : GIFT_AT) + (g === SALAH_PDF ? 'books/salah/' : 'books/quran/') + g[3];
+const GUIDE_PDF = ['guide', '', 'the guide to Islam', 'understanding-islam.pdf', 'I. A. Ibrahim', 4.9];
+const giftUrl = g =>
+  (location.hostname === 'mhobgstudio.github.io' || typeof VISIT !== 'undefined' ? '' : GIFT_AT) +
+  (g === SALAH_PDF ? 'books/salah/' : g === GUIDE_PDF ? 'books/guide/' : 'books/quran/') +
+  g[3];
 function giftDraw() {
   const $ = q => document.querySelector(q),
     g = GIFTS.find(g => g[0] === gift.l),
@@ -447,12 +451,41 @@ function giftInit() {
       'Quran',
       '#gSay'
     );
-  $('#pGet').href = giftUrl(SALAH_PDF);
-  $('#pGet').download = SALAH_PDF[3];
-  $('#pGet').onclick = e => giftGet(e, SALAH_PDF, 'booklet', '#pSay');
+  for (const [id, g, name, say] of [
+    ['#pGet', SALAH_PDF, 'booklet', '#pSay'],
+    ['#iGet', GUIDE_PDF, 'guide', '#iSay']
+  ]) {
+    const a = $(id);
+    a.href = giftUrl(g);
+    a.download = g[3];
+    a.onclick = e => giftGet(e, g, name, say);
+  }
+  $('#qRead').onclick = () => signs.env.open('quran');
+  $('#iRead').onclick = () => signs.env.read('islam');
+  for (const b of document.querySelectorAll('.allbooks')) b.onclick = () => signs.env.open('gift'); // every book of the shelf can be read here, and each one leads back to the shelf
   $('#sGift').onclick = $('#bGift').onclick = () => signs.env.open('gift');
   $('#gSigns').onclick = () => signs.env.open('signs');
   giftDraw();
+  const c = $('#gCov'),
+    g = c.getContext('2d');
+  g.fillStyle = '#14532f';
+  g.fillRect(0, 0, 180, 278);
+  g.strokeStyle = '#d9b45a';
+  g.lineWidth = 3;
+  g.strokeRect(11, 11, 158, 256);
+  g.lineWidth = 1;
+  g.strokeRect(17, 17, 146, 244);
+  g.beginPath();
+  g.ellipse(90, 139, 58, 82, 0, 0, 7);
+  g.stroke();
+  g.fillStyle = '#ecc96f';
+  g.textAlign = 'center';
+  const words = () => {
+    g.font = "34px 'Amiri Quran',Amiri,serif";
+    g.fillText('القرآن', 90, 132);
+    g.fillText('الكريم', 90, 178);
+  };
+  document.fonts?.load("34px 'Amiri Quran'", 'القرآن').then(words, words) ?? words(); // the cover on the shelf
 }
 
 /* what a player can do beside a stand; p: place in the centre's own frame, y: height of the feet */
@@ -467,19 +500,19 @@ function signsActs(acts, p, y, open) {
   acts.push(
     ...(who
       ? [
-          ['E', 'Ask ' + who.name + ' a question', who.meet],
+          ['E', 'Talk to ' + who.name, who.meet],
           ['Q', 'Read the signs', () => open('signs')],
-          ['F', 'Take a book', () => open('gift')]
+          ['F', 'Islamic books', () => open('gift')]
         ]
       : [
           ['E', 'Read the signs', () => open('signs')],
-          ['Q', 'Take a book', () => open('gift')]
+          ['Q', 'Islamic books', () => open('gift')]
         ])
   );
   return true;
 }
 
-/* a stand: a tall printed board on two feet, with a small table of Qurans beside it. f: the way it faces (0 front, 1 south, -1 north); both: printed on the back too */
+/* a stand: a tall printed board on two feet, with a small table beside it: free Qurans, and over them a shelf with the guide to Islam and the prayer booklet, covers to both sides. f: the way it faces (0 front, 1 south, -1 north); both: printed on the back too */
 function signsStand(S, bx, G, x, z, f = 0, both = false) {
   (KIC.posts ||= []).push({ S, x, z, y: G, f, far: S !== KIC.S });
   if (S === KIC.S) (KIC.signs ||= []).push([x, z, G, f, f ? 0 : 1]);
@@ -515,7 +548,7 @@ function signsStand(S, bx, G, x, z, f = 0, both = false) {
     g.fillText('First time in a mosque?', w / 2, 786);
     g.fillText('You are welcome here.', w / 2, 828);
     g.fillStyle = '#ffd23c';
-    g.fillText('Take a free Quran.', w / 2, 890);
+    g.fillText('Read or take a free book.', w / 2, 890);
   });
   const at = (u, d) => (f ? [x + f * d, z - f * u] : [x + u, z + d]),
     box = (m, u0, u1, y0, y1, d0, d1, hard) => {
@@ -540,5 +573,17 @@ function signsStand(S, bx, G, x, z, f = 0, both = false) {
         y = 0.76 + i * 0.045;
       box(m, u + o, u + 0.22 + o, y, y + 0.042, -0.13, 0.18);
       box('white', u + o + 0.008, u + 0.224 + o, y + 0.007, y + 0.035, -0.124, 0.174);
+    }
+  box('kWood', 0.54, 1.14, 1.12, 1.14, -0.08, 0.12);
+  for (const u of [0.54, 1.115]) box('kWood', u, u + 0.025, 0.76, 1.12, 0, 0.04);
+  for (const e of [1, -1])
+    for (const [u, m] of [
+      [0.7, 'kicGuide'],
+      [0.98, 'kicSalah']
+    ]) {
+      const lean = g => g.rotateX(-0.12).rotateY((f * Math.PI) / 2 + (e < 0 ? Math.PI : 0)),
+        q = at(u, 0.02 + 0.045 * e);
+      S.put('kCream', lean(new THREE.BoxGeometry(0.18, 0.278, 0.016)), q[0], G + 1.279, q[1]);
+      S.put(m, lean(new THREE.PlaneGeometry(0.18, 0.278).translate(0, 0, 0.0095)), q[0], G + 1.279, q[1]);
     }
 }

@@ -8,7 +8,7 @@
 <meta property="og:title" content="KNUST Islamic Centre">
 <meta property="og:image" content="preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=edfd0ab6">
+<link rel="stylesheet" href="style.css?v=bfc20c18">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
@@ -29,7 +29,7 @@
 </div>
 <div id="touch" hidden><div id="stick"><i></i></div><div id="tb"><button data-k="jump">Jump</button><button data-k="run">Run</button><button data-k="view">View</button></div></div>
 <section class="sheet" id="quran" hidden><header><h2>The Holy Quran</h2><button data-x>Close</button></header><div>
-  <div class="qbar"><button id="qPlay">Play recitation</button><button id="qPlayEn">Play in English</button><button id="qStop" class="q" hidden>Stop</button><button id="qToc" class="q">All surahs</button><button id="qPrev" class="q">Previous</button><button id="qNext" class="q">Next</button><label>Show <select id="qLang"><option value="both">Arabic and English</option><option value="ar">Arabic only</option><option value="en">English only</option></select></label><span id="qPageInfo" role="status"></span></div>
+  <div class="qbar"><button id="qPlay">Play recitation</button><button id="qPlayEn">Play in English</button><button id="qStop" class="q" hidden>Stop</button><button id="qToc" class="q">All surahs</button><button class="q allbooks">All books</button><button id="qPrev" class="q">Previous</button><button id="qNext" class="q">Next</button><label>Show <select id="qLang"><option value="both">Arabic and English</option><option value="ar">Arabic only</option><option value="en">English only</option></select></label><span id="qPageInfo" role="status"></span></div>
   <div id="qContent"></div><p class="qcred">Uthmani text and Saheeh International translation from quran-json (CC BY 4.0). Arabic type: Amiri Quran (SIL Open Font License).</p>
 </div></section>
 <section class="sheet" id="signs" hidden><header><h2>Signs</h2><button data-x>Close</button></header><div>
@@ -37,19 +37,21 @@
   <blockquote><p id="sAr" lang="ar" dir="rtl"></p><p id="sEn"></p><cite id="sRef"></cite></blockquote>
   <b id="sNowT"></b><p id="sNow"></p><b id="sNoteT"></b><p id="sNote"></p><p id="sAsk"></p>
   <div class="row"><button id="sPrev" class="q">Back</button><button id="sNext">Next</button><span id="sCount" role="status"></span></div>
-  <div id="sMore" hidden><div class="row"><button id="sQuran">Open the Quran</button><button id="sGift">Take a Quran</button><button id="sGuide">Read the short guide</button><button id="sSalah">Read the prayer booklet</button><button id="sListen" class="q">Go and listen</button><button id="sAgain" class="q">Start again</button></div><div id="sLinks"></div></div>
+  <div id="sMore" hidden><div class="row"><button id="sQuran">Open the Quran</button><button id="sGift">Islamic books</button><button id="sGuide">Read the short guide</button><button id="sSalah">Read the prayer booklet</button><button id="sListen" class="q">Go and listen</button><button id="sAgain" class="q">Start again</button></div><div id="sLinks"></div></div>
 </div></section>
-<section class="sheet" id="gift" hidden><header><h2>Take a book</h2><button data-x>Close</button></header><div>
-  <p>The whole Quran in Arabic, with the meaning in your language under each verse. It is free to keep and to share.</p>
-  <label for="gLang">Choose your language</label><select id="gLang"></select>
-  <a id="gGet" class="btn" target="_blank" rel="noopener"></a><p id="gWho"></p><p id="gSay" role="status"></p>
-  <p>New to it? Read surah 1 first, then 112, 19 (Mary) and 55.</p>
-  <b>Learn to pray</b><p>My Prayer, a step-by-step prayer guide for men and women by the Tenfold Initiative: washing, every movement, the words and seven short surahs. PDF, 3 MB.</p>
-  <a id="pGet" class="btn" target="_blank" rel="noopener">Download the prayer booklet</a><p id="pSay" role="status"></p>
-  <div class="row"><button id="pRead" class="q">Read it here</button><button id="gSigns" class="q">Read the signs</button></div>
+<section class="sheet" id="gift" hidden><header><h2>Islamic books</h2><button data-x>Close</button></header><div>
+  <p>All the books from the shelves of the Islamic Centre. Read them here or keep a copy. They are free.</p>
+  <article class="bk"><canvas id="gCov" width="180" height="278" aria-hidden="true"></canvas><div><h3>The Quran</h3><p>All 114 surahs in Arabic and English, with recitation.</p><button id="qRead">Read and listen here</button>
+  <label for="gLang">Take a copy home in Arabic and</label><select id="gLang"></select>
+  <a id="gGet" class="btn" target="_blank" rel="noopener"></a><p id="gWho"></p><p id="gSay" role="status"></p><p>New to it? Read surah 1 first, then 112, 19 (Mary) and 55.</p></div></article>
+  <article class="bk"><img src="tex/r_kicGuide.jpg" alt="" loading="lazy" width="180" height="278"><div><h3>A Brief Illustrated Guide to Understanding Islam</h3><p>By I. A. Ibrahim. What Islam is, the evidence for it and answers to common questions, in 80 pages with pictures.</p><button id="iRead">Read it here</button>
+  <a id="iGet" class="btn" target="_blank" rel="noopener">Download the guide</a><p>PDF, 5 MB.</p><p id="iSay" role="status"></p></div></article>
+  <article class="bk"><img src="tex/r_kicSalah.jpg" alt="" loading="lazy" width="180" height="256"><div><h3>My Prayer</h3><p>A step-by-step prayer guide for men and women by the Tenfold Initiative: washing, every movement, the words and seven short surahs.</p><button id="pRead">Read it here</button>
+  <a id="pGet" class="btn" target="_blank" rel="noopener">Download the prayer booklet</a><p>PDF, 3 MB.</p><p id="pSay" role="status"></p></div></article>
+  <div class="row"><button id="gSigns" class="q">Read the signs</button></div>
 </div></section>
 <section class="sheet" id="guide" hidden><header><h2>A Brief Illustrated Guide to Understanding Islam</h2><button data-x>Close</button></header><div>
-  <div class="qbar"><button id="gPrev">Previous page</button><button id="gNext">Next page</button><button id="gToc" class="q">Contents</button><label>Page <select id="gPage"></select></label></div>
+  <div class="qbar"><button id="gPrev">Previous page</button><button id="gNext">Next page</button><button id="gToc" class="q">Contents</button><button class="q allbooks">All books</button><label>Page <select id="gPage"></select></label></div>
   <img id="gImg" alt="" width="952" height="1467"><p class="qcred">Second edition, by I. A. Ibrahim. Copyright 1997, 1996 I. A. Abu-Harb. Shown whole and unchanged, as the book permits. Website of the book: www.islam-guide.com</p>
 </div></section>
 <section class="sheet" id="menu" hidden><header><h2>Menu</h2><button data-x>Resume</button></header><div>
@@ -59,7 +61,7 @@
     <div class="mc"><h3>Questions about Islam</h3><div class="row"><button id="bAsk">Ask somebody</button><button id="bSigns" class="q">Read the signs for visitors</button></div><small>On a normal day there is also somebody at every stand.</small></div>
   </div>
   <div class="mp" data-t="Quran and prayer">
-    <div class="mc"><h3>Quran</h3><div class="row"><button id="bQuran">Open the Quran</button><button id="bGift" class="q">Take a copy home</button></div><small>Read and listen here, or download it in your language.</small></div>
+    <div class="mc"><h3>Quran</h3><div class="row"><button id="bQuran">Open the Quran</button><button id="bGift" class="q">All Islamic books</button></div><small>Read and listen here, or download it in your language.</small></div>
     <div class="mc"><h3>Prayer</h3><div class="row" id="prayers"></div></div>
   </div>
   <div class="mp" data-t="Friends"><div id="friends" class="ml"></div></div>
@@ -72,13 +74,13 @@
     <div class="mc"><h3>Picture and sound</h3><div class="row"><b>Graphics</b><span class="row" id="qual"></span></div><div class="row"><b>Pictures a second</b><span class="row" id="rate"></span><small>Cool keeps phones and laptops from getting hot and saves battery.</small></div><div class="row"><b>Sound</b><button class="q" id="snd">On</button></div></div>
     <div class="mc"><h3>Easier to use</h3><div id="ease" class="ml"></div></div>
   </div>
-  <div class="mp" data-t="Controls"><div class="mc"><h3>Walking</h3><dl class="keys"><div><dt><kbd>W A S D</kbd></dt><dd>Walk</dd></div><div><dt><kbd>Mouse</kbd></dt><dd>Look around</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Walk faster</dd></div><div><dt><kbd>Space</kbd></dt><dd>Jump</dd></div><div><dt><kbd>X</kbd></dt><dd>Sit down or stand up</dd></div></dl></div><div class="mc"><h3>People and friends</h3><dl class="keys"><div><dt><kbd>E</kbd></dt><dd>Talk to somebody near you</dd></div><div><dt><kbd>1 to 9</kbd></dt><dd>Choose an answer</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Speak</dd></div><div><dt><kbd>B</kbd></dt><dd>Microphone on or off</dd></div></dl></div><div class="mc"><h3>Special</h3><dl class="keys"><div><dt><kbd>E</kbd></dt><dd>Use what is near you</dd></div><div><dt><kbd>Q</kbd></dt><dd>Read the signs at a stand</dd></div><div><dt><kbd>F</kbd></dt><dd>Take a book at a stand</dd></div><div><dt><kbd>K</kbd></dt><dd>Jummah or a normal day</dd></div></dl></div><div class="mc"><h3>Screen and world</h3><dl class="keys"><div><dt><kbd>O</kbd></dt><dd>Menu</dd></div><div><dt><kbd>V</kbd></dt><dd>Change the view</dd></div><div><dt><kbd>T</kbd></dt><dd>Skip 3 hours</dd></div><div><dt><kbd>G</kbd></dt><dd>Change the weather</dd></div></dl></div></div>
+  <div class="mp" data-t="Controls"><div class="mc"><h3>Walking</h3><dl class="keys"><div><dt><kbd>W A S D</kbd></dt><dd>Walk</dd></div><div><dt><kbd>Mouse</kbd></dt><dd>Look around</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Walk faster</dd></div><div><dt><kbd>Space</kbd></dt><dd>Jump</dd></div><div><dt><kbd>X</kbd></dt><dd>Sit down or stand up</dd></div></dl></div><div class="mc"><h3>People and friends</h3><dl class="keys"><div><dt><kbd>E</kbd></dt><dd>Talk to somebody near you</dd></div><div><dt><kbd>1 to 9</kbd></dt><dd>Choose an answer</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Speak</dd></div><div><dt><kbd>B</kbd></dt><dd>Microphone on or off</dd></div></dl></div><div class="mc"><h3>Special</h3><dl class="keys"><div><dt><kbd>E</kbd></dt><dd>Use what is near you</dd></div><div><dt><kbd>Q</kbd></dt><dd>Read the signs at a stand</dd></div><div><dt><kbd>F</kbd></dt><dd>Read or take the books at a stand</dd></div><div><dt><kbd>K</kbd></dt><dd>Jummah or a normal day</dd></div></dl></div><div class="mc"><h3>Screen and world</h3><dl class="keys"><div><dt><kbd>O</kbd></dt><dd>Menu</dd></div><div><dt><kbd>V</kbd></dt><dd>Change the view</dd></div><div><dt><kbd>T</kbd></dt><dd>Skip 3 hours</dd></div><div><dt><kbd>G</kbd></dt><dd>Change the weather</dd></div></dl></div></div>
   </div></div></section>
 <section class="sheet" id="me" hidden><header><h2>Your character</h2><button data-x>Done</button></header><div id="meopts"></div></section>
 <!--game files--><script>
 /* Loads the game's files and never waits without end. A file that stops arriving is asked for again, a start that fails is tried once more, and then the page says what is wrong. */
 (() => {
-  const FILES = [["vendor/three.min.js?v=ccabb6c3",669884],["js/place.js?v=0f2ef713",5752],["js/scenery.js?v=66489d88",82539],["js/signs.js?v=851418b6",29320],["js/centre.js?v=80236802",176842],["js/people.js?v=88992fdb",49573],["js/quran.js?v=9b91470c",15761],["js/jummah.js?v=37cfbb60",62018],["js/wudu.js?v=4bf9b951",46931],["js/vox.js?v=9376a693",12737],["js/ease.js?v=1d78bc49",17697],["js/minds.js?v=9d6b9a9a",90310],["js/prayer.js?v=07d42dde",21460],["js/friends.js?v=c00bfb68",12861],["js/game.js?v=eb6cd0ec",133863]], V = '1c402b6c', go = document.querySelector('#go'), words = go.textContent, why = document.createElement('p'), S = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+  const FILES = [["vendor/three.min.js?v=ccabb6c3",669884],["js/place.js?v=0f2ef713",5752],["js/scenery.js?v=66489d88",82539],["js/signs.js?v=b9975a6e",31184],["js/centre.js?v=4ff84842",176844],["js/people.js?v=88992fdb",49573],["js/quran.js?v=9b91470c",15761],["js/jummah.js?v=37cfbb60",62018],["js/wudu.js?v=4bf9b951",46931],["js/vox.js?v=9376a693",12737],["js/ease.js?v=1d78bc49",17697],["js/minds.js?v=9d6b9a9a",90310],["js/prayer.js?v=07d42dde",21460],["js/friends.js?v=c00bfb68",12861],["js/game.js?v=5622fcd8",133730]], V = '2d8f2fed', go = document.querySelector('#go'), words = go.textContent, why = document.createElement('p'), S = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
   why.id = 'goWhy'; why.setAttribute('role', 'status'); why.style.cssText = 'margin:10px 0 0;max-width:36em'; go.closest('.row').after(why); const back = !!S.get('knust-resume'); if (back) document.querySelectorAll('#sex,#halls,#title p:not(#goWhy)').forEach(q => { q.style.display = 'none'; }), why.textContent = 'The game is being updated. You will be back where you were in a moment.';
   const wait = ms => new Promise(r => setTimeout(r, ms)), all = FILES.reduce((n, f) => n + f[1], 0); let got = 0, bad = null, failed = false;
   const BOOT = window.BOOT = {

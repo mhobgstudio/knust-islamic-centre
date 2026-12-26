@@ -2751,7 +2751,7 @@ function kicGrounds(S, { bx, step, floor, fr, solidY, slope }) {
     for (const s of [-0.24, 0.24]) S.put('kBlack', new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateZ(P / 2), x + s, 0.1, F + 3.4);
   }
   S.mid(0);
-  // Signs stands with free Qurans: beside the way in, at both car parks and at the start of the drive
+  // Signs stands with all the books: beside the way in, at both car parks and at the start of the drive
   signsStand(S, bx, 0, -6.4, F + 2.3, 0, true);
   signsStand(S, bx, 0.06, -12.9, F + 12.4, 1, true);
   signsStand(S, bx, 0.06, 15.0, F + 12.4, -1, true);
