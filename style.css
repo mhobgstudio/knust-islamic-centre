@@ -106,8 +106,6 @@ body:not(.touch) #rowTilt{display:none}
 #chatIn{pointer-events:auto;width:100%;font:inherit;font-size:16px;min-height:44px;border:0;border-radius:9px;padding:0 12px;background:#fff;color:#14261c}
 body.touch #log{max-height:96px}
 
-#keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px 20px}
-#keys kbd{background:#fff;color:var(--ink);margin-right:8px}
 @media(max-width:760px){#mapbox{justify-self:stretch}#top button{padding:0 10px}}
 #me input{font:inherit;padding:10px 12px;border-radius:9px;border:0;background:#fff;color:#14261c;max-width:100%}
 html,body{overflow:hidden!important;overscroll-behavior:none}
@@ -130,7 +128,6 @@ body.dressing #hud,body.dressing #touch{visibility:hidden}
 #tb button.on{background:var(--sun);color:#1d1a08}
 #visit button:disabled{opacity:.6;cursor:default}
 #say{pointer-events:none;white-space:pre-line}
-body.touch #keys{display:none}
 #me>header{background:rgba(10,50,33,.97)}
 /* Jummah mode */
 #bJum{position:absolute;right:16px;top:70px;min-height:44px;padding:0 13px;font-size:15px;background:rgba(10,50,33,.85);color:#fff;pointer-events:auto}
@@ -236,3 +233,4 @@ body.touch #mtabs [data-t=Controls]{display:none}
 .level{flex:1 1 100%;height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}
 .level i{display:block;height:100%;width:0;background:var(--sun);border-radius:5px}
 #menu select{font:600 16px Archivo,Arial,sans-serif;min-height:44px;border:0;border-radius:9px;padding:0 10px;background:#fff;color:#14261c;max-width:100%}
+.mp[data-t=Controls]:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}.keys{margin:0;display:grid;gap:9px}.keys div{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:baseline}.keys dt{display:flex;gap:5px}.keys dd{margin:0;line-height:1.35}.keys kbd{background:#fff;color:var(--ink);white-space:nowrap}
