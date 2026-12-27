@@ -107,7 +107,7 @@ building|Tell me about this building.|building tower floor carpet sit dome minar
 reciteq|How do I learn to recite?|recite tajweed learn quran read letters beautiful voice hafiz memorise|The Prophet said that the best of you learn the Quran and teach it. If you stumble on it, you have two rewards, one for reading and one for trying. |Sahih al-Bukhari 5027, Sahih Muslim 798|Sit beside me. We start with Al-Fatihah.
 convert|How does someone become a Muslim?|become becoming convert revert muslim shahada join new muslim accept|You say, and mean, that there is no god but Allah and that Muhammad is His messenger. There is no fee and no ceremony. It is between you and Allah. ||Take your time. Read first. When you are ready, go to a real imam, and you will not stand there alone.
 small|I cannot do everything at once.|start small begin slowly weak habit consistent too much|The deed Allah loves most is the one you keep up, even if it is small. |Sahih al-Bukhari 6464|The five prayers come first, each in its time. Then add one small thing and keep it, such as two lines of Quran a day.
-charity|How can I help people?|help volunteer charity poor kindness good deed smile|Feed somebody, visit the sick, take a stone off the road. Even your smile to your brother is charity. |Jami at-Tirmidhi 1956|On Saturdays some of us cook for the children's ward. Ask at the GMSA office if there is something you can join.
+charity|How can I help people?|help volunteer charity poor kindness good deed smile|Feed somebody, visit the sick, take a stone off the road. Even your smile to your brother is charity. |Jami at-Tirmidhi 1956|
 ghana|Are there many Muslims in Ghana?|ghana kumasi zongo north history muslim many population|About one person in five. Traders and teachers brought Islam from the north centuries ago, and every Ghanaian city has its zongo. ||In one family you may find a church choir and a muezzin. We eat at the same table.
 time|How do you use your time?|time busy waste phone scroll plan day productive|Allah swears by time and says that mankind is in loss, except those who believe, do good, and hold each other to truth and patience. |Quran 103:1-3|The five prayers cut my day into pieces I can manage.
 ruling|Is it allowed to do this?|music tattoo allowed permitted haram fatwa ruling divorce law dog photo insurance|That is a question for a scholar who knows your situation. I would rather say that I do not know than guess about Allah's religion. ||Write it down and take it to the imam of your mosque.
@@ -685,6 +685,7 @@ function kicReply(e, p, who, t, open) {
   if (is(/kill myself|suicid|end my life|hurt myself|want to die|self.?harm/))
     a =
       'I am glad you told me. I am only a character in a game, so please tell a real person now. Call a friend, your porter, the counselling centre or the emergency number, 112. You matter.';
+  else if (easeJoin(t)) a = easeJoin(t);
   else if (p.key !== 'v0' && kicAsksPrayer(w)) {
     a = KICPRAY[kicGoing(p) ? 0 : 1];
     if (kicGoing(p) && who.v)

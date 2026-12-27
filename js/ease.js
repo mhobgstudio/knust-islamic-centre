@@ -50,7 +50,6 @@ function caption(who, text) {
     2200 + text.length * 65
   );
 }
-
 /* ---------- controller: left stick moves, right stick looks ---------- */
 function easePad(dt) {
   const c = EASE.c,
@@ -114,7 +113,6 @@ function easePad(dt) {
   if (hit(12)) act('I');
   if (hit(15)) c.chat?.();
 }
-
 /* ---------- progress on another device: kept under a code that only the player knows ---------- */
 const easeData = c => {
   const { cloud, ...d } = c.save;
@@ -140,7 +138,6 @@ async function easePull(c, code) {
   c.store();
   return '';
 }
-
 /* the menu in parts: a list of names, one part at a time; both games */
 function menuInit() {
   const nav = document.querySelector('#mtabs'),
@@ -195,7 +192,6 @@ function menuCard(t, l, k = 'row') {
   c.append(h, r);
   return c;
 }
-
 /* puts the cards into the box and leaves those alone that say the same as before, so that a text field or a button in use is not lost when the list changes */
 function menuCards(box, l) {
   const old = [...box.children],
@@ -211,6 +207,21 @@ function menuCards(box, l) {
   });
   if (act && !act.isConnected)
     ([...box.querySelectorAll('button')].find(b => b.textContent === words) || document.querySelector('#menu [data-x]') || document.body).focus({ preventScroll: true });
+}
+function menuTile(name, text, go, label = 'Start') {
+  const d = document.createElement('div'),
+    b = document.createElement('b'),
+    s = document.createElement('small'),
+    g = document.createElement('button');
+  d.className = 'mt';
+  b.textContent = name;
+  s.textContent = text;
+  g.className = 'q';
+  g.textContent = label;
+  g.setAttribute('aria-label', label + ': ' + name);
+  g.onclick = go;
+  d.append(b, s, g);
+  return d;
 }
 function menuFriend(n, l) {
   const d = document.createElement('div'),
@@ -340,6 +351,13 @@ function easeMenu(c) {
     const home = document.querySelector('#easeSave');
     if (home) home.replaceChildren(d);
     else out.push(d);
+    {
+      const r = el('div', 'row'),
+        b = el('button', 'q', c.save.signed ? 'See or remove' : 'Leave my contact');
+      b.onclick = () => easeSign();
+      r.append(el('b', '', 'Hear from the maker of this game'), b);
+      out.push(r);
+    }
     out.push(
       row(
         'Help improve the game',
@@ -369,7 +387,126 @@ function easeMenu(c) {
   }
   box.replaceChildren(...out);
 }
-
+/* ---------- the sign-up list ----------
+   People in the game are made up and cannot put anybody on a list. Who wants to be contacted fills in this form; it goes straight to the game's server, never to the AI or to friends in the room. */
+const EASE_PRIVATE = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:\+?\d[\s().-]{0,2}){9,}/i,
+  EASE_JOIN =
+    /\bsign(?:ing)?[ -]?(?:me |us )?up\b|\bregist(?:er|ration)\b(?! of)|\benrol(?:l|ling|ment)?\b|\bmembership\b|\b(?:add|put) (?:me|my name|us)\b|\b(?:contact|email|call|text) me\b|\bmy (?:email|number|phone)(?: number| address)? is\b/i;
+const EASE_SIGN = {
+  t: 'If you want to be contacted, leave your name and contact in the form. The maker of this game reads it.',
+  no: 'I am only a character in this game, so I cannot sign you up for anything. Please keep your email and number to yourself.'
+};
+const easeJoin = t => (!EASE_JOIN.test(t) && !EASE_PRIVATE.test(t) ? '' : EASE_URL() ? EASE_SIGN.t : EASE_SIGN.no); // what everybody in the game answers to that
+const easeForm = t => (EASE_URL() && /leave your name/.test(t || '') ? [['Leave my name and contact', () => easeSign()]] : []); // the choice under such an answer
+function easeSign(o = {}) {
+  const c = EASE.c,
+    box = document.querySelector('#signup .sg');
+  if (!box || !EASE_URL()) return;
+  const el = (t, p, ...l) => {
+      const e = Object.assign(document.createElement(t), p);
+      e.append(...l);
+      return e;
+    },
+    say = el('p', { className: 'say' });
+  say.setAttribute('role', 'status');
+  const page = document.getElementById('signup'),
+    show = () => {
+      for (let i = 0; i < 2 && page.hidden; i++) c.open('signup');
+    };
+  if (c.save.signed && !o.more) {
+    const rm = el('button', { className: 'q' }, 'Remove my entry'),
+      more = el('button', { className: 'q' }, 'Send another one');
+    more.onclick = () => easeSign({ more: 1 });
+    rm.onclick = async () => {
+      rm.disabled = true;
+      let left = [];
+      for (const id of [].concat(c.save.signed)) {
+        const r = await easeAsk('signup', { remove: id });
+        if (!r?.gone) left.push(id);
+      }
+      if (left.length) {
+        c.save.signed = left;
+        rm.disabled = false;
+        say.textContent = 'The server did not answer. Try again in a minute.';
+      } else {
+        delete c.save.signed;
+      }
+      c.store();
+      if (!left.length) {
+        easeSign();
+        document.querySelector('#signup .say').textContent = 'Your entry is deleted.';
+      }
+    };
+    box.replaceChildren(
+      el('p', {}, 'Your name and contact are on the list. The maker of this game can read them and may contact you.'),
+      el('div', { className: 'row' }, rm, more),
+      say
+    );
+    show();
+    return;
+  }
+  const inp = (label, p) => {
+    const i = el('input', { autocomplete: 'off', ...p });
+    i.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        go.click();
+      }
+    };
+    return [i, el('label', {}, label, i)];
+  };
+  const [n, ln] = inp('Your name', { maxLength: 60, autocomplete: 'name' }),
+    [k, lk] = inp('Email or phone number', { maxLength: 100, value: o.contact || '' }),
+    [w, lw] = inp('What would you like? (you may leave this empty)', { maxLength: 200, value: o.want || '' }),
+    ok = el('input', { type: 'checkbox' }),
+    go = el('button', {}, 'Send');
+  ok.onkeydown = e => e.stopPropagation();
+  go.onclick = async () => {
+    const name = n.value.trim(),
+      contact = k.value.trim(),
+      bad = (t, e) => {
+        say.textContent = t;
+        e.focus();
+      };
+    if (!name) return bad('Write your name.', n);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact) && !(/^[+\d\s().-]+$/.test(contact) && /^\d{9,15}$/.test(contact.replace(/\D/g, ''))))
+      return bad('Write a full email address or phone number.', k);
+    if (!ok.checked) return bad('Tick the box if you agree.', ok);
+    go.disabled = true;
+    say.textContent = 'Sending';
+    const r = await easeAsk('signup', { name, contact, want: w.value.trim(), ok: 1, game: c.app === 'centre' ? 'kic' : 'campus' });
+    go.disabled = false;
+    if (!r?.id)
+      return void (say.textContent =
+        r?.error === 'no more today' || r?.error === 'slow down'
+          ? 'Too many entries for now. Try again later.'
+          : 'The server did not answer. Nothing was sent. Try again in a minute.');
+    c.save.signed = [...[].concat(c.save.signed || []), r.id].slice(-5);
+    c.store();
+    easeSign();
+  };
+  box.replaceChildren(
+    el(
+      'p',
+      {},
+      'Would you like to hear from the maker of this game, for example about reading the Quran or a real visit? There is no fixed class or date yet. Leave your contact here.'
+    ),
+    ln,
+    lk,
+    lw,
+    el('label', { className: 'tick' }, ok, el('span', {}, 'The maker of this game may keep this and contact me about it. I am 18 or older, or my parent or guardian agrees.')),
+    el('div', { className: 'row' }, go),
+    say,
+    el(
+      'small',
+      {},
+      'Only the maker of this game can read your entry, not other players and not the AI. It is stored at Cloudflare and deleted after a year. You can remove it yourself on this page, in this browser.'
+    )
+  );
+  show();
+  n.focus({ preventScroll: true });
+}
 /* ---------- counts ---------- */
 function easeCount(c) {
   if (window.TEST && !window.TEST_STATS) return;
@@ -454,7 +591,6 @@ function firstPics(jobs, tell) {
     for (const j of jobs) j(0).then(() => done(j));
   });
 }
-
 /* 3D that does not start with the best settings gets a second chance with plain ones; window.NO3D tells the page why it stopped */
 function start3D(canvas) {
   for (const o of [{ antialias: true, powerPreference: 'high-performance' }, { antialias: false }])
@@ -464,7 +600,6 @@ function start3D(canvas) {
   window.NO3D = 1;
   throw new Error('no 3D');
 }
-
 /* A new version on the website: the open game notices it within half a minute, fetches the new files, waits until the player is not in the middle of something, and starts again at the same spot. */
 const LIVE = { e: null, next: null, told: 0, near: 0, tried: {} };
 const liveStore = (k, v) => {
@@ -478,7 +613,7 @@ const liveBack = () => {
   const r = liveStore('knust-resume');
   liveStore('knust-resume', null);
   return r && Date.now() - r.t < 6e5 ? r : null;
-};
+}; // where the player stood before the update
 function liveInit(e) {
   // e: playing, busy (in the middle of something), snap (what to keep), toast
   LIVE.e = e;
@@ -526,7 +661,6 @@ function liveGo() {
   LIVE.e.store();
   location.reload();
 }
-
 /* the graphics chip took the picture away and does not give it back: start again at the same spot */
 function live3D(canvas, gl) {
   canvas.addEventListener('webglcontextlost', () =>

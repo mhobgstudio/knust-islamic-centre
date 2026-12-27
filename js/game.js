@@ -1209,6 +1209,7 @@ function mindBox(n, t, next) {
     n.talk = 3;
     n.not = [];
     talkBox(m.name, t, [
+      ...easeForm(t),
       [
         'Bye',
         () => {
@@ -1218,6 +1219,7 @@ function mindBox(n, t, next) {
     ]);
   };
   talkBox(m.name, t, [
+    ...easeForm(t),
     ...on.map(q => [
       q,
       () => {
@@ -1277,7 +1279,9 @@ function mindReply(n, t, open) {
     is = x => x.test(w);
   let a,
     sure = 1;
-  if (is(/salam|salaam/)) a = SAY.salam;
+  const join = easeJoin(t);
+  if (join) a = join;
+  else if (is(/salam|salaam/)) a = SAY.salam;
   else if (is(/your name|who are you/)) a = SAY.iam(m);
   else if (is(/where.*(you )?(going|headed|off to)|what.*doing/)) a = goalText(n);
   else if (is(/where.*(stay|live|hall)|which hall|hostel/)) a = SAY.stay(m);
@@ -1305,7 +1309,7 @@ function mindReply(n, t, open) {
     return own ? sayFree(n, m, a) : speakEn(a, n.voice, n.i, !!m.g);
   };
   if (n.past?.length && is(/food|eat|hungry|fun|like|hobby|friend|study|course|class|lecture|read|exam|advice|tip|help|news|happen/)) sure = 0; // in the middle of a talk these belong to what was said before
-  if ((sure && short && !open) || !EASE_URL() || !canAsk()) return void told(a);
+  if (join || (sure && short && !open) || !EASE_URL() || !canAsk()) return void told(a);
   n.talk = 20;
   bubble(n, '…', 9);
   talkBox(m.name, 'Let me think.', [
@@ -1459,7 +1463,7 @@ function talkPanel(n, t, src, l) {
     had = old && document.activeElement === old,
     kept = old?.value || '',
     was = had || talkPanel.typed;
-  talkBox(n, t, l);
+  talkBox(n, t, [...easeForm(t), ...l]);
   const p = d.querySelector('p');
   d.classList.toggle('side', !!STAND.use.some(w => w && KICFOLK[w.key].name === n));
   if (KICENV.asked) p.before(el('p', 'mine', KICENV.asked));
@@ -1478,7 +1482,7 @@ function talkPanel(n, t, src, l) {
   i.autocomplete = 'off';
   i.value = kept;
   w.append(i, b);
-  d.append(w);
+  d.append(w, el('small', 'note', 'A character in this game, not a real person.' + (EASE_URL() ? ' Some answers are written by AI and can be wrong.' : '')));
   b.onclick = () => talkSend(i);
   i.onkeydown = e => {
     e.stopPropagation();
@@ -1507,6 +1511,7 @@ function talkSend(i) {
   if (!t || !playing || hushed()) return i.focus();
   i.value = '';
   talkPanel.typed = 1;
+  if (EASE_PRIVATE.test(t)) return EASE_URL() ? easeSign({ contact: t.match(EASE_PRIVATE)[0].trim() }) : toast('Not sent', EASE_SIGN.no, 6); // an address or a number goes to the form only
   if (canTalk()) {
     net.say = [Date.now(), t];
     net.last = '';
@@ -2831,7 +2836,7 @@ function kicNearby(r = 1.9) {
   return q ? kicWho(q.o, q.i, q.key, () => q.o.y, q.h) : b;
 }
 function answerTo(t) {
-  const w = kicNearby(5);
+  const w = !EASE_PRIVATE.test(t) && kicNearby(5);
   if (w) kicReply(KICENV, w.p, w, t);
 } // the nearest person answers what the player says
 function askSomebody() {
