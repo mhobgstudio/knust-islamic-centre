@@ -1221,7 +1221,7 @@ function standInit(e) {
     .map(w => {
       const { S, x, z, f } = w.s,
         at = (u, d) => S.w(...(f ? [x + f * d, z - f * u] : [x + u, z + d]));
-      return { ...w, st: 1, key: 't' + w.k, at, p0: at(0.4, 0), yaw0: S.rot + (f * Math.PI) / 2, on: false };
+      return { ...w, st: 1, key: 't' + w.k, at, p0: at(0.4, 0), yaw0: S.rot + (f * Math.PI) / 2, on: false, h: 1, calls: 0 };
     });
   for (const w of STAND.l) {
     [w.x, w.z] = w.at(...STAND_AT[0]);
@@ -1278,6 +1278,98 @@ function standDress(i, k) {
   );
 }
 const standOpen = (w, e) => !e.jummah() || (w.far && STAND_FEM.includes(w.k));
+/* They call out to people, too: to the player who comes near on foot (first line), once more to somebody who walks past without stopping (second), and to others on the path (third). One voice at a time, and each of them only now and then. The three stands indoors speak softly. */
+const STAND_SAY = {
+  t0: ['Peace be upon you! Come and see, the Qurans here are free.', 'Go well. The stand is here tomorrow as well.', 'Welcome! There is a Quran here in your language.'],
+  t1: ['Hello! Yes, you. Come and ask me something difficult.', 'Leaving already? Then bring me the hard question next time.', 'Free Qurans here, and free answers!'],
+  t2: ['Good day, young one! Come, sit your mind down for a minute.', 'Off you go, then. I marked you present.', 'Come and take a book. There is no test at the end.'],
+  t3: ['You are welcome. Take your time, I am in no hurry.', 'Take care of yourself, please. Peace be with you.'],
+  t4: ['Hi there! Free Qurans, nine languages, no queue.', 'All right, next time. I am usually here.', 'Hello! Have a look at the board, it takes a minute.'],
+  t5: ['My friend! Come, I also came here with questions.', 'No problem, my friend. Greet your people.', 'Welcome, welcome! You do not have to be a Muslim to stand here.'],
+  t6: ['Peace. Come and rest here a moment, there is something to read.', 'Go gently.', 'The books are free, if you would like one.'],
+  t7: ['My child! Come and greet your grandmother before you go.', 'Go safely, my child. Eat something.', 'Come, my children, take a book with you.'],
+  t8: [
+    'Good day! Have you ever read the Quran for yourself? Here is a copy.',
+    'Another time, then. The books are patient.',
+    'Come and look. The Quran, in the language you speak at home.'
+  ],
+  t9: ['Assalamu alaikum! I am new here, but the answers are old, so relax.', 'Go in peace. Check that the slippers are yours.'],
+  t10: ['Welcome. Is there anything you would like to ask?', 'Go in peace.', 'Come closer, there is a book for you here.'],
+  t11: ['Hello there! The books are free, and so are the answers.', 'Go well! Come again soon.'],
+  t12: ['Hello, my friend! Free Quran, free answers, and no taxi fare!', 'Safe journey! Mind the road.', 'Come, come! One minute only, I am not charging.'],
+  t13: ['Good day. I like precise questions, but the other kind is welcome too.', 'Use your time well. Peace be with you.'],
+  t14: ['You there! Give me one minute, and disagree with me.', 'Running away? That counts as a point for me.', 'Good question, free book! Who is first?'],
+  t15: ['Welcome, welcome. Stand here, the sun is kinder on this side.', 'Go well, and greet your people at home.'],
+  t16: ['Hi! Free Quran? You can also have it on your phone.', 'No problem. See you after your lecture.', 'Hello! Free Qurans here, in paper or for your phone.'],
+  t17: ['Hello! Would you like a free Quran?', 'It is all right. Have a good day.', 'Good day! Come and have a look, nobody will keep you.'],
+  t18: ['Peace be upon you, friend. Come and take a Quran, it is a gift.', 'Go in peace, friend.', 'A free Quran for anybody who wants to read it.'],
+  t19: ['Oh, hello! Hold on, let me close my sketchbook.', 'Tell me what you find out!'],
+  t20: [
+    'Good day! One question for you. Have you read the Quran yourself?',
+    'Think about it on the way. I will be here.',
+    'Come and ask. I like the ones I cannot answer at once.'
+  ],
+  t21: ['Um, hello! Would you like a free Quran?', 'That is fine! Thank you for looking.', 'Hello! The Qurans are free. I should say that louder.'],
+  t22: ['Hey, champion! Come here, free Quran, no training needed!', 'Good run! Come back at half time.', 'Come on, team! Free books here!'],
+  t23: ['Good day! Here is something on this campus that costs nothing.', 'Until next time. My price will still be nothing.', 'Free Qurans, please take one!'],
+  t24: ['Good to see somebody awake. Come and take a free Quran.', 'Walk well. I keep an eye on this road.', 'Come and see. The books are free, day and night.'],
+  t25: ['Hello, and welcome. Have you seen how the light falls through that tree?', 'Take care of yourself, please. Peace be with you.']
+};
+function standCall(w, d, P, e, dt) {
+  const [a, b, c = a] = STAND_SAY[w.key],
+    t = STAND.t,
+    soft = w.k > 7 && w.k < 11,
+    level = Math.abs(P.y - w.y) < (w.far ? 2 : 1.3),
+    R = soft ? 5.5 : 11,
+    vol = q => (soft ? 0.5 : 1) * Math.max(0.2, 1 - q / 22);
+  w.arm = Math.max(0, (w.arm || 0) - dt);
+  if (w.arm <= 0) w.to = null;
+  if (e.dlg()) {
+    if (d < 3) {
+      w.met = 1;
+      w.past = 0;
+      w.next = t + 90;
+    }
+    STAND.gap = Math.max(STAND.gap || 0, t + 4);
+    return;
+  }
+  if (P.car || !level || t < (STAND.gap || 0)) return;
+  const call = (x, to, q) => {
+    if (!e.call(w, x, vol(q))) return false;
+    w.to = to;
+    w.arm = 2.8;
+    w.hi = 1;
+    STAND.gap = t + 9;
+    return true;
+  };
+  if (d > 1.2 && d < R && t > (w.next || 0)) {
+    if (call(w.calls++ % 2 ? c : a, P, d)) {
+      w.next = t + 80;
+      w.past = 1;
+      w.since = t;
+      w.met = 0;
+      w.min = d;
+    }
+    return;
+  }
+  if (w.past) {
+    w.min = Math.min(w.min, d);
+    if (w.met || d > 16 || t > w.since + 25) w.past = 0;
+    else if (w.min < R * 0.7 && d > w.min + 2.5 && d > 4) {
+      if (call(b, P, d)) w.past = 0;
+    }
+    return;
+  }
+  if (!soft && d < 14 && t > (w.ask || 0)) {
+    const n = e.passer(w);
+    w.ask = t + 1.5;
+    if (n && call(c, n, d)) {
+      w.ask = t + 45 + ((w.k * 7) % 30);
+      w.next = Math.max(w.next || 0, t + 12);
+      if (n.wave !== undefined || n.r) n.wave = 2.5;
+    }
+  }
+}
 function standTick(dt) {
   const e = STAND.env;
   if (!e || !STAND.l) return;
@@ -1318,20 +1410,27 @@ function standTick(dt) {
       d = Math.hypot(w.x - P.x, w.z - P.z),
       near = d < 5 && Math.abs(P.y - w.y) < 1.3,
       T = STAND.t + w.k * 1.7;
-    w.yaw += e.angd(w.yaw, near ? Math.atan2(P.x - w.x, P.z - w.z) : w.yaw0 + Math.sin(T * 0.21) * 0.5) * Math.min(1, dt * 4);
+    standCall(w, d, P, e, dt);
+    w.yaw +=
+      e.angd(w.yaw, w.to && !busy ? Math.atan2(w.to.x - w.x, w.to.z - w.z) : near ? Math.atan2(P.x - w.x, P.z - w.z) : w.yaw0 + Math.sin(T * 0.21) * 0.5) * Math.min(1, dt * 4);
     e.pose(R, w.x, w.y, w.z, w.yaw, 0, 0, 0);
     R.torso.rotation.x += Math.sin(T * 1.3) * 0.012;
     if (near && busy) {
       R.uaR.rotation.x = -0.62 + Math.sin(T * 2.6) * 0.15;
       R.faR.rotation.x = -0.8;
       R.head.rotation.x = 0.05 + Math.sin(T * 1.9) * 0.05;
+    } else if (w.arm > 0) {
+      R.uaL.rotation.set(-0.35, 0, 2.45);
+      R.faL.rotation.set(0, 0, 0.3 + Math.sin(T * 9) * 0.42);
+      R.uaR.rotation.x = -0.25;
+      R.head.rotation.x = -0.06;
     } else if (near && d < 3.6 && !w.hi) {
       const t = (w.wave = (w.wave || 0) + dt);
       R.uaR.rotation.set(-0.4, 0, -2.3);
       R.faR.rotation.set(0, 0, -0.35 + Math.sin(t * 9) * 0.3);
       if (t > 1.7) w.hi = 1;
     }
-    if (d > 14) w.hi = w.wave = 0;
+    if (d > 14 && !w.arm) w.hi = w.wave = 0;
     e.commit(w.i);
   } // a wave for whoever comes up to the stand
 }

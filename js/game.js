@@ -1528,6 +1528,26 @@ const standEnv = i0 => ({
   angd,
   jummah: () => JUM.on,
   dlg: () => !!dlg,
+  call: (w, t, vol) => {
+    if (!playing || dlg || sheet || inPano || khutbah() || speech.busy) return false;
+    w.Y ||= () => w.y + hillH(w.x, w.z);
+    bubble(w, t, 4.5);
+    sayAloud(t, STAND_FEM.includes(w.k), w.i, vol, w.key);
+    return true;
+  }, // somebody at a stand calls out
+  passer: w => {
+    let b = null,
+      d = 8;
+    for (const n of [...npcs, ...DAY.l]) {
+      if (n.x === undefined || (n.pts ? !n.on || n.seg?.k !== 'walk' : !n.sp || n.wait > 0) || n.talk > 0 || n.meet || Math.abs((n.y ?? w.y) - w.y) > 2) continue;
+      const q = Math.hypot(n.x - w.x, n.z - w.z);
+      if (q < d && q > 1) {
+        d = q;
+        b = n;
+      }
+    }
+    return b;
+  }, // who walks past
   meet: q => {
     if (hushed()) return;
     audio();
