@@ -505,7 +505,7 @@ function makeMaterials(photo) {
   ['#ff8c1a', '#1f4fbf', '#e23aa0', '#d8e02a', '#28a838', '#1a6fd6'].forEach((c, i) => plain('lk' + i, c, 0.25));
 }
 
-// Real surfaces: straight-down views of the ground and flattened walls, cut from the campus panoramas at true scale
+// Real surfaces: straight-down views of the ground and flattened walls, drawn by our own tools at true scale (no photo in them)
 const SURF = {
   lawn: [3.03, 3.11],
   asphalt: [2.79, 1.81],
@@ -532,7 +532,7 @@ function varied(m, amt) {
   };
 }
 
-// Real walls: flattened to scale out of the university's own tour panoramas. [file, metres wide, metres high, separate ground-floor wall]
+// Real walls: drawn or taken from our own photos, at true scale. [file, metres wide, metres high, separate ground-floor wall]
 const REAL = {
   kicGuide: ['kicGuide', 1, 1],
   kicSalah: ['kicSalah', 1, 1],
@@ -1443,7 +1443,7 @@ function limb(r1, r2, a, b, seg = 7) {
   return g;
 }
 
-// Cut-outs of real campus trees. They stay upright and turn to face the viewer; shadows are cast by the same outline.
+// Drawn trees. They stay upright and turn to face the viewer; shadows are cast by the same outline.
 function photoTree(t, W, H, lift = 1) {
   const g = new THREE.PlaneGeometry(W, H);
   g.translate(0, H / 2 - 0.08, 0);
@@ -1588,7 +1588,7 @@ function buildPlants(scene, ph = {}) {
   ])
     if (ph[f]) K[k] = { ...photoTree(ph[f], W, H, c), r };
   if (ph.t_mast) K.mast.lm.color.setRGB(0.72, 0.98, 0.66);
-  // tall street trees as on the campus photos: a bare trunk with a white-painted foot under a dense dark crown put together from the photographed foliage
+  // tall street trees as on the campus photos: a bare trunk with a white-painted foot under a dense dark crown put together from the drawn foliage
   if (ph.t_big)
     for (const [k, seed] of [
       ['tall', 11],
