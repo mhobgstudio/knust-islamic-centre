@@ -393,7 +393,7 @@ const beacons = [];
 const ui = { task: $('#task'), prompt: $('#prompt'), say: $('#say'), toast: $('#toast'), where: $('#where'), speed: $('#speed') };
 function toast(a, b = '', s = 3.2) {
   ui.toast.children[0].textContent = a;
-  ui.toast.children[1].textContent = b;
+  ui.toast.children[1].textContent = vrWords(b);
   ui.toast.classList.add('on');
   toastT = s;
 }
@@ -3483,7 +3483,7 @@ let sheet = null,
   fp = false,
   inB = null;
 const lock = () => {
-  if (touch || !playing || sheet) return;
+  if (touch || !playing || sheet || VR.on || VR.asking) return;
   try {
     cv.requestPointerLock?.()?.catch?.(() => {});
   } catch (e) {}
@@ -3757,7 +3757,7 @@ function step(dt) {
   if (P.sitting && (Math.abs(f) + Math.abs(s) > 0.3 || keys.Space)) standUp();
   const l = Math.hypot(f, s),
     want = l > 0.1 ? (keys.ShiftLeft || keys.ShiftRight ? (inB ? 4.5 : 7) : inB ? 2.4 : 3) * Math.min(1, l) : 0;
-  if (l > 0.1) P.yaw += angd(P.yaw, look.yaw + Math.atan2(-s, f)) * (1 - Math.exp(-dt * 11));
+  if (l > 0.1) P.yaw += angd(P.yaw, look.yaw + Math.atan2(-s, f)) * (VR.on ? 1 : 1 - Math.exp(-dt * 11));
   P.v = lerp(P.v, want, 1 - Math.exp(-dt * 9));
   if (P.v < 0.02) P.v = 0;
   P.x += Math.sin(P.yaw) * P.v * dt;
@@ -3948,7 +3948,7 @@ const inMirror = on => {
 };
 function drawView() {
   kicMirrors.draw(renderer, scene, cam, playing && rigs[0].root.position.y < -20 ? inMirror : null);
-  renderer.render(scene, cam);
+  renderer.render(scene, VR.on ? VR.cam : cam);
 }
 let cullN = 0;
 function cullPlants(now) {
@@ -3967,7 +3967,8 @@ for (const k of ['keydown', 'pointerdown', 'pointermove', 'touchmove', 'wheel'])
     },
     { passive: true }
   );
-function frame() {
+function frame(t, f) {
+  if (VR.on) return vrFrame(t, f);
   if (!pace(P.v > 0.1 || P.air > 0 || !!WUDU.on || !!PRAY.on)) return;
   const raw = clock.getDelta(),
     dt = Math.min(raw, PACE.hz < 20 ? 0.08 : 0.05);
@@ -4177,7 +4178,7 @@ async function boot() {
     toast,
     store,
     playing: () => playing,
-    busy: () => !!(dlg || sheet || P.busy || PRAY.on || WUDU.on || mic.live || talk.open || quran.now || (JUM.on && P.sitting)),
+    busy: () => !!(VR.on || dlg || sheet || P.busy || PRAY.on || WUDU.on || mic.live || talk.open || quran.now || (JUM.on && P.sitting)),
     snap: () => ({ x: P.x, y: P.y, z: P.z, yaw: look.yaw, hour, fp, jum: JUM.want })
   });
   if (r) {
@@ -4196,6 +4197,43 @@ async function boot() {
     addEventListener('pointerdown', wake);
     addEventListener('keydown', wake);
   } // sound may start only after a touch or a key
+  vrInit({
+    c: CORE,
+    renderer,
+    scene,
+    cam,
+    clock,
+    size,
+    setQ,
+    q: () => q,
+    playing: () => playing,
+    begin: () => $('#go').click(),
+    hill: hillH,
+    draw: drawView,
+    fp: v => (v === undefined ? fp : (fp = v)),
+    pose: () => !!(PRAY.on || WUDU.on),
+    away: () => !!(PRAY.on || WUDU.on),
+    world(dt) {
+      EASE.frame?.();
+      easePad(dt);
+      step(dt);
+      camera(dt);
+    },
+    after(dt) {
+      sky.position.copy(cam.position);
+      hud(dt);
+      cullPlants();
+      paceShadows();
+    },
+    rest(dt) {
+      easePad(dt);
+      hallRecite(dt);
+      netTick(dt);
+    },
+    less(n) {
+      sun.castShadow = n < 3;
+    }
+  });
   if (!window.TEST) renderer.setAnimationLoop(frame);
 }
 if (!renderer.getContext()) $('#go').textContent = 'This browser cannot show 3D';
@@ -4250,6 +4288,7 @@ if (window.TEST)
     },
     inMirror,
     drawView,
+    frame,
     wx,
     setWeather,
     save,

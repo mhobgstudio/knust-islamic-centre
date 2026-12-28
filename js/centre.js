@@ -4271,16 +4271,18 @@ const kicMirrors = {
   rt: null,
   cam: null,
   m: null,
-  uni: { size: { value: new THREE.Vector2(1, 1) }, tMir: { value: null }, on: { value: 0 } },
+  uni: { size: { value: new THREE.Vector2(1, 1) }, tMir: { value: null }, on: { value: 0 }, vp: { value: new THREE.Matrix4() } },
   mat() {
     return (this.m ||= Object.assign(new THREE.MeshBasicMaterial({ color: 0xffffff }), {
       onBeforeCompile: s => {
         Object.assign(s.uniforms, this.uni);
+        // in a headset the picture is laid on the glass by the place of each point, not by the pixel
+        s.vertexShader = 'uniform mat4 vp; varying vec4 vMir;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvMir = vp * inverse(viewMatrix) * mvPosition;');
         s.fragmentShader =
-          'uniform sampler2D tMir; uniform vec2 size; uniform float on;\n' +
+          'uniform sampler2D tMir; uniform vec2 size; uniform float on; varying vec4 vMir;\n' +
           s.fragmentShader.replace(
             '#include <map_fragment>',
-            'vec2 q = gl_FragCoord.xy / size; diffuseColor.rgb = mix(vec3(.42, .45, .45), texture2D(tMir, vec2(1. - q.x, q.y)).rgb * vec3(.94, .97, .96), on);'
+            'vec2 q = on > 1.5 ? vMir.xy / vMir.w * .5 + .5 : gl_FragCoord.xy / size; diffuseColor.rgb = mix(vec3(.42, .45, .45), texture2D(tMir, vec2(1. - q.x, q.y)).rgb * vec3(.94, .97, .96), min(on, 1.));'
           );
       }
     }));
@@ -4341,7 +4343,8 @@ const kicMirrors = {
     e[6] = q.y;
     e[10] = q.z + 1;
     e[14] = q.w; // everything behind the glass is cut away
-    const s = renderer.getDrawingBufferSize((this.s ||= new THREE.Vector2())),
+    const xr = renderer.xr.enabled,
+      s = xr ? (this.s ||= new THREE.Vector2()).set(1024, 1024) : renderer.getDrawingBufferSize((this.s ||= new THREE.Vector2())),
       k = Math.min(1, 1100 / s.x),
       W = Math.round(s.x * k),
       H = Math.round(s.y * k);
@@ -4349,7 +4352,7 @@ const kicMirrors = {
     else if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H);
     const sh = renderer.shadowMap.autoUpdate,
       old = renderer.getRenderTarget();
-    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.autoUpdate = renderer.xr.enabled = false;
     best.visible = false;
     self?.(true);
     renderer.setRenderTarget(this.rt);
@@ -4359,9 +4362,11 @@ const kicMirrors = {
     self?.(false);
     best.visible = true;
     renderer.shadowMap.autoUpdate = sh;
+    renderer.xr.enabled = xr;
     U.size.value = s;
     U.tMir.value = this.rt.texture;
-    U.on.value = 1;
+    U.on.value = xr ? 2 : 1;
+    U.vp.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   }
 };
 

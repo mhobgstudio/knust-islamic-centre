@@ -28,6 +28,8 @@ This is a fan-made, unofficial project. The building follows photographs and vid
 | T, G | Skip 3 hours, change the weather |
 | O | Menu |
 
+With a VR headset, open the game in the headset's browser and choose Play in VR. The left stick walks, the right stick turns, the trigger presses what you point at. Menu, Controls lists the rest. An Android phone in a cardboard viewer may work too: look and tap, hold to walk. VR was tried with a simulated headset only.
+
 On a phone, use the stick and the buttons, and swipe the screen to look around. Shoes come off by themselves at the door and go back on outside.
 
 ## Run it on your computer
@@ -51,6 +53,7 @@ python3 -m http.server 8000
 | `js/wudu.js` | Wudu at the taps: the twelve steps, the figures and the running water |
 | `js/signs.js` | The Signs stands, their cards and the shelf of books |
 | `books/quran/` | The Quran as PDF, Arabic with one of nine translations |
+| `js/vr.js` | VR: the view, the controllers, and the menus painted onto panels |
 | `js/friends.js`, `voice-worklet.js` | Rooms and voice for friends |
 | `js/game.js` | Sky, weather, sound, readers, the visit and the controls |
 
