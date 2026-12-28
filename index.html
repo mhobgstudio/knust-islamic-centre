@@ -8,7 +8,7 @@
 <meta property="og:title" content="KNUST Islamic Centre">
 <meta property="og:image" content="preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=72370eef">
+<link rel="stylesheet" href="style.css?v=7d312848">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the Islamic Centre"></canvas>
@@ -16,7 +16,13 @@
   <h1>KNUST Islamic Centre</h1>
   <p>Walk through the whole centre: lobby, prayer hall, sisters’ floor, ablution rooms, library and grounds. Hear the Friday khutbah, sit with the reciters on a normal day, open the Quran, or bring your friends. New to Islam? Start at the Signs stand in the lobby.</p>
   <div id="sex" role="group" aria-label="Play as"></div>
-  <div class="row"><button id="go" disabled>Loading…</button><small>Fan-made and unofficial. Rebuilt from photographs. Some rooms are estimated.</small></div>
+  <div class="row"><button id="go" disabled>Loading… 0%</button><small>Fan-made and unofficial. Rebuilt from photographs. Some rooms are estimated.</small></div>
+  <div id="load"><div role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span></span></div>
+  <script>
+  /* LOAD(percent, words): how far the game is, on the button and on the bar; it never goes back. LOAD() takes the bar away. */
+  { const box = document.querySelector('#load'), bar = box.firstElementChild, go = document.querySelector('#go'); let top = 0, shut = false;
+    window.LOAD = (p, words) => { if (shut) return; if (p === undefined) { shut = box.hidden = true; return; } top = Math.max(top, Math.min(99, Math.floor(p))); go.textContent = 'Loading… ' + top + '%'; bar.setAttribute('aria-valuenow', top); bar.firstElementChild.style.width = top + '%'; if (words) box.lastElementChild.textContent = words; }; LOAD(0); }
+  </script>
 </div></div>
 <div id="hud" hidden>
   <div id="task"></div>
@@ -81,14 +87,14 @@
 <!--game files--><script>
 /* Loads the game's files and never waits without end. A file that stops arriving is asked for again, a start that fails is tried once more, and then the page says what is wrong. */
 (() => {
-  const FILES = [["vendor/three.min.js?v=ccabb6c3",669884],["js/place.js?v=0f2ef713",5752],["js/scenery.js?v=67742a06",82514],["js/signs.js?v=b9975a6e",31184],["js/centre.js?v=81fbcc22",177466],["js/people.js?v=88992fdb",49573],["js/quran.js?v=9b91470c",15761],["js/jummah.js?v=37cfbb60",62018],["js/wudu.js?v=f9ef982e",52829],["js/vox.js?v=9376a693",12737],["js/ease.js?v=5095303d",23706],["js/vr.js?v=8641ce0d",36012],["js/minds.js?v=60fdc43d",90239],["js/prayer.js?v=07d42dde",21460],["js/friends.js?v=eee071a4",17567],["js/game.js?v=edbc049a",136054]], V = '0a160b81', go = document.querySelector('#go'), words = go.textContent, why = document.createElement('p'), S = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+  const FILES = [["vendor/three.min.js?v=ccabb6c3",669884],["js/place.js?v=0f2ef713",5752],["js/scenery.js?v=67742a06",82514],["js/signs.js?v=b9975a6e",31184],["js/centre.js?v=81fbcc22",177466],["js/people.js?v=88992fdb",49573],["js/quran.js?v=9b91470c",15761],["js/jummah.js?v=37cfbb60",62018],["js/wudu.js?v=f9ef982e",52829],["js/vox.js?v=9376a693",12737],["js/ease.js?v=5095303d",23706],["js/vr.js?v=8641ce0d",36012],["js/minds.js?v=60fdc43d",90239],["js/prayer.js?v=07d42dde",21460],["js/friends.js?v=eee071a4",17567],["js/game.js?v=ce65352e",136134]], V = '712bbfae', go = document.querySelector('#go'), why = document.createElement('p'), S = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
   why.id = 'goWhy'; why.setAttribute('role', 'status'); why.style.cssText = 'margin:10px 0 0;max-width:36em'; go.closest('.row').after(why); const back = !!S.get('knust-resume'); if (back) document.querySelectorAll('#sex,#halls,#title p:not(#goWhy)').forEach(q => { q.style.display = 'none'; }), why.textContent = 'The game is being updated. You will be back where you were in a moment.';
   const wait = ms => new Promise(r => setTimeout(r, ms)), all = FILES.reduce((n, f) => n + f[1], 0); let got = 0, bad = null, failed = false;
   const BOOT = window.BOOT = {
     v: V, ok() { S.set('knust-again', null); why.textContent = ''; },
-    fail(text) { if (failed) return; failed = true; if (!S.get('knust-again')) { S.set('knust-again', '1'); go.textContent = 'Trying again…'; return void setTimeout(() => location.reload(), 1200); }
+    fail(text) { if (failed) return; failed = true; LOAD(); if (!S.get('knust-again')) { S.set('knust-again', '1'); go.textContent = 'Trying again…'; return void setTimeout(() => location.reload(), 1200); }
       S.set('knust-again', null); why.textContent = text; go.textContent = 'Try again'; go.disabled = false; go.onclick = () => location.reload(); addEventListener('online', () => location.reload(), { once: true }); } };
-  const show = () => { go.textContent = 'Loading the game, ' + Math.min(99, Math.round(got / all * 100)) + ' %'; };
+  const show = () => { LOAD(got / all * 45, 'Fetching the game'); };
   async function get(f, n = 0) { // no bytes for 10 seconds counts as stuck
     const c = new AbortController(); let t, mine = 0; const arm = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 10000); };
     try { arm(); const r = await fetch(f[0] + (n ? '&again=' + n : ''), { signal: c.signal, ...(n ? { cache: 'reload' } : {}) }); if (!r.ok || /html/.test(r.headers.get('content-type') || '')) throw new Error('status ' + r.status);
@@ -99,7 +105,7 @@
   }
   (async () => {
     let text; try { text = await Promise.all(FILES.map(f => get(f))); } catch (e) { return BOOT.fail('The internet connection broke off while the game was loading. Check it, then try again.'); }
-    go.textContent = words; await wait(30); const hear = e => { bad ||= e.error || e.message || 'error'; }; addEventListener('error', hear);
+    LOAD(46, 'Starting the game'); await wait(30); const hear = e => { bad ||= e.error || e.message || 'error'; }; addEventListener('error', hear);
     for (let i = 0; i < FILES.length && !bad; i++) { const s = document.createElement('script'); s.textContent = text[i] + '\n//# sourceURL=' + new URL(FILES[i][0], location.href).href; document.body.append(s); text[i] = ''; }
     removeEventListener('error', hear); if (bad) BOOT.fail(window.NO3D ? 'This browser could not start 3D pictures. Close other tabs with games or videos and try again. If that does not help, open the browser’s settings, look under System for “Use graphics acceleration when available”, turn it on and restart the browser.' : 'The game could not start in this browser. Try again, or use a new version of Chrome, Edge, Firefox or Safari.');
   })();

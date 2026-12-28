@@ -4038,17 +4038,17 @@ async function boot() {
           .catch(() => get(k, q + 2))
           .catch(() => {})
     ),
-    (n, all) => (go.textContent = 'Loading pictures ' + n + ' of ' + all)
+    (n, all) => LOAD(48 + (n / all) * 7, 'Loading the pictures')
   );
   try {
     await Promise.race([document.fonts.load('800 40px Archivo'), new Promise(r => setTimeout(r, 2500))]);
   } catch (e) {}
-  const wait = t =>
+  const wait = (p, t) =>
     new Promise(r => {
-      go.textContent = t;
+      LOAD(p, t);
       setTimeout(r, 30);
     });
-  await wait('Raising the walls');
+  await wait(56, 'Raising the walls');
   makeMaterials();
   applyPhotos(ph);
   solid('hTree', 0x2c4a2a);
@@ -4057,7 +4057,7 @@ async function boot() {
   buildGround(scene);
   buildRoads();
   buildFurniture();
-  await wait('Planting the trees');
+  await wait(66, 'Planting the trees');
   buildMaps();
   buildPlants(scene, ph);
   warmLight();
@@ -4072,10 +4072,12 @@ async function boot() {
   });
   glow.frustumCulled = false;
   scene.add(glow);
-  await wait('Calling the reciters');
+  await wait(74, 'Furnishing the rooms');
   iScene = scene;
   for (const b of places3D) openUp(b);
+  await wait(80, 'Calling the reciters');
   buildPeople();
+  await wait(94);
   wetInit();
   wearMe();
   signsInit({
@@ -4163,6 +4165,7 @@ async function boot() {
   initGrass();
   setQ(q);
   night = setTime(hour);
+  LOAD();
   go.textContent = 'Enter the grounds';
   go.disabled = false;
   go.onclick = () => {
@@ -4240,6 +4243,7 @@ if (!renderer.getContext()) $('#go').textContent = 'This browser cannot show 3D'
 boot().catch(e => {
   console.error(e);
   if (window.BOOT) return BOOT.fail('Something went wrong while the building was being made.');
+  LOAD();
   $('#go').textContent = 'Something failed to load. Refresh to try again.';
 });
 if (window.TEST)
