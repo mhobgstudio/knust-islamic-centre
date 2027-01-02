@@ -1586,7 +1586,7 @@ function islamicCentre() {
     drum('kTan', low - 0.3, G + 0.35, R + 0.03);
     drum('kShingle', G + 0.35, T - 0.35, R);
     S.put('kTan', new THREE.CylinderGeometry(R, R, 0.06, 40, 1, false, P / 2, P), MIH, T - 0.35, zc);
-    S.put('kTan', new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.05, 40, 1, false, P / 2, P), MIH, G + 0.34, zc);
+    S.put('kTan', new THREE.RingGeometry(1.5, R + 0.03, 40, 1, 0, P), MIH, G + 0.365, zc, 0, -P / 2); // only the ledge outside; a full disc would stand in the niche like a floating slab
     for (let i = 0; i < 5; i++) {
       const a = (P * (i + 0.5)) / 5;
       const [X, Z] = S.w(MIH + Math.cos(a) * 1.15, zc - Math.sin(a) * 1.15);

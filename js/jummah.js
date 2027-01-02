@@ -644,14 +644,22 @@ function jumMesh(list, sister) {
     ['c3', 'head']
   ])
     g.setAttribute(name, col(k));
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+  const face = new Float32Array(n * 2);
+  list.forEach((s, i) => {
+    face[i * 2] = s.turn;
+    face[i * 2 + 1] = s.up;
+  });
+  g.setAttribute('face', new THREE.InstancedBufferAttribute(face, 2));
+  const neck = sister ? ['.62', '.84'] : ['.72', '.82'],
+    mat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   mat.onBeforeCompile = s => {
     s.uniforms.uT = jumTime;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float slot; attribute vec3 c0, c1, c2, c3; uniform float uT; varying vec3 vC;')
+      .replace('#include <common>', '#include <common>\nattribute float slot; attribute vec3 c0, c1, c2, c3; attribute vec2 face; uniform float uT; varying vec3 vC;\nvec3 turnHead(vec3 p, float w) { float a = face.x * w, e = -face.y * w, c = cos(a), s = sin(a), d = cos(e), t = sin(e); p = vec3(p.x, p.y * d - p.z * t, p.y * t + p.z * d); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); }')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat hw = smoothstep(' + neck[0] + ', ' + neck[1] + ', position.y); objectNormal = turnHead(objectNormal, hw);')
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvC = slot < .5 ? c0 : slot < 1.5 ? c1 : slot < 2.5 ? c2 : c3; { float f = float(gl_InstanceID) * 2.4, k = position.y * position.y; transformed.x += sin(uT * .5 + f) * .012 * k; transformed.z += sin(uT * .8 + f * 1.7) * .01 * k; }'
+        '#include <begin_vertex>\nvC = slot < .5 ? c0 : slot < 1.5 ? c1 : slot < 2.5 ? c2 : c3; { float f = float(gl_InstanceID) * 2.4, k = position.y * position.y; transformed.x += sin(uT * .5 + f) * .012 * k; transformed.z += sin(uT * .8 + f * 1.7) * .01 * k; vec3 o = vec3(0., ' + neck[1] + ', .095); transformed = o + turnHead(transformed - o, hw); }'
       );
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vC;')
@@ -666,6 +674,18 @@ function jumMesh(list, sister) {
   });
   m.computeBoundingSphere();
   return m;
+}
+/* Everybody listens with the face to the imam. The body turns part of the way, so that the knees of a full row do not meet, and the head does the rest. */
+function jumFace(s) {
+  const S = KIC.S,
+    m = KIC.minbar,
+    dx = m.x + 0.6 - s.lx,
+    dz = m.z + 0.42 - s.lz,
+    a = Math.atan2(-dx, -dz),
+    b = Math.max(-0.72, Math.min(0.72, a * 0.62));
+  s.yaw = S.rot + Math.PI + b + (s.yaw - S.rot - Math.PI) * 0.25;
+  s.turn = a - (s.yaw - S.rot - Math.PI);
+  s.up = Math.max(-0.35, Math.min(0.22, Math.atan2(KIC.G + 1.85 - s.y - 0.95, Math.hypot(dx, dz))));
 }
 const jumDir = new THREE.Vector3();
 const jumO = new THREE.Object3D();
@@ -727,6 +747,7 @@ function jumSeats() {
     } else s.look = { top: of(shirt), legs: of([0x24262c, 0x33405a, 0x4a4238, 0x6a6458]), skin, head: r() < 0.4 ? of(cap) : 0x17120f, h: 0.95 + r() * 0.08, robe: 0 };
   };
   all.forEach(wear);
+  all.forEach(jumFace);
   JUM.free = [];
   JUM.seats = all.filter(s => {
     if (r() > 0.07) return true;
@@ -750,6 +771,7 @@ function jumSeats() {
   for (const s of cor) {
     s.cor = 1;
     wear(s);
+    jumFace(s);
     (r() > 0.1 ? JUM.seats : JUM.free).push(s);
   }
 }
@@ -778,7 +800,7 @@ function jumMats(g) {
   for (const [q, h, k] of parts) {
     const m = new THREE.InstancedMesh(q, new THREE.MeshStandardMaterial({ roughness: 1 }), l.length);
     l.forEach((s, i) => {
-      jumO.position.set(s.x + Math.sin(s.yaw) * 0.22, s.y + h, s.z + Math.cos(s.yaw) * 0.22);
+      jumO.position.set(s.x - Math.sin(KIC.S.rot) * 0.22, s.y + h, s.z - Math.cos(KIC.S.rot) * 0.22);
       jumO.rotation.y = KIC.S.rot + Math.PI;
       jumO.scale.setScalar(1);
       jumO.updateMatrix();
@@ -1383,7 +1405,11 @@ function jumTick(dt) {
   }
   JUM.near.forEach((s, i) => {
     if (s) {
-      poseRig(rigs[e.rec + 1 + i], s.x, s.y, s.z, s.yaw, 0, 0, 5);
+      const R = rigs[e.rec + 1 + i];
+      poseRig(R, s.x, s.y, s.z, s.yaw, 0, 0, 5);
+      R.torso.rotation.y = s.turn * 0.25;
+      R.head.rotation.order = 'YXZ';
+      R.head.rotation.set(-s.up - 0.1, s.turn * 0.75 + Math.sin(jumTime.value * 0.31 + i) * 0.03, 0);
       commitRig(e.rec + 1 + i);
     }
   });
@@ -1408,7 +1434,7 @@ function jumTick(dt) {
   }
 }
 function jumSit() {
-  // the nearest free place on this floor, facing the qibla; otherwise where you stand
+  // the nearest free place on this floor, facing the imam; otherwise where you stand
   const { P } = JUM.env,
     fem = !!JUM.env.fem();
   if (fem !== P.y > KIC.F2 - 1 && KIC.S) {
@@ -1428,7 +1454,8 @@ function jumSit() {
     P.x = b.x;
     P.z = b.z;
   }
-  P.yaw = KIC.S.rot + Math.PI;
+  const m = KIC.S.w(KIC.minbar.x + 0.6, KIC.minbar.z + 0.42);
+  P.yaw = Math.atan2(m[0] - P.x, m[1] - P.z);
   P.sitting = true;
   P.v = 0;
   return true;
